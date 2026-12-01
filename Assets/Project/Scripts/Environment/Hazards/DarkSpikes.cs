@@ -38,14 +38,14 @@ namespace CradleOfLight.Environment.Hazards
         private void TriggerSpikeHit(GameObject player)
         {
             Debug.Log($"[DarkSpikes] Player chạm gai! Sát thương: {damageAmount} | RespawnSafeGround: {respawnToSafeGround}");
-
-            // Nếu Player implement IDamageable thì gọi trực tiếp, đồng thời bắn event đầy đủ thông số cho PlayerStats
-            if (player.TryGetComponent<IDamageable>(out var damageable))
+            if (OnPlayerHitSpikes != null)
+            {
+                OnPlayerHitSpikes.Invoke(player, damageAmount, transform.position, respawnToSafeGround);
+            }
+            else if (player.TryGetComponent<IDamageable>(out var damageable))
             {
                 damageable.TakeDamage(damageAmount);
             }
-
-            OnPlayerHitSpikes?.Invoke(player, damageAmount, transform.position, respawnToSafeGround);
         }
     }
 }
