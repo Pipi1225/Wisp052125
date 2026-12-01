@@ -13,16 +13,16 @@ TagManager:
   - Water
   - UI
   - Ground
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - Player
+  - OneWayPlatform
+  - Enemy
+  - LightProjectile
+  - EnemyProjectile
+  - MirrorSurface
+  - MirrorFrame
+  - Interactable
+  - Hazard
+  - WindZone
   - 
   - 
   - 
@@ -41,6 +41,24 @@ TagManager:
   m_SortingLayers:
   - name: Default
     uniqueID: 0
+    locked: 0
+  - name: Background_Parallax
+    uniqueID: 661151631
+    locked: 0
+  - name: Environment_Tilemap
+    uniqueID: 1528560915
+    locked: 0
+  - name: Props_Interactive
+    uniqueID: 1580457911
+    locked: 0
+  - name: Characters
+    uniqueID: 189134899
+    locked: 0
+  - name: Projectiles_Laser
+    uniqueID: 2245027787
+    locked: 0
+  - name: VFX_Foreground
+    uniqueID: 569016925
     locked: 0
   m_RenderingLayers:
   - Default
