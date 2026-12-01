@@ -25,7 +25,7 @@ namespace CradleOfLight.Environment.Puzzles
 
         private readonly List<IActivatable> targets = new List<IActivatable>();
         private Coroutine timedRoutine;
-
+        private bool isHintPulsing = false;
         public bool IsActive => isActive;
 
         private void Awake()
@@ -45,6 +45,20 @@ namespace CradleOfLight.Environment.Puzzles
             UpdateVisual();
         }
 
+        private void Update()
+        {
+            if (isHintPulsing && !isActive && pylonRenderer != null)
+            {
+                float t = (Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f;
+                pylonRenderer.color = Color.Lerp(inactiveColor, activeColor, t);
+            }
+        }
+        public void SetHintHighlight(bool active)
+        {
+            isHintPulsing = active;
+            if (!active) UpdateVisual();
+        }
+
         public void TakeDamage(int amount)
         {
             TriggerActivation();
@@ -56,6 +70,7 @@ namespace CradleOfLight.Environment.Puzzles
             if (isActive && !isTimed) return;
 
             isActive = true;
+            isHintPulsing = false;
             UpdateVisual();
 
             foreach (var target in targets)
