@@ -1,0 +1,253 @@
+using System.Collections;
+using UnityEngine;
+
+namespace CradleOfLight.Core.Audio
+{
+    /// <summary>
+    /// Điều phối BGM (fade 2.0s), SFX (2D spatial panning), Low-pass filter Bullet Time (0.2s)
+    /// và cài đặt âm lượng từ PauseMenuUI / MainMenuUI.
+    /// </summary>
+    public class AudioManager : MonoBehaviour
+    {
+        public static AudioManager Instance { get; private set; }
+
+        [Header("Default BGM (Tự phát khi bắt đầu)")]
+        [SerializeField] private SoundData defaultBGM;
+
+        [Header("Audio Sources & Filters")]
+        [SerializeField] private AudioSource bgmSource;
+        [SerializeField] private AudioSource sfxSource;
+        [SerializeField] private AudioLowPassFilter lowPassFilter;
+
+        [Header("Bullet Time & Pause Tuning")]
+        [SerializeField] private float normalCutoffFreq = 22000f;
+        [SerializeField] private float bulletTimeCutoffFreq = 850f;
+        [SerializeField] private float filterTransitionTime = 0.2f;
+        [SerializeField] private float spatialPanMaxDistance = 14f;
+
+        private float masterVolume = 1f;
+        private float bgmVolume = 0.8f;
+        private float sfxVolume = 1f;
+        private bool isMuted = false;
+
+        private float currentBgmDataVolume = 1f;
+        private float bgmDuckMultiplier = 1f;
+        private Coroutine bgmFadeRoutine;
+        private Coroutine lowPassRoutine;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            if (transform.parent == null) DontDestroyOnLoad(gameObject);
+
+            EnsureAudioComponents();
+            LoadVolumeSettings();
+        }
+
+        private void Start()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnBulletTimeChanged += SetLowPassFilter;
+                GameManager.Instance.OnStateChanged += HandleGameStateChanged;
+            }
+
+            if (defaultBGM != null)
+            {
+                PlayBGM(defaultBGM, 1.0f);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnBulletTimeChanged -= SetLowPassFilter;
+                GameManager.Instance.OnStateChanged -= HandleGameStateChanged;
+            }
+        }
+
+        private void EnsureAudioComponents()
+        {
+            if (bgmSource == null)
+            {
+                bgmSource = gameObject.AddComponent<AudioSource>();
+                bgmSource.loop = true;
+                bgmSource.playOnAwake = false;
+            }
+
+            if (sfxSource == null)
+            {
+                sfxSource = gameObject.AddComponent<AudioSource>();
+                sfxSource.playOnAwake = false;
+            }
+
+            if (lowPassFilter == null)
+            {
+                lowPassFilter = bgmSource.GetComponent<AudioLowPassFilter>();
+                if (lowPassFilter == null) lowPassFilter = bgmSource.gameObject.AddComponent<AudioLowPassFilter>();
+            }
+
+            lowPassFilter.cutoffFrequency = normalCutoffFreq;
+        }
+
+        public void PlayBGM(SoundData data, float fadeDuration = 2.0f)
+        {
+            if (data == null || data.clip == null) return;
+            if (bgmSource.clip == data.clip && bgmSource.isPlaying) return;
+
+            if (bgmFadeRoutine != null) StopCoroutine(bgmFadeRoutine);
+            bgmFadeRoutine = StartCoroutine(FadeBgmRoutine(data, fadeDuration));
+        }
+
+        public void PlaySFX(SoundData data, Vector3? worldPosition = null)
+        {
+            if (data == null || data.clip == null || isMuted) return;
+
+            float pan = 0f;
+            if (worldPosition.HasValue && Camera.main != null)
+            {
+                float dx = worldPosition.Value.x - Camera.main.transform.position.x;
+                pan = Mathf.Clamp(dx / spatialPanMaxDistance, -0.85f, 0.85f);
+            }
+
+            sfxSource.panStereo = pan;
+            sfxSource.pitch = data.pitch;
+            sfxSource.PlayOneShot(data.clip, data.volume * sfxVolume * masterVolume);
+        }
+
+        public void SetLowPassFilter(bool active)
+        {
+            if (lowPassRoutine != null) StopCoroutine(lowPassRoutine);
+            lowPassRoutine = StartCoroutine(LowPassTransitionRoutine(active));
+        }
+
+        [ContextMenu("Test: Play Default BGM")]
+        private void TestPlayDefaultBGM() => PlayBGM(defaultBGM, 1.0f);
+
+        [ContextMenu("Test: Bullet Time LowPass ON")]
+        private void TestLowPassOn() => SetLowPassFilter(true);
+
+        [ContextMenu("Test: Bullet Time LowPass OFF")]
+        private void TestLowPassOff() => SetLowPassFilter(false);
+
+        private void HandleGameStateChanged(GameState state)
+        {
+            if (state == GameState.Paused)
+            {
+                bgmDuckMultiplier = 0.5f;
+                ApplyBgmVolume();
+            }
+            else if (state == GameState.Gameplay)
+            {
+                bgmDuckMultiplier = 1.0f;
+                ApplyBgmVolume();
+            }
+        }
+
+        private IEnumerator FadeBgmRoutine(SoundData nextData, float duration)
+        {
+            float half = Mathf.Max(0.1f, duration * 0.5f);
+
+            if (bgmSource.isPlaying)
+            {
+                float startVol = bgmSource.volume;
+                float t = 0f;
+                while (t < half)
+                {
+                    t += Time.unscaledDeltaTime;
+                    bgmSource.volume = Mathf.Lerp(startVol, 0f, t / half);
+                    yield return null;
+                }
+            }
+
+            bgmSource.clip = nextData.clip;
+            bgmSource.loop = nextData.isLooping;
+            bgmSource.pitch = nextData.pitch;
+            currentBgmDataVolume = nextData.volume;
+            bgmSource.volume = 0f;
+            bgmSource.Play();
+
+            float targetVol = GetTargetBgmVolume();
+            float elapsed = 0f;
+            while (elapsed < half)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                bgmSource.volume = Mathf.Lerp(0f, targetVol, elapsed / half);
+                yield return null;
+            }
+            ApplyBgmVolume();
+        }
+
+        private IEnumerator LowPassTransitionRoutine(bool active)
+        {
+            float startFreq = lowPassFilter.cutoffFrequency;
+            float targetFreq = active ? bulletTimeCutoffFreq : normalCutoffFreq;
+            float startDuck = bgmDuckMultiplier;
+            float targetDuck = active ? 0.5f : 1.0f;
+
+            float elapsed = 0f;
+            while (elapsed < filterTransitionTime)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(elapsed / filterTransitionTime);
+                lowPassFilter.cutoffFrequency = Mathf.Lerp(startFreq, targetFreq, k);
+                bgmDuckMultiplier = Mathf.Lerp(startDuck, targetDuck, k);
+                ApplyBgmVolume();
+                yield return null;
+            }
+
+            lowPassFilter.cutoffFrequency = targetFreq;
+            bgmDuckMultiplier = targetDuck;
+            ApplyBgmVolume();
+        }
+
+        public void SetMasterVolume(float val)
+        {
+            masterVolume = Mathf.Clamp01(val);
+            PlayerPrefs.SetFloat("Audio_Master", masterVolume);
+            ApplyBgmVolume();
+        }
+
+        public void SetBGMVolume(float val)
+        {
+            bgmVolume = Mathf.Clamp01(val);
+            PlayerPrefs.SetFloat("Audio_BGM", bgmVolume);
+            ApplyBgmVolume();
+        }
+
+        public void SetSFXVolume(float val)
+        {
+            sfxVolume = Mathf.Clamp01(val);
+            PlayerPrefs.SetFloat("Audio_SFX", sfxVolume);
+        }
+
+        public void SetMuted(bool muted)
+        {
+            isMuted = muted;
+            PlayerPrefs.SetInt("Audio_Muted", muted ? 1 : 0);
+            ApplyBgmVolume();
+        }
+
+        private void LoadVolumeSettings()
+        {
+            masterVolume = PlayerPrefs.GetFloat("Audio_Master", 1f);
+            bgmVolume = PlayerPrefs.GetFloat("Audio_BGM", 0.8f);
+            sfxVolume = PlayerPrefs.GetFloat("Audio_SFX", 1f);
+            isMuted = PlayerPrefs.GetInt("Audio_Muted", 0) == 1;
+            ApplyBgmVolume();
+        }
+
+        private float GetTargetBgmVolume() => isMuted ? 0f : currentBgmDataVolume * bgmVolume * masterVolume * bgmDuckMultiplier;
+        private void ApplyBgmVolume()
+        {
+            if (bgmSource != null) bgmSource.volume = GetTargetBgmVolume();
+        }
+    }
+}
