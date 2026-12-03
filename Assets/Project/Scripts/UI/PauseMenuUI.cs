@@ -1,0 +1,130 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using CradleOfLight.Core;
+using CradleOfLight.Core.Audio;
+
+namespace CradleOfLight.UI
+{
+    /// <summary>
+    /// Menu Tạm Dừng (Phím Esc): đóng băng thời gian, hạ 50% nhạc nền,
+    /// quản lý Resume, Controls & Hints, Settings (Audio + Screen Shake) và Return to Title.
+    /// </summary>
+    public class PauseMenuUI : MonoBehaviour
+    {
+        [Header("Panels")]
+        [SerializeField] private GameObject pauseRootPanel;
+        [SerializeField] private GameObject mainButtonsPanel;
+        [SerializeField] private GameObject controlsHintsPanel;
+        [SerializeField] private GameObject settingsPanel;
+        [SerializeField] private GameObject confirmReturnDialog;
+
+        [Header("Settings Controls")]
+        [SerializeField] private Slider masterVolumeSlider;
+        [SerializeField] private Slider bgmVolumeSlider;
+        [SerializeField] private Slider sfxVolumeSlider;
+        [SerializeField] private Toggle muteMasterToggle;
+        [SerializeField] private Toggle screenShakeToggle;
+
+        [Header("Scene Navigation")]
+        [SerializeField] private string mainMenuSceneName = "MainMenu";
+
+        private bool isPaused = false;
+
+        /// <summary>CameraFollow2D của Huy đăng ký lắng nghe để bật/tắt rung màn hình.</summary>
+        public static event Action<bool> OnScreenShakeSettingChanged;
+
+        private void Start()
+        {
+            if (pauseRootPanel != null) pauseRootPanel.SetActive(false);
+            LoadSettingsToUI();
+        }
+
+        private void Update()
+        {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                if (DialogueUI.Instance != null && DialogueUI.Instance.IsShowingDialogue) return;
+                TogglePause();
+            }
+        }
+
+        [ContextMenu("Test: Toggle Pause")]
+        public void TogglePause()
+        {
+            if (GameManager.Instance != null)
+            {
+                var st = GameManager.Instance.CurrentState;
+                if (st == GameState.MainMenu || st == GameState.Cutscene || st == GameState.GameOver || st == GameState.Victory)
+                {
+                    return;
+                }
+            }
+
+            isPaused = !isPaused;
+            if (pauseRootPanel != null) pauseRootPanel.SetActive(isPaused);
+
+            if (isPaused)
+            {
+                ShowSubPanel(mainButtonsPanel);
+                GameManager.Instance?.ChangeState(GameState.Paused);
+            }
+            else
+            {
+                GameManager.Instance?.ResumeFromPause();
+            }
+        }
+
+        public void OnResumeClicked()
+        {
+            if (isPaused) TogglePause();
+        }
+
+        public void OnControlsHintsClicked() => ShowSubPanel(controlsHintsPanel);
+        public void OnSettingsClicked() => ShowSubPanel(settingsPanel);
+        public void OnBackToPauseMainClicked() => ShowSubPanel(mainButtonsPanel);
+        public void OnReturnToTitleClicked() => ShowSubPanel(confirmReturnDialog);
+
+        public void OnConfirmReturnToTitle()
+        {
+            isPaused = false;
+            if (pauseRootPanel != null) pauseRootPanel.SetActive(false);
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.ChangeState(GameState.MainMenu);
+                GameManager.Instance.LoadScene(mainMenuSceneName);
+            }
+        }
+
+        public void OnMasterVolumeChanged(float value) => AudioManager.Instance?.SetMasterVolume(value);
+        public void OnBGMVolumeChanged(float value) => AudioManager.Instance?.SetBGMVolume(value);
+        public void OnSFXVolumeChanged(float value) => AudioManager.Instance?.SetSFXVolume(value);
+        public void OnMuteMasterChanged(bool muted) => AudioManager.Instance?.SetMuted(muted);
+
+        public void OnScreenShakeChanged(bool enabled)
+        {
+            PlayerPrefs.SetInt("Setting_ScreenShake", enabled ? 1 : 0);
+            PlayerPrefs.Save();
+            OnScreenShakeSettingChanged?.Invoke(enabled);
+        }
+
+        private void ShowSubPanel(GameObject activePanel)
+        {
+            if (mainButtonsPanel != null) mainButtonsPanel.SetActive(activePanel == mainButtonsPanel);
+            if (controlsHintsPanel != null) controlsHintsPanel.SetActive(activePanel == controlsHintsPanel);
+            if (settingsPanel != null) settingsPanel.SetActive(activePanel == settingsPanel);
+            if (confirmReturnDialog != null) confirmReturnDialog.SetActive(activePanel == confirmReturnDialog);
+        }
+
+        private void LoadSettingsToUI()
+        {
+            if (masterVolumeSlider != null) masterVolumeSlider.SetValueWithoutNotify(PlayerPrefs.GetFloat("Audio_Master", 1f));
+            if (bgmVolumeSlider != null) bgmVolumeSlider.SetValueWithoutNotify(PlayerPrefs.GetFloat("Audio_BGM", 0.8f));
+            if (sfxVolumeSlider != null) sfxVolumeSlider.SetValueWithoutNotify(PlayerPrefs.GetFloat("Audio_SFX", 1f));
+            if (muteMasterToggle != null) muteMasterToggle.SetIsOnWithoutNotify(PlayerPrefs.GetInt("Audio_Muted", 0) == 1);
+            if (screenShakeToggle != null) screenShakeToggle.SetIsOnWithoutNotify(PlayerPrefs.GetInt("Setting_ScreenShake", 1) == 1);
+        }
+    }
+}
