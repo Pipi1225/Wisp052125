@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using CradleOfLight.Core.Audio;
 using CradleOfLight.Environment.Interfaces;
 
 namespace CradleOfLight.Environment.Puzzles
@@ -31,6 +32,9 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private Color flareColor = new Color(1.0f, 0.95f, 0.6f);
         [SerializeField] private Color witheredColor = new Color(0.4f, 0.4f, 0.45f);
         [SerializeField] private ParticleSystem shockwaveVFX;
+
+        [Header("Audio")]
+        [SerializeField] private SoundData bloomFlareSFX;
 
         private Coroutine bloomRoutine;
 
@@ -64,6 +68,7 @@ namespace CradleOfLight.Environment.Puzzles
         private IEnumerator RadiantFlareRoutine()
         {
             SetState(BloomState.FlareActive);
+            AudioManager.Instance?.PlaySFX(bloomFlareSFX, transform.position);
             if (shockwaveVFX != null) shockwaveVFX.Play();
 
             // Pha 1 (0 -> 1s): Bùng nổ sóng sáng 0.2 -> 1.0

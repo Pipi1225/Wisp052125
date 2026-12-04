@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 6512033197045843160}
   - component: {fileID: 1250790100937841718}
   - component: {fileID: 7429309612111147845}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: DoorVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78,8 +78,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: 1580457911
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
@@ -191,6 +191,7 @@ MonoBehaviour:
   barrierCollider: {fileID: 7429309612111147845}
   openOffset: {x: 0, y: 3, z: 0}
   slideSpeed: 4
+  gateOpenSFX: {fileID: 11400000, guid: 7621e482a67dca74f8823eff2a790751, type: 2}
 --- !u!61 &8111971977510083313
 BoxCollider2D:
   m_ObjectHideFlags: 0

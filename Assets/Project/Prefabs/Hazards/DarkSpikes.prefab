@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2832739247205734464}
   - component: {fileID: 997722667424882029}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: Visuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -77,8 +77,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: 1580457911
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
@@ -103,7 +103,7 @@ GameObject:
   - component: {fileID: 7084180939372084418}
   - component: {fileID: 5990218547821366543}
   - component: {fileID: 9179391134955874072}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: DarkSpikes
   m_TagString: Untagged
   m_Icon: {fileID: 0}

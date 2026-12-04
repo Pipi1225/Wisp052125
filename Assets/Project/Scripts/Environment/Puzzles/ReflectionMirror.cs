@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using CradleOfLight.Core.Audio;
 
 namespace CradleOfLight.Environment.Puzzles
 {
@@ -20,6 +21,9 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private SpriteRenderer mirrorRenderer;
         [SerializeField] private ParticleSystem starHitVFX;
 
+        [Header("Audio")]
+        [SerializeField] private SoundData crystalPingSFX;
+
         [Header("Hit Flash Feedback")]
         [SerializeField] private Color normalColor = Color.white;
         [SerializeField] private Color hitFlashColor = new Color(0.5f, 1f, 0.9f);
@@ -33,7 +37,11 @@ namespace CradleOfLight.Environment.Puzzles
         private void Awake()
         {
             if (mirrorSurface == null) mirrorSurface = transform;
-            if (mirrorRenderer == null) mirrorRenderer = GetComponentInChildren<SpriteRenderer>();
+            if (mirrorRenderer == null)
+            {
+                mirrorRenderer = mirrorSurface.GetComponent<SpriteRenderer>();
+                if (mirrorRenderer == null) mirrorRenderer = GetComponentInChildren<SpriteRenderer>();
+            }
             ApplyRotation();
         }
 
@@ -56,6 +64,7 @@ namespace CradleOfLight.Environment.Puzzles
             currentAngle = (currentAngle + angle) % 360f;
             ApplyRotation();
             TriggerHitFlash();
+            AudioManager.Instance?.PlaySFX(crystalPingSFX, transform.position);
             Debug.Log($"[ReflectionMirror] {name} xoay tới góc {currentAngle}° (CW)");
         }
 
@@ -69,6 +78,7 @@ namespace CradleOfLight.Environment.Puzzles
         public void OnProjectileHit(Vector2 hitPoint)
         {
             TriggerHitFlash();
+            AudioManager.Instance?.PlaySFX(crystalPingSFX, hitPoint);
 
             if (starHitVFX != null)
             {

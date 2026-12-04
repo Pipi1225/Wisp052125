@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 8220587871765048998}
   - component: {fileID: 8071994646220528865}
   - component: {fileID: 6174696685740325989}
-  m_Layer: 0
+  m_Layer: 14
   m_Name: RadiantBloom
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -95,6 +95,7 @@ MonoBehaviour:
   flareColor: {r: 1, g: 0.95, b: 0.6, a: 1}
   witheredColor: {r: 0.4, g: 0.4, b: 0.45, a: 1}
   shockwaveVFX: {fileID: 0}
+  bloomFlareSFX: {fileID: 11400000, guid: ae013fea6ac6bda4dbcdeb2a2cfd7970, type: 2}
 --- !u!1 &7955917733524435838
 GameObject:
   m_ObjectHideFlags: 0
@@ -105,7 +106,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1367125327889949008}
   - component: {fileID: 3086769997324386642}
-  m_Layer: 0
+  m_Layer: 14
   m_Name: Visuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -172,8 +173,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: 1580457911
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}

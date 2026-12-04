@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using CradleOfLight.Core.Audio;
 using CradleOfLight.Environment.Interfaces;
 
 namespace CradleOfLight.Environment.Puzzles
@@ -21,6 +22,9 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private Color cablePulseColor = new Color(1f, 0.9f, 0.4f, 1f);
         [SerializeField] private float pulseDuration = 0.35f;
 
+        [Header("Audio")]
+        [SerializeField] private SoundData pedestalTurnSFX;
+
         private Coroutine pulseRoutine;
 
         public string InteractionPrompt => "[F] Vặn cần xoay";
@@ -28,7 +32,7 @@ namespace CradleOfLight.Environment.Puzzles
 
         private void Awake()
         {
-            if (pedestalRenderer == null) pedestalRenderer = GetComponent<SpriteRenderer>();
+            if (pedestalRenderer == null) pedestalRenderer = GetComponentInChildren<SpriteRenderer>();
             if (promptIndicator != null) promptIndicator.SetActive(false);
             SetupCableEndpoints();
         }
@@ -52,6 +56,7 @@ namespace CradleOfLight.Environment.Puzzles
                 return;
             }
 
+            AudioManager.Instance?.PlaySFX(pedestalTurnSFX, transform.position);
             linkedMirror.RotateStep(rotateStepAngle);
             PulseCableVFX();
         }

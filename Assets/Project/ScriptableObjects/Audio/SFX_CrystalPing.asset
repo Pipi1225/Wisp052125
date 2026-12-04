@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 53f4b540e0a84dd4da3283d3e5949c06, type: 3}
-  m_Name: NewSoundData
+  m_Name: SFX_CrystalPing
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.SoundData
-  soundID: BGM_LVL01_Ruined
-  clip: {fileID: 8300000, guid: 945a411a40fea3f428f37354f9580877, type: 3}
-  volume: 1
+  soundID: SFX_CrystalPing
+  clip: {fileID: 8300000, guid: 99e6608d803c63c4282cd5a27b521f80, type: 3}
+  volume: 0.9
   pitch: 1
-  isLooping: 1
+  isLooping: 0

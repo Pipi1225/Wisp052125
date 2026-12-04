@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2302564739244978132}
   - component: {fileID: 7702744246154048997}
-  m_Layer: 0
+  m_Layer: 14
   m_Name: Visuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -77,8 +77,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: 1580457911
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
@@ -102,7 +102,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7519893697029954650}
   - component: {fileID: 8915179199490381643}
-  m_Layer: 0
+  m_Layer: 14
   m_Name: EnergyPylon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
