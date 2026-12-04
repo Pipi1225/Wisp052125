@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 5800006065134909817}
   - component: {fileID: 1592789926427335548}
   - component: {fileID: 8705566860472958333}
-  m_Layer: 0
+  m_Layer: 14
   m_Name: ShadowCage
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -100,6 +100,7 @@ MonoBehaviour:
   promptIndicator: {fileID: 5105456805726359618}
   shatterVFX: {fileID: 0}
   crackedColor: {r: 0.75, g: 0.65, b: 0.85, a: 1}
+  cageBreakSFX: {fileID: 11400000, guid: f04316769f58f2c4c8a536db260f1b3f, type: 2}
 --- !u!1 &4463531359239247014
 GameObject:
   m_ObjectHideFlags: 0
@@ -110,7 +111,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3240695879114596236}
   - component: {fileID: 6576114978252145361}
-  m_Layer: 0
+  m_Layer: 14
   m_Name: Visuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -177,8 +178,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: 189134899
+  m_SortingLayer: 4
   m_SortingOrder: 2
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
@@ -202,7 +203,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8792834076591155034}
   - component: {fileID: 1092132654559817979}
-  m_Layer: 0
+  m_Layer: 14
   m_Name: PromtIndicator
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -269,9 +270,9 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingLayerID: 189134899
+  m_SortingLayer: 4
+  m_SortingOrder: 5
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}

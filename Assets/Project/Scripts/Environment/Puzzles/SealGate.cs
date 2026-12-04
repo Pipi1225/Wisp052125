@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using CradleOfLight.Core.Audio;
 using CradleOfLight.Core.SaveSystem;
 using CradleOfLight.Environment.Interfaces;
 
@@ -19,6 +20,9 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private Collider2D barrierCollider;
         [SerializeField] private Vector3 openOffset = new Vector3(0f, 3.0f, 0f);
         [SerializeField] private float slideSpeed = 4.0f;
+
+        [Header("Audio")]
+        [SerializeField] private SoundData gateOpenSFX;
 
         private Vector3 closedPos;
         private Vector3 openPos;
@@ -77,6 +81,7 @@ namespace CradleOfLight.Environment.Puzzles
             }
             else
             {
+                AudioManager.Instance?.PlaySFX(gateOpenSFX, transform.position);
                 if (slideRoutine != null) StopCoroutine(slideRoutine);
                 slideRoutine = StartCoroutine(SlideDoorRoutine(openPos));
             }

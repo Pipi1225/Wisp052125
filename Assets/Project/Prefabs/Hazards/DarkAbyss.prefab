@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2720167203577907710}
   - component: {fileID: 7546875148028416473}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: Visuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -77,8 +77,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: 1528560915
+  m_SortingLayer: 2
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
@@ -103,7 +103,7 @@ GameObject:
   - component: {fileID: 5378931171117866522}
   - component: {fileID: 5766212561855322530}
   - component: {fileID: 6692961613523339752}
-  m_Layer: 0
+  m_Layer: 15
   m_Name: DarkAbyss
   m_TagString: Untagged
   m_Icon: {fileID: 0}

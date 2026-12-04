@@ -1,4 +1,5 @@
 using UnityEngine;
+using CradleOfLight.Core.Audio;
 using CradleOfLight.Environment.Interfaces;
 using CradleOfLight.NPC;
 
@@ -21,6 +22,9 @@ namespace CradleOfLight.Environment.Interactables
         [SerializeField] private GameObject promptIndicator;
         [SerializeField] private ParticleSystem shatterVFX;
         [SerializeField] private Color crackedColor = new Color(0.75f, 0.65f, 0.85f);
+
+        [Header("Audio")]
+        [SerializeField] private SoundData cageBreakSFX;
 
         private bool isBroken = false;
 
@@ -80,6 +84,8 @@ namespace CradleOfLight.Environment.Interactables
         {
             if (isBroken) return;
             isBroken = true;
+
+            AudioManager.Instance?.PlaySFX(cageBreakSFX, transform.position);
 
             if (shatterVFX != null)
             {

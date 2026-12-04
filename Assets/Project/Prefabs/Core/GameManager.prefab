@@ -44,6 +44,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2015dc4099ea5494bbed06348875e1d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.AudioManager
+  defaultBGM: {fileID: 11400000, guid: a62ee95679e0ae9428348f434729add0, type: 2}
   bgmSource: {fileID: 0}
   sfxSource: {fileID: 0}
   lowPassFilter: {fileID: 0}
