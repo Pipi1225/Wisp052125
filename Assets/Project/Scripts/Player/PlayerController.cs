@@ -1,27 +1,37 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using CradleOfLight.Core;
+using CradleOfLight.Core.CameraSystem;
+using WindZone = CradleOfLight.Environment.Puzzles.WindZone;
 
 namespace CradleOfLight.Player
 {
     /// <summary>
-    /// Bộ điều phối trung tâm của Tinh linh theo mô hình SRP:
-    /// chuẩn hóa CircleCollider2D (đường kính 0.8 units), tiếp nhận sự kiện từ PlayerInput
-    /// và phân phát tới các module con (Movement, Stats, Abilities, Combat, Interaction, LightAura).
+    /// Bộ điều phối trung tâm (Mediator) của Tinh linh theo mô hình SRP:
+    /// tiếp nhận sự kiện từ PlayerInput, phân phát tới 6 module con (Movement, Stats, Abilities,
+    /// Combat, Interaction, LightAura) và nối dây sự kiện chéo giữa các module.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D), typeof(PlayerMovement))]
     public class PlayerController : MonoBehaviour
     {
-        [Header("Core Components")]
+        [Header("Player SRP Modules (6 Modules)")]
         [SerializeField] private PlayerMovement movement;
+        [SerializeField] private PlayerStats stats;
+        [SerializeField] private PlayerAbilities abilities;
+        [SerializeField] private PlayerCombat combat;
+        [SerializeField] private PlayerInteraction interaction;
+        [SerializeField] private PlayerLightAura aura;
+
+        [Header("Input Setup")]
         [SerializeField] private PlayerInput playerInput;
-
-        [Header("Collider Configuration")]
-        [SerializeField] private float colliderDiameter = 0.8f;
-
-        [Header("Input Binding")]
         [SerializeField] private bool bindInputActionsInCode = true;
         [SerializeField] private float dropDownInputThreshold = -0.5f;
+
+        [Header("Respawn Mode")]
+        [Tooltip("Tắt mặc định: chỉ lưu điểm hồi sinh khi đi qua SafeRespawnTrigger (EdgeCollider2D) hoặc CheckpointAltar.")]
+        [SerializeField] private bool autoSaveGroundRespawn = false;
 
         private Rigidbody2D rb;
         private CircleCollider2D circleCollider;
@@ -42,13 +52,21 @@ namespace CradleOfLight.Player
         private Vector2 currentMoveInput;
         private bool isControlEnabled = true;
 
+        private readonly List<WindZone> activeWindZones = new List<WindZone>(4);
+
         public PlayerMovement Movement => movement;
+        public PlayerStats Stats => stats;
+        public PlayerAbilities Abilities => abilities;
+        public PlayerCombat Combat => combat;
+        public PlayerInteraction Interaction => interaction;
+        public PlayerLightAura Aura => aura;
+
         public Rigidbody2D Rb => rb;
         public CircleCollider2D Collider => circleCollider;
         public Vector2 CurrentMoveInput => currentMoveInput;
         public bool IsControlEnabled => isControlEnabled;
 
-        // Sự kiện Input để các module Phase 1B/Mốc 2 (PlayerAbilities, PlayerCombat, PlayerInteraction, UI) đăng ký
+        // Sự kiện Input cho hệ thống bên ngoài (UI / Map / Pause) hoặc listener mở rộng
         public event Action OnDashPressed;
         public event Action OnAimFireStarted;
         public event Action OnAimFireCanceled;
@@ -62,21 +80,19 @@ namespace CradleOfLight.Player
 
         private void Reset()
         {
-            ConfigureBodyAndCollider();
-            movement = GetComponent<PlayerMovement>();
-            playerInput = GetComponent<PlayerInput>();
+            ResolveComponents();
         }
 
         private void Awake()
         {
-            ConfigureBodyAndCollider();
-
-            if (movement == null) movement = GetComponent<PlayerMovement>();
-            if (playerInput == null) playerInput = GetComponent<PlayerInput>();
+            ResolveComponents();
         }
 
         private void OnEnable()
         {
+            BindModuleEvents();
+            WindZone.OnPlayerWindZoneStateChanged += HandleWindZoneStateChanged;
+
             if (bindInputActionsInCode)
             {
                 EnsureInputBound();
@@ -93,7 +109,12 @@ namespace CradleOfLight.Player
 
         private void OnDisable()
         {
+            UnbindModuleEvents();
+            WindZone.OnPlayerWindZoneStateChanged -= HandleWindZoneStateChanged;
             UnsubscribeInputActions();
+
+            activeWindZones.Clear();
+            movement?.SetWindSpeedMultiplier(1.0f);
         }
 
         private void Update()
@@ -105,6 +126,8 @@ namespace CradleOfLight.Player
                 currentMoveInput = moveAction.ReadValue<Vector2>();
                 movement.Move(currentMoveInput);
             }
+
+            UpdateActiveWindMultiplier();
         }
 
         /// <summary>
@@ -117,6 +140,10 @@ namespace CradleOfLight.Player
             if (!enabled)
             {
                 currentMoveInput = Vector2.zero;
+                combat?.ForceInterruptAim();
+                abilities?.CancelActiveMobility();
+                interaction?.EndInteractInput();
+
                 if (movement != null)
                 {
                     movement.Move(Vector2.zero);
@@ -145,7 +172,7 @@ namespace CradleOfLight.Player
         }
 
         // =====================================================================
-        // Public Callbacks
+        // Public Input Callbacks (hỗ trợ cả C# binding và UnityEvents Inspector)
         // =====================================================================
 
         public void OnMove(InputAction.CallbackContext context)
@@ -178,6 +205,7 @@ namespace CradleOfLight.Player
         public void OnDash(InputAction.CallbackContext context)
         {
             if (!isControlEnabled || !context.performed) return;
+            abilities?.TryExecuteDash();
             OnDashPressed?.Invoke();
         }
 
@@ -187,10 +215,12 @@ namespace CradleOfLight.Player
 
             if (context.started)
             {
+                combat?.HandleAimFirePressed();
                 OnAimFireStarted?.Invoke();
             }
             else if (context.canceled)
             {
+                combat?.HandleAimFireReleased();
                 OnAimFireCanceled?.Invoke();
             }
         }
@@ -198,6 +228,14 @@ namespace CradleOfLight.Player
         public void OnLaunch(InputAction.CallbackContext context)
         {
             if (!isControlEnabled || !context.performed) return;
+
+            if (abilities != null)
+            {
+                Vector2 mouseWorldPos = GetMouseWorldPosition();
+                bool isAiming = combat != null && combat.IsAiming;
+                abilities.TryExecuteLaunch(mouseWorldPos, isAiming);
+            }
+
             OnLaunchPressed?.Invoke();
         }
 
@@ -207,6 +245,7 @@ namespace CradleOfLight.Player
 
             if (context.started)
             {
+                interaction?.BeginInteractInput();
                 OnInteractStarted?.Invoke();
             }
             else if (context.performed)
@@ -215,6 +254,7 @@ namespace CradleOfLight.Player
             }
             else if (context.canceled)
             {
+                interaction?.EndInteractInput();
                 OnInteractCanceled?.Invoke();
             }
         }
@@ -222,6 +262,7 @@ namespace CradleOfLight.Player
         public void OnCancelAim(InputAction.CallbackContext context)
         {
             if (!isControlEnabled || !context.performed) return;
+            combat?.CancelAim();
             OnCancelAimPressed?.Invoke();
         }
 
@@ -238,13 +279,151 @@ namespace CradleOfLight.Player
         }
 
         // =====================================================================
+        // Mediator Cross-Module Wiring
+        // =====================================================================
+
+        private void BindModuleEvents()
+        {
+            if (movement != null)
+            {
+                if (abilities != null) movement.OnLanded += abilities.ResetAirDash;
+                if (autoSaveGroundRespawn && stats != null) movement.OnSafeGroundUpdated += stats.SetSafeGroundedPos;
+            }
+
+            if (stats != null)
+            {
+                stats.OnDamaged += HandlePlayerDamaged;
+            }
+
+            if (combat != null)
+            {
+                combat.OnAimStarted += HandleAimStartedForCamera;
+                combat.OnAimEnded += HandleAimEndedForCamera;
+            }
+        }
+
+        private void UnbindModuleEvents()
+        {
+            if (movement != null)
+            {
+                if (abilities != null) movement.OnLanded -= abilities.ResetAirDash;
+                if (stats != null) movement.OnSafeGroundUpdated -= stats.SetSafeGroundedPos;
+            }
+
+            if (stats != null)
+            {
+                stats.OnDamaged -= HandlePlayerDamaged;
+            }
+
+            if (combat != null)
+            {
+                combat.OnAimStarted -= HandleAimStartedForCamera;
+                combat.OnAimEnded -= HandleAimEndedForCamera;
+            }
+        }
+
+        private void HandlePlayerDamaged()
+        {
+            combat?.ForceInterruptAim();
+            abilities?.CancelActiveMobility();
+            aura?.TriggerDamageFlicker();
+            CameraFollow2D.Instance?.TriggerShake(0.22f, 0.2f);
+        }
+
+        private void HandleAimStartedForCamera()
+        {
+            // Khi không có GameManager trong Scene test lẻ, vẫn kích hoạt zoom +10%
+            if (GameManager.Instance == null)
+            {
+                CameraZoomController.Instance?.ZoomBulletTime(true);
+            }
+        }
+
+        private void HandleAimEndedForCamera()
+        {
+            if (GameManager.Instance == null)
+            {
+                CameraZoomController.Instance?.ZoomBulletTime(false);
+            }
+        }
+
+        private void HandleWindZoneStateChanged(GameObject playerObj, WindZone zone, bool isInside)
+        {
+            if (playerObj != gameObject || zone == null) return;
+
+            if (isInside)
+            {
+                if (!activeWindZones.Contains(zone))
+                {
+                    activeWindZones.Add(zone);
+                }
+            }
+            else
+            {
+                activeWindZones.Remove(zone);
+            }
+
+            if (activeWindZones.Count == 0)
+            {
+                movement?.SetWindSpeedMultiplier(1.0f);
+            }
+        }
+
+        private void UpdateActiveWindMultiplier()
+        {
+            if (activeWindZones.Count == 0 || movement == null) return;
+
+            bool hasZephyrResistance = abilities != null && abilities.HasAbility(PlayerAbilities.AbilityZephyrResistance);
+            float combinedMult = 1.0f;
+
+            for (int i = activeWindZones.Count - 1; i >= 0; i--)
+            {
+                WindZone zone = activeWindZones[i];
+                if (zone == null)
+                {
+                    activeWindZones.RemoveAt(i);
+                    continue;
+                }
+
+                float zoneMult = zone.GetHorizontalSpeedMultiplier(currentMoveInput.x, hasZephyrResistance);
+                if (!Mathf.Approximately(zoneMult, 1.0f))
+                {
+                    combinedMult = zoneMult;
+                }
+            }
+
+            movement.SetWindSpeedMultiplier(combinedMult);
+        }
+
+        private Vector2 GetMouseWorldPosition()
+        {
+            UnityEngine.Camera mainCam = UnityEngine.Camera.main;
+            if (mainCam == null || Mouse.current == null)
+            {
+                int facing = movement != null ? movement.FacingDirection : 1;
+                return (Vector2)transform.position + new Vector2(facing, 0f);
+            }
+
+            Vector2 screenPos = Mouse.current.position.ReadValue();
+            return mainCam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, Mathf.Abs(mainCam.transform.position.z - transform.position.z)));
+        }
+
+        // =====================================================================
         // Internal Setup & Input Binding
         // =====================================================================
 
-        private void ConfigureBodyAndCollider()
+        private void ResolveComponents()
         {
             rb = GetComponent<Rigidbody2D>();
             circleCollider = GetComponent<CircleCollider2D>();
+
+            if (movement == null) movement = GetComponent<PlayerMovement>();
+            if (stats == null) stats = GetComponent<PlayerStats>();
+            if (abilities == null) abilities = GetComponent<PlayerAbilities>();
+            if (combat == null) combat = GetComponent<PlayerCombat>();
+            if (interaction == null) interaction = GetComponent<PlayerInteraction>();
+            if (aura == null) aura = GetComponent<PlayerLightAura>();
+            if (playerInput == null) playerInput = GetComponent<PlayerInput>();
         }
 
         private void EnsureInputBound()
@@ -263,7 +442,7 @@ namespace CradleOfLight.Player
         {
             if (actions == null) return;
 
-            moveAction = actions.FindAction("Movement");
+            moveAction = actions.FindAction("Movement") ?? actions.FindAction("Move");
             jumpAction = actions.FindAction("Jump");
             dropDownAction = actions.FindAction("DropDown");
             dashAction = actions.FindAction("Dash");
