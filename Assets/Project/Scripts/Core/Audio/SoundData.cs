@@ -13,5 +13,10 @@ namespace CradleOfLight.Core.Audio
         [Range(0f, 1f)] public float volume = 1.0f;
         [Range(0.5f, 1.5f)] public float pitch = 1.0f;
         public bool isLooping = false;
+
+        [Header("Trim SFX (Để 0 = phát nguyên file)")]
+        [Min(0f)] public float startTime = 0f;
+        [Min(0f)] public float maxDuration = 0f;
+        [Min(0f)] public float fadeOutDuration = 0.15f;
     }
 }

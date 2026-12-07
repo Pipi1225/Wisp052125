@@ -165,7 +165,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8833392019422162913}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: -0.38268346, w: 0.9238795}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1.5, y: 0.2, z: 1}
   m_ConstrainProportionsScale: 0
@@ -327,6 +327,7 @@ MonoBehaviour:
   type: 1
   currentAngle: 45
   autoRotationSpeed: 30
+  rotateDuration: 2.5
   mirrorSurface: {fileID: 6011028201638946922}
   mirrorRenderer: {fileID: 0}
   starHitVFX: {fileID: 0}

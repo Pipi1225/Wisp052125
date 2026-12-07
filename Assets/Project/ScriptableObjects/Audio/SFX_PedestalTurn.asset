@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: SFX_PedestalTurn
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.SoundData
   soundID: SFX_PedestalTurn
-  clip: {fileID: 8300000, guid: 23b2787e14a7e4247975d87635f97c59, type: 3}
-  volume: 0.9
+  clip: {fileID: 8300000, guid: f15604303e6c36044bc55693b229898e, type: 3}
+  volume: 1
   pitch: 1
   isLooping: 0
+  startTime: 5.5
+  maxDuration: 2
+  fadeOutDuration: 0.15

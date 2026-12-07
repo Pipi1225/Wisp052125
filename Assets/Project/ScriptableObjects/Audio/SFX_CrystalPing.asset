@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.SoundData
   soundID: SFX_CrystalPing
   clip: {fileID: 8300000, guid: 99e6608d803c63c4282cd5a27b521f80, type: 3}
-  volume: 0.9
-  pitch: 1
+  volume: 0.7
+  pitch: 0.8
   isLooping: 0
+  startTime: 0
+  maxDuration: 0
+  fadeOutDuration: 0.15
