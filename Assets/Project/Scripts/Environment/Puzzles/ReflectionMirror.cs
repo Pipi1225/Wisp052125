@@ -15,6 +15,7 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private MirrorType type = MirrorType.Steerable_Pedestal;
         [SerializeField] private float currentAngle = 45f; // Góc quay cùng chiều kim đồng hồ (độ)
         [SerializeField] private float autoRotationSpeed = 30f; // Độ/giây (cho AutoRotating_Clockwise)
+        [SerializeField] private float rotateDuration = 0.35f; // Thời gian xoay mượt 1 bước (giây)
 
         [Header("References")]
         [SerializeField] private Transform mirrorSurface;
@@ -30,6 +31,9 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private float flashDuration = 0.12f;
 
         private Coroutine flashRoutine;
+        private Coroutine rotateRoutine;
+        private float visualAngle;
+        private float targetUnwrappedAngle;
 
         public MirrorType Type => type;
         public float CurrentAngle => currentAngle;
@@ -42,7 +46,10 @@ namespace CradleOfLight.Environment.Puzzles
                 mirrorRenderer = mirrorSurface.GetComponent<SpriteRenderer>();
                 if (mirrorRenderer == null) mirrorRenderer = GetComponentInChildren<SpriteRenderer>();
             }
-            ApplyRotation();
+
+            visualAngle = currentAngle;
+            targetUnwrappedAngle = currentAngle;
+            ApplyRotation(visualAngle);
         }
 
         private void Update()
@@ -51,7 +58,9 @@ namespace CradleOfLight.Environment.Puzzles
             if (type == MirrorType.AutoRotating_Clockwise)
             {
                 currentAngle = (currentAngle + autoRotationSpeed * Time.deltaTime) % 360f;
-                ApplyRotation();
+                visualAngle = currentAngle;
+                targetUnwrappedAngle = currentAngle;
+                ApplyRotation(visualAngle);
             }
         }
 
@@ -62,9 +71,21 @@ namespace CradleOfLight.Environment.Puzzles
             if (type != MirrorType.Steerable_Pedestal) return;
 
             currentAngle = (currentAngle + angle) % 360f;
-            ApplyRotation();
+            targetUnwrappedAngle += angle;
+
+            if (rotateDuration <= 0.01f)
+            {
+                visualAngle = currentAngle;
+                targetUnwrappedAngle = currentAngle;
+                ApplyRotation(visualAngle);
+            }
+            else
+            {
+                if (rotateRoutine != null) StopCoroutine(rotateRoutine);
+                rotateRoutine = StartCoroutine(SmoothRotateRoutine());
+            }
+
             TriggerHitFlash();
-            AudioManager.Instance?.PlaySFX(crystalPingSFX, transform.position);
             Debug.Log($"[ReflectionMirror] {name} xoay tới góc {currentAngle}° (CW)");
         }
 
@@ -87,11 +108,30 @@ namespace CradleOfLight.Environment.Puzzles
             }
         }
 
-        private void ApplyRotation()
+        private IEnumerator SmoothRotateRoutine()
+        {
+            float startAngle = visualAngle;
+            float endAngle = targetUnwrappedAngle;
+            float elapsed = 0f;
+            while (elapsed < rotateDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / rotateDuration));
+                visualAngle = Mathf.Lerp(startAngle, endAngle, t);
+                ApplyRotation(visualAngle);
+                yield return null;
+            }
+            // Chuẩn hóa lại về góc chính xác [0, 360) sau khi xoay xong
+            visualAngle = currentAngle;
+            targetUnwrappedAngle = currentAngle;
+            ApplyRotation(visualAngle);
+            rotateRoutine = null;
+        }
+        private void ApplyRotation(float angleDeg)
         {
             if (mirrorSurface != null)
             {
-                mirrorSurface.localRotation = Quaternion.Euler(0f, 0f, -currentAngle);
+                mirrorSurface.localRotation = Quaternion.Euler(0f, 0f, -angleDeg);
             }
         }
 
@@ -118,6 +158,11 @@ namespace CradleOfLight.Environment.Puzzles
             Vector3 normal = surface.up.normalized;
             Gizmos.DrawLine(origin, origin + normal * 1.5f);
             Gizmos.DrawSphere(origin + normal * 1.5f, 0.08f);
+        }
+
+        private void OnValidate()
+        {
+            if (mirrorSurface != null) ApplyRotation(currentAngle);
         }
     }
 }

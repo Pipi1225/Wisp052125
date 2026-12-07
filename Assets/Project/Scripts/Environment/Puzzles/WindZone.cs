@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CradleOfLight.Core.Audio;
 using CradleOfLight.UI;
 
 namespace CradleOfLight.Environment.Puzzles
@@ -15,6 +16,7 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private WindZoneType zoneType = WindZoneType.Gust_Horizontal;
         [SerializeField] private Vector2 windVector = Vector2.left; // VD: (-1, 0) thổi ngược từ phải sang trái
         [SerializeField] private float windForce = 8.0f;
+        [SerializeField] private float playerPushSpeed = 4.0f; // Vận tốc đẩy lùi liên tục khi đứng trong luồng gió ngang
         [SerializeField] private float tailwindMultiplier = 1.3f;
         [SerializeField] private float headwindMultiplier = 0.5f;
 
@@ -30,16 +32,24 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private Color activeTint = new Color(0.6f, 0.9f, 1f, 0.2f);
         [SerializeField] private Color pausedTint = new Color(0.6f, 0.9f, 1f, 0.04f);
 
+        [Header("Audio (Gió rít theo chu kỳ & khoảng cách)")]
+        [SerializeField] private SoundData windLoopSFX;
+        [SerializeField] private AudioSource windAudioSource;
+        [SerializeField] private float audibleRange = 14f;
+        [SerializeField] private float audioFadeSpeed = 4.0f;
+
         private bool isBlowing = true;
         private bool isPlayerInside = false;
         private float cycleTimer = 0f;
         private Vector2 currentWindDir;
         private HUDController cachedHud;
+        private Collider2D zoneCollider;
 
         public bool IsBlowing => isBlowing;
         public WindZoneType ZoneType => zoneType;
         public Vector2 CurrentWindDirection => isBlowing ? currentWindDir : Vector2.zero;
         public float WindForce => windForce;
+        public float PlayerPushSpeed => playerPushSpeed;
         public float TailwindMultiplier => tailwindMultiplier;
         public float HeadwindMultiplier => headwindMultiplier;
 
@@ -53,8 +63,10 @@ namespace CradleOfLight.Environment.Puzzles
 
         private void Awake()
         {
-            GetComponent<Collider2D>().isTrigger = true;
+            zoneCollider = GetComponent<Collider2D>();
+            zoneCollider.isTrigger = true;
             currentWindDir = windVector.sqrMagnitude > 0.001f ? windVector.normalized : Vector2.right;
+            SetupWindAudio();
             UpdateVisuals();
         }
 
@@ -65,6 +77,8 @@ namespace CradleOfLight.Environment.Puzzles
 
         private void Update()
         {
+            UpdateWindAudio();
+
             if (!isPeriodic) return;
 
             cycleTimer += Time.deltaTime;
@@ -114,8 +128,18 @@ namespace CradleOfLight.Environment.Puzzles
                 {
                     if (zoneType == WindZoneType.Updraft_Vertical)
                     {
-                        float targetY = Mathf.Max(rb.linearVelocity.y, windForce);
-                        rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Lerp(rb.linearVelocity.y, targetY, Time.fixedDeltaTime * 6f));
+                        if (currentWindDir.y >= 0f)
+                        {
+                            // Gió nâng lên trên (Updraft): Wind Vector = (0, 1)
+                            float targetY = Mathf.Max(rb.linearVelocity.y, windForce);
+                            rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Lerp(rb.linearVelocity.y, targetY, Time.fixedDeltaTime * 6f));
+                        }
+                        else
+                        {
+                            // Gió ép xuống dưới (Downdraft): Wind Vector = (0, -1)
+                            float targetY = Mathf.Min(rb.linearVelocity.y, -windForce);
+                            rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Lerp(rb.linearVelocity.y, targetY, Time.fixedDeltaTime * 8f));
+                        }
                     }
                     else if (OnPlayerWindZoneStateChanged == null)
                     {
@@ -153,6 +177,69 @@ namespace CradleOfLight.Environment.Puzzles
             if (isTailwind) return tailwindMultiplier;
 
             return hasZephyrResistance ? Mathf.Lerp(headwindMultiplier, 1.0f, 0.7f) : headwindMultiplier;
+        }
+
+        /// <summary>Trả về vận tốc đẩy ngang liên tục của gió (u/s) khi gió đang thổi để thổi lùi Player ngay cả khi đứng yên.</summary>
+        public float GetHorizontalPushVelocityX(bool hasZephyrResistance)
+        {
+            if (!isBlowing || zoneType != WindZoneType.Gust_Horizontal) return 0f;
+
+            float mult = hasZephyrResistance ? 0.3f : 1.0f;
+            return currentWindDir.x * playerPushSpeed * mult;
+        }
+
+        private void SetupWindAudio()
+        {
+            if (windLoopSFX == null || windLoopSFX.clip == null) return;
+
+            if (windAudioSource == null)
+            {
+                windAudioSource = GetComponent<AudioSource>();
+                if (windAudioSource == null) windAudioSource = gameObject.AddComponent<AudioSource>();
+            }
+
+            windAudioSource.clip = windLoopSFX.clip;
+            windAudioSource.loop = true;
+            windAudioSource.playOnAwake = false;
+            windAudioSource.spatialBlend = 0f;
+            windAudioSource.volume = 0f;
+            windAudioSource.pitch = windLoopSFX.pitch;
+        }
+
+        private void UpdateWindAudio()
+        {
+            if (windAudioSource == null || windLoopSFX == null || windLoopSFX.clip == null) return;
+
+            float targetVol = 0f;
+            if (isBlowing && Camera.main != null && zoneCollider != null)
+            {
+                Vector3 camPos = Camera.main.transform.position;
+                Vector2 camPos2D = new Vector2(camPos.x, camPos.y);
+                Vector3 closest = zoneCollider.bounds.ClosestPoint(new Vector3(camPos2D.x, camPos2D.y, transform.position.z));
+                float dist = Vector2.Distance(camPos2D, new Vector2(closest.x, closest.y));
+
+                if (dist < audibleRange)
+                {
+                    float attenuation = 1f - Mathf.Clamp01(dist / Mathf.Max(0.1f, audibleRange));
+                    float globalSfx = AudioManager.Instance != null ? AudioManager.Instance.EffectiveSFXVolume : 1f;
+                    targetVol = windLoopSFX.volume * globalSfx * attenuation;
+
+                    float dx = closest.x - camPos.x;
+                    windAudioSource.panStereo = Mathf.Clamp(dx / Mathf.Max(1f, audibleRange), -0.8f, 0.8f);
+                }
+            }
+
+            windAudioSource.volume = Mathf.MoveTowards(windAudioSource.volume, targetVol, audioFadeSpeed * Time.unscaledDeltaTime);
+            windAudioSource.pitch = windLoopSFX.pitch * Mathf.Lerp(0.65f, 1f, Mathf.Clamp01(Time.timeScale));
+
+            if (windAudioSource.volume > 0.005f)
+            {
+                if (!windAudioSource.isPlaying) windAudioSource.Play();
+            }
+            else if (windAudioSource.isPlaying && targetVol <= 0.001f)
+            {
+                windAudioSource.Pause();
+            }
         }
 
         private void UpdateVisuals()

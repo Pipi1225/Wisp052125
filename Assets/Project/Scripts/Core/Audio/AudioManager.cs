@@ -11,6 +11,9 @@ namespace CradleOfLight.Core.Audio
     {
         public static AudioManager Instance { get; private set; }
 
+        /// <summary>Âm lượng SFX tổng hợp (Master * SFX, về 0 khi Mute) để các AudioSource lặp cục bộ như WindZone đồng bộ theo PauseMenuUI.</summary>
+        public float EffectiveSFXVolume => isMuted ? 0f : sfxVolume * masterVolume;
+
         [Header("Default BGM (Tự phát khi bắt đầu)")]
         [SerializeField] private SoundData defaultBGM;
 
@@ -117,9 +120,62 @@ namespace CradleOfLight.Core.Audio
                 pan = Mathf.Clamp(dx / spatialPanMaxDistance, -0.85f, 0.85f);
             }
 
+            float finalVolume = data.volume * sfxVolume * masterVolume;
+
+            // Nếu có tùy chỉnh đoạn cắt (startTime / maxDuration) -> phát bằng AudioSource tạm kèm fade-out mượt
+            if (data.startTime > 0f || data.maxDuration > 0f)
+            {
+                StartCoroutine(PlayTrimmedSFXRoutine(data, finalVolume, pan));
+                return;
+            }
+
             sfxSource.panStereo = pan;
             sfxSource.pitch = data.pitch;
-            sfxSource.PlayOneShot(data.clip, data.volume * sfxVolume * masterVolume);
+            sfxSource.PlayOneShot(data.clip, finalVolume);
+        }
+
+        private IEnumerator PlayTrimmedSFXRoutine(SoundData data, float startVolume, float pan)
+        {
+            float clipLen = data.clip.length;
+            float startSec = Mathf.Clamp(data.startTime, 0f, Mathf.Max(0f, clipLen - 0.05f));
+            float remaining = clipLen - startSec;
+            float playDur = data.maxDuration > 0f ? Mathf.Min(data.maxDuration, remaining) : remaining;
+            if (playDur <= 0.02f) yield break;
+
+            GameObject tempObj = new GameObject($"SFX_Trimmed_{data.soundID}");
+            tempObj.transform.SetParent(transform);
+            AudioSource src = tempObj.AddComponent<AudioSource>();
+            src.clip = data.clip;
+            src.volume = startVolume;
+            src.pitch = data.pitch;
+            src.panStereo = pan;
+            src.loop = false;
+            src.playOnAwake = false;
+            src.time = startSec;
+            src.Play();
+
+            // Tính thời gian thực tế theo pitch để cắt chính xác
+            float realPlayDur = playDur / Mathf.Max(0.1f, Mathf.Abs(data.pitch));
+            float fadeDur = Mathf.Clamp(data.fadeOutDuration, 0f, realPlayDur * 0.5f);
+            float holdDur = Mathf.Max(0f, realPlayDur - fadeDur);
+
+            if (holdDur > 0f)
+            {
+                yield return new WaitForSecondsRealtime(holdDur);
+            }
+
+            if (fadeDur > 0f)
+            {
+                float elapsed = 0f;
+                while (elapsed < fadeDur && src != null)
+                {
+                    elapsed += Time.unscaledDeltaTime;
+                    src.volume = Mathf.Lerp(startVolume, 0f, Mathf.Clamp01(elapsed / fadeDur));
+                    yield return null;
+                }
+            }
+
+            if (tempObj != null) Destroy(tempObj);
         }
 
         public void SetLowPassFilter(bool active)

@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using CradleOfLight.Core.SaveSystem;
 using CradleOfLight.Environment.Interactables;
+using CradleOfLight.Environment.Interfaces;
 using CradleOfLight.Environment.Puzzles;
 using CradleOfLight.NPC;
 
@@ -12,9 +13,10 @@ namespace CradleOfLight.Core
     /// <summary>
     /// Quản lý từng phòng: Fog of War (exploredRoomIDs), Gợi ý 3 cấp (30s / 60s-3 trượt / 90s),
     /// xử lý EventNPC thành Missed khi rời phòng và thưởng 5 LS khi thanh tẩy phòng.
+    /// Implement IActivatable để kéo thẳng vào targetBehaviours của LightPressurePad / EnergyPylon.
     /// </summary>
     [RequireComponent(typeof(BoxCollider2D))]
-    public class RoomController : MonoBehaviour
+    public class RoomController : MonoBehaviour, IActivatable
     {
         [Header("Room Identity")]
         [SerializeField] private string roomID = "LVL01_Room1";
@@ -156,6 +158,16 @@ namespace CradleOfLight.Core
                 }
                 Debug.Log($"[RoomController] {roomID} -> Gợi ý Cấp 3 (90s): Bật lửa vàng Checkpoint.");
             }
+        }
+
+        public void Activate()
+        {
+            ClearRoom();
+        }
+
+        public void Deactivate()
+        {
+            // Phòng đã thanh tẩy không quay lại trạng thái tối
         }
 
         [ContextMenu("Test: Clear Room (+5 LS & Thanh tẩy)")]
