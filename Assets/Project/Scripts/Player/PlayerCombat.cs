@@ -1,0 +1,697 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using CradleOfLight.Core;
+using CradleOfLight.Core.Audio;
+using CradleOfLight.Environment.Interfaces;
+using CradleOfLight.Projectiles;
+
+namespace CradleOfLight.Player
+{
+    /// <summary>
+    /// Điều khiển ngắm bắn Chuột trái (Hold >= 0.25s vào Bullet Time 0.1x + Laser dự báo nảy gương,
+    /// Tap < 0.25s tạo FloatingLightOrb), hủy ngắm [X], ngắt ngắm khi trúng đòn (0 mất Mana) và hồi Mana (2/s -> 25/s).
+    /// </summary>
+    [RequireComponent(typeof(PlayerStats), typeof(PlayerMovement))]
+    public class PlayerCombat : MonoBehaviour
+    {
+        [Header("Mana & Regen")]
+        [SerializeField] private float manaCostPerShot = 20.0f;
+        [SerializeField] private float normalRegenRate = 2.0f;
+        [SerializeField] private float fastRegenRate = 25.0f;
+        [SerializeField] private float fastRegenDelay = 3.0f;
+
+        [Header("Bullet Time & Aiming")]
+        [SerializeField] private float aimHoldThreshold = 0.25f;
+        [SerializeField] private float fallbackBulletTimeScale = 0.1f;
+        [SerializeField] private float bulletTimeGravityMultiplier = 0.1f;
+        [SerializeField] private float maxAimPreviewDistance = 25.0f;
+        [SerializeField] private float laserSkinOffset = 0.02f;
+
+        [Header("Projectile & Prefabs")]
+        [SerializeField] private ProjectileDataSO projectileData;
+        [SerializeField] private GameObject projectilePrefab;
+        [SerializeField] private GameObject floatingOrbPrefab;
+        [SerializeField] private Transform firePoint;
+        [SerializeField] private Vector3 floatingOrbSpawnOffset = new Vector3(0f, 0.85f, 0f);
+
+        [Header("Aim Trajectory Visual (Prefab Nodes)")]
+        [SerializeField] private GameObject aimNodePrefab;
+        [SerializeField, Min(0.1f)] private float aimNodeSpacing = 0.45f;
+        [SerializeField, Min(1)] private int maxAimNodes = 40;
+        [SerializeField] private float aimNodeScrollSpeed = 1.5f;
+        [SerializeField] private bool rotateNodesAlongPath = true;
+        [SerializeField] private bool scaleDownNearEnd = true;
+        [SerializeField, Range(0.2f, 1.0f)] private float minEndNodeScale = 0.45f;
+
+        [Header("Aim Laser Visual (Fallback LineRenderer)")]
+        [SerializeField] private LineRenderer aimLaser;
+        [SerializeField] private Color normalLaserColor = new Color(1f, 0.96f, 0.75f, 0.85f);
+        [SerializeField] private Color hintTargetLaserColor = new Color(0.2f, 1f, 0.85f, 0.95f);
+        [SerializeField] private LayerMask laserHitMask;
+
+        [Header("Forge Upgrades")]
+        [SerializeField] private bool isEmpoweredLight = false;
+        [SerializeField] private bool hasRadiantBurst = false;
+
+        [Header("References & Audio")]
+        [SerializeField] private PlayerStats stats;
+        [SerializeField] private PlayerMovement movement;
+        [SerializeField] private SoundData fireSFX;
+        [SerializeField] private SoundData bulletTimeEnterSFX;
+        [SerializeField] private SoundData cancelAimSFX;
+
+        private bool isHoldingAimButton;
+        private bool isAimingHold;
+        private bool isBulletTimeActive;
+        private bool isHintTier2Active;
+
+        private float aimHoldTimer;
+        private float timeSinceLastManaUse;
+        private float defaultFixedDeltaTime;
+
+        private int mirrorSurfaceLayer;
+        private int mirrorFrameLayer;
+        private RoomController activeHintRoom;
+
+        private struct AimNodeEntry
+        {
+            public GameObject GameObject;
+            public Transform Transform;
+            public SpriteRenderer Renderer;
+            public Vector3 BaseScale;
+        }
+
+        private readonly List<Vector3> laserPoints = new List<Vector3>(8);
+        private readonly RaycastHit2D[] previewHits = new RaycastHit2D[8];
+        private readonly List<AimNodeEntry> aimNodePool = new List<AimNodeEntry>(40);
+        private Transform aimNodeContainer;
+
+        public bool IsAiming => isAimingHold;
+        public bool IsBulletTimeActive => isBulletTimeActive;
+        public float ManaCostPerShot => manaCostPerShot;
+        public bool IsEmpoweredLight => isEmpoweredLight;
+        public bool HasRadiantBurst => hasRadiantBurst;
+
+        public event Action OnAimStarted;
+        public event Action OnAimEnded;
+        public event Action<Vector2> OnShotFired;
+
+        private void Awake()
+        {
+            if (stats == null) stats = GetComponent<PlayerStats>();
+            if (movement == null) movement = GetComponent<PlayerMovement>();
+            if (firePoint == null) firePoint = transform;
+
+            defaultFixedDeltaTime = Time.fixedDeltaTime;
+            mirrorSurfaceLayer = LayerMask.NameToLayer("MirrorSurface");
+            mirrorFrameLayer = LayerMask.NameToLayer("MirrorFrame");
+
+            if (laserHitMask.value == 0)
+            {
+                laserHitMask = LayerMask.GetMask(
+                    "Default",
+                    "Ground",
+                    "Enemy",
+                    "EnemyProjectile",
+                    "MirrorSurface",
+                    "MirrorFrame",
+                    "Interactable"
+                );
+            }
+
+            if (aimLaser != null)
+            {
+                aimLaser.enabled = false;
+            }
+        }
+
+        private void OnEnable()
+        {
+            RoomController.OnHintTier2Changed += HandleHintTier2Changed;
+            LightProjectile.OnProjectileMissed += HandleProjectileMissed;
+        }
+
+        private void OnDisable()
+        {
+            RoomController.OnHintTier2Changed -= HandleHintTier2Changed;
+            LightProjectile.OnProjectileMissed -= HandleProjectileMissed;
+
+            if (isAimingHold || isBulletTimeActive)
+            {
+                ForceInterruptAim();
+            }
+            else
+            {
+                HideAimLaser();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (aimNodeContainer != null)
+            {
+                Destroy(aimNodeContainer.gameObject);
+            }
+        }
+
+        private void Update()
+        {
+            UpdateManaRegen();
+
+            if (isHoldingAimButton && !isAimingHold)
+            {
+                aimHoldTimer += Time.unscaledDeltaTime;
+                if (aimHoldTimer >= aimHoldThreshold)
+                {
+                    StartAimHold();
+                }
+            }
+
+            if (isAimingHold)
+            {
+                UpdateAimLaser();
+            }
+        }
+
+        /// <summary>Gọi khi người chơi vừa nhấn giữ Chuột trái (AimFire.started).</summary>
+        public void HandleAimFirePressed()
+        {
+            if (isHoldingAimButton || isAimingHold) return;
+            if (IsGameplayBlocked() || stats == null || stats.IsDead) return;
+
+            if (stats.CurrentMana < manaCostPerShot)
+            {
+                stats.NotifyInsufficientMana();
+                return;
+            }
+
+            isHoldingAimButton = true;
+            aimHoldTimer = 0f;
+        }
+
+        /// <summary>Gọi khi người chơi nhả Chuột trái (AimFire.canceled).</summary>
+        public void HandleAimFireReleased()
+        {
+            if (!isHoldingAimButton) return;
+            isHoldingAimButton = false;
+
+            if (isAimingHold)
+            {
+                ReleaseAimFire();
+            }
+            else
+            {
+                ExecuteTapAim();
+            }
+        }
+
+        /// <summary>Hold Chuột trái (>= 0.25s): bật Bullet Time, khóa A/D, giảm trọng lực 90% và hiện tia laser.</summary>
+        public void StartAimHold()
+        {
+            if (isAimingHold || stats == null || stats.CurrentMana < manaCostPerShot) return;
+
+            isAimingHold = true;
+            EnterBulletTime();
+
+            UpdateAimLaser();
+            AudioManager.Instance?.PlaySFX(bulletTimeEnterSFX, transform.position);
+            OnAimStarted?.Invoke();
+        }
+
+        /// <summary>Nhả Chuột trái khi đang Hold ngắm: trừ 20 Mana, phóng LightProjectile và tắt Bullet Time.</summary>
+        public void ReleaseAimFire()
+        {
+            if (!isAimingHold) return;
+
+            Vector2 fireDir = GetAimDirectionToMouse();
+            isAimingHold = false;
+            HideAimLaser();
+            ExitBulletTime();
+
+            if (stats != null && stats.ConsumeMana(manaCostPerShot))
+            {
+                timeSinceLastManaUse = 0f;
+                SpawnLightProjectile(firePoint.position, fireDir);
+            }
+
+            OnAimEnded?.Invoke();
+        }
+
+        /// <summary>Tap Chuột trái (< 0.25s): trừ 20 Mana ngay và sinh FloatingLightOrb lơ lửng 8.0s (M04.03).</summary>
+        public void ExecuteTapAim()
+        {
+            if (floatingOrbPrefab == null)
+            {
+                Debug.Log("[PlayerCombat] Tap Aim cần gán FloatingLightOrb Prefab (Khung 2 - M04.03).");
+                return;
+            }
+
+            if (stats == null || !stats.ConsumeMana(manaCostPerShot)) return;
+
+            timeSinceLastManaUse = 0f;
+            Instantiate(floatingOrbPrefab, transform.position + floatingOrbSpawnOffset, Quaternion.identity);
+        }
+
+        /// <summary>Phím [X]: hủy ngắm Bullet Time, không bắn và không trừ 20 Mana.</summary>
+        public void CancelAim()
+        {
+            if (!isAimingHold && !isHoldingAimButton) return;
+
+            isHoldingAimButton = false;
+            if (!isAimingHold) return;
+
+            isAimingHold = false;
+            HideAimLaser();
+            ExitBulletTime();
+
+            AudioManager.Instance?.PlaySFX(cancelAimSFX, transform.position);
+            OnAimEnded?.Invoke();
+        }
+
+        /// <summary>Gọi khi trúng sát thương lúc đang ngắm (nối với stats.OnDamaged): ngắt Bullet Time, 0 mất Mana.</summary>
+        public void ForceInterruptAim()
+        {
+            isHoldingAimButton = false;
+
+            if (!isAimingHold && !isBulletTimeActive) return;
+
+            isAimingHold = false;
+            HideAimLaser();
+            ExitBulletTime();
+            OnAimEnded?.Invoke();
+        }
+
+        public void EnterBulletTime()
+        {
+            if (isBulletTimeActive) return;
+            isBulletTimeActive = true;
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.SetBulletTime(true);
+            }
+            else
+            {
+                Time.timeScale = fallbackBulletTimeScale;
+                Time.fixedDeltaTime = defaultFixedDeltaTime * Time.timeScale;
+            }
+
+            if (movement != null)
+            {
+                movement.SetMovementLock(true);
+                movement.StopHorizontalVelocity();
+                movement.SetGravityMultiplier(bulletTimeGravityMultiplier);
+            }
+        }
+
+        public void ExitBulletTime()
+        {
+            if (!isBulletTimeActive) return;
+            isBulletTimeActive = false;
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.SetBulletTime(false);
+            }
+            else
+            {
+                Time.timeScale = 1f;
+                Time.fixedDeltaTime = defaultFixedDeltaTime;
+            }
+
+            if (movement != null)
+            {
+                movement.ResetGravityMultiplier();
+                movement.SetMovementLock(false);
+            }
+        }
+
+        /// <summary>Hồi Mana theo Game Time (Time.deltaTime -> tự chậm 90% trong Bullet Time): 2/s, sau 3s chờ -> 25/s.</summary>
+        public void UpdateManaRegen()
+        {
+            if (stats == null || stats.IsDead) return;
+
+            timeSinceLastManaUse += Time.deltaTime;
+            if (stats.CurrentMana >= stats.MaxMana) return;
+
+            float regenRate = (timeSinceLastManaUse >= fastRegenDelay) ? fastRegenRate : normalRegenRate;
+            stats.RestoreMana(regenRate * Time.deltaTime);
+        }
+
+        /// <summary>Sinh viên LightProjectile theo hướng chỉ định (dùng chung cho Hold Aim và FloatingLightOrb).</summary>
+        public LightProjectile SpawnLightProjectile(Vector2 origin, Vector2 direction)
+        {
+            if (projectilePrefab == null)
+            {
+                Debug.LogWarning("[PlayerCombat] Chưa gán Projectile Prefab trong Inspector!", this);
+                return null;
+            }
+
+            GameObject obj = Instantiate(projectilePrefab, origin, Quaternion.identity);
+            LightProjectile proj = obj.GetComponent<LightProjectile>();
+            if (proj != null)
+            {
+                proj.Initialize(direction, projectileData, isEmpoweredLight, hasRadiantBurst);
+            }
+
+            AudioManager.Instance?.PlaySFX(fireSFX, origin);
+            OnShotFired?.Invoke(direction);
+            return proj;
+        }
+
+        // Upgrade hooks cho UpgradeManager (P0-M2)
+        public void SetNormalRegenRate(float rate) => normalRegenRate = Mathf.Max(0.1f, rate);
+        public void SetFastRegenDelay(float delay) => fastRegenDelay = Mathf.Max(0.1f, delay);
+        public void SetEmpoweredLight(bool enabled) => isEmpoweredLight = enabled;
+        public void SetRadiantBurst(bool enabled) => hasRadiantBurst = enabled;
+
+        private void UpdateAimLaser()
+        {
+            if (aimNodePrefab == null && aimLaser == null) return;
+
+            Vector2 origin = firePoint.position;
+            Vector2 dir = GetAimDirectionToMouse();
+            float castRadius = projectileData != null ? projectileData.circleCastRadius : 0.1f;
+            int maxBounces = projectileData != null ? projectileData.maxBounceLimit : 3;
+
+            ContactFilter2D filter = new ContactFilter2D
+            {
+                useLayerMask = true,
+                layerMask = laserHitMask,
+                useTriggers = true
+            };
+
+            laserPoints.Clear();
+            laserPoints.Add(origin);
+
+            bool hitsTargetWithHint = false;
+            int bouncesUsed = 0;
+            Vector2 currentOrigin = origin;
+            Vector2 currentDir = dir;
+
+            for (int seg = 0; seg <= maxBounces; seg++)
+            {
+                int hitCount = Physics2D.CircleCast(currentOrigin, castRadius, currentDir, filter, previewHits, maxAimPreviewDistance);
+                RaycastHit2D hit = FindFirstPreviewHit(hitCount);
+
+                if (hit.collider == null)
+                {
+                    laserPoints.Add(currentOrigin + currentDir * maxAimPreviewDistance);
+                    break;
+                }
+
+                laserPoints.Add(hit.point);
+
+                int hitLayer = hit.collider.gameObject.layer;
+
+                // Khung gương chặn tia ngắm
+                if (mirrorFrameLayer >= 0 && hitLayer == mirrorFrameLayer)
+                {
+                    break;
+                }
+
+                if (mirrorSurfaceLayer >= 0 && hitLayer == mirrorSurfaceLayer)
+                {
+                    if (bouncesUsed >= maxBounces)
+                    {
+                        break;
+                    }
+
+                    bouncesUsed++;
+                    currentDir = Vector2.Reflect(currentDir, hit.normal).normalized;
+                    currentOrigin = hit.point + hit.normal * (castRadius + laserSkinOffset);
+                    continue;
+                }
+
+                if (hit.collider.GetComponent<IDamageable>() != null || hit.collider.GetComponentInParent<IDamageable>() != null)
+                {
+                    hitsTargetWithHint = true;
+                }
+
+                break;
+            }
+
+            Color laserColor = (isHintTier2Active && hitsTargetWithHint) ? hintTargetLaserColor : normalLaserColor;
+
+            // Ưu tiên hiển thị đường ngắm bằng chuỗi Visual Prefab nối tiếp nếu đã gán aimNodePrefab
+            if (aimNodePrefab != null)
+            {
+                if (aimLaser != null && aimLaser.enabled)
+                {
+                    aimLaser.enabled = false;
+                }
+
+                UpdateAimNodeTrail(laserColor);
+            }
+            else if (aimLaser != null)
+            {
+                aimLaser.enabled = true;
+                aimLaser.positionCount = laserPoints.Count;
+                for (int i = 0; i < laserPoints.Count; i++)
+                {
+                    aimLaser.SetPosition(i, laserPoints[i]);
+                }
+
+                aimLaser.startColor = laserColor;
+                aimLaser.endColor = laserColor;
+            }
+        }
+
+        private void UpdateAimNodeTrail(Color nodeColor)
+        {
+            if (laserPoints.Count < 2)
+            {
+                HideAimNodes();
+                return;
+            }
+
+            float spacing = Mathf.Max(0.1f, aimNodeSpacing);
+            float scrollOffset = aimNodeScrollSpeed > 0f
+                ? Mathf.Repeat(Time.unscaledTime * aimNodeScrollSpeed, spacing)
+                : 0f;
+
+            // Tính tổng chiều dài đường ngắm để thu nhỏ dần ở cuối tia (nếu bật scaleDownNearEnd)
+            float totalLength = 0f;
+            for (int i = 0; i < laserPoints.Count - 1; i++)
+            {
+                totalLength += Vector3.Distance(laserPoints[i], laserPoints[i + 1]);
+            }
+
+            if (totalLength <= 0.001f)
+            {
+                HideAimNodes();
+                return;
+            }
+
+            int usedCount = 0;
+            float nextSpawnDist = scrollOffset > 0.001f ? scrollOffset : spacing * 0.5f;
+            float walkedDist = 0f;
+
+            for (int seg = 0; seg < laserPoints.Count - 1 && usedCount < maxAimNodes; seg++)
+            {
+                Vector3 segStart = laserPoints[seg];
+                Vector3 segEnd = laserPoints[seg + 1];
+                Vector3 segVec = segEnd - segStart;
+                float segLen = segVec.magnitude;
+                if (segLen <= 0.0001f) continue;
+
+                Vector3 segDir = segVec / segLen;
+                float segAngle = Mathf.Atan2(segDir.y, segDir.x) * Mathf.Rad2Deg;
+
+                while (nextSpawnDist <= walkedDist + segLen && usedCount < maxAimNodes)
+                {
+                    float localDist = nextSpawnDist - walkedDist;
+                    Vector3 nodePos = segStart + segDir * localDist;
+
+                    AimNodeEntry node = GetOrCreateAimNode(usedCount);
+                    if (!node.GameObject.activeSelf) node.GameObject.SetActive(true);
+
+                    node.Transform.position = nodePos;
+                    node.Transform.rotation = rotateNodesAlongPath
+                        ? Quaternion.Euler(0f, 0f, segAngle)
+                        : Quaternion.identity;
+
+                    if (scaleDownNearEnd)
+                    {
+                        float progress = Mathf.Clamp01(nextSpawnDist / totalLength);
+                        float scaleFactor = Mathf.Lerp(1f, minEndNodeScale, progress);
+                        node.Transform.localScale = node.BaseScale * scaleFactor;
+                    }
+                    else
+                    {
+                        node.Transform.localScale = node.BaseScale;
+                    }
+
+                    if (node.Renderer != null)
+                    {
+                        node.Renderer.color = nodeColor;
+                    }
+
+                    usedCount++;
+                    nextSpawnDist += spacing;
+                }
+
+                walkedDist += segLen;
+            }
+
+            for (int i = usedCount; i < aimNodePool.Count; i++)
+            {
+                if (aimNodePool[i].GameObject != null && aimNodePool[i].GameObject.activeSelf)
+                {
+                    aimNodePool[i].GameObject.SetActive(false);
+                }
+            }
+        }
+
+        private AimNodeEntry GetOrCreateAimNode(int index)
+        {
+            if (index < aimNodePool.Count && aimNodePool[index].GameObject != null)
+            {
+                return aimNodePool[index];
+            }
+
+            if (aimNodeContainer == null)
+            {
+                GameObject containerObj = new GameObject("AimTrajectoryPool");
+                aimNodeContainer = containerObj.transform;
+            }
+
+            GameObject obj = Instantiate(aimNodePrefab, aimNodeContainer);
+            AimNodeEntry entry = new AimNodeEntry
+            {
+                GameObject = obj,
+                Transform = obj.transform,
+                Renderer = obj.GetComponentInChildren<SpriteRenderer>(),
+                BaseScale = obj.transform.localScale
+            };
+
+            if (index < aimNodePool.Count)
+            {
+                aimNodePool[index] = entry;
+            }
+            else
+            {
+                aimNodePool.Add(entry);
+            }
+
+            return entry;
+        }
+
+        private void HideAimNodes()
+        {
+            for (int i = 0; i < aimNodePool.Count; i++)
+            {
+                if (aimNodePool[i].GameObject != null && aimNodePool[i].GameObject.activeSelf)
+                {
+                    aimNodePool[i].GameObject.SetActive(false);
+                }
+            }
+        }
+
+        private RaycastHit2D FindFirstPreviewHit(int hitCount)
+        {
+            int bestIndex = -1;
+            float bestDist = float.MaxValue;
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider2D col = previewHits[i].collider;
+                if (col == null || col.gameObject == gameObject || col.CompareTag("Player")) continue;
+
+                if (col.isTrigger)
+                {
+                    int layer = col.gameObject.layer;
+                    bool isRelevantTrigger =
+                        (mirrorSurfaceLayer >= 0 && layer == mirrorSurfaceLayer) ||
+                        (mirrorFrameLayer >= 0 && layer == mirrorFrameLayer) ||
+                        col.GetComponent<IDamageable>() != null ||
+                        col.GetComponentInParent<IDamageable>() != null;
+
+                    if (!isRelevantTrigger) continue;
+                }
+
+                if (previewHits[i].distance < bestDist)
+                {
+                    bestDist = previewHits[i].distance;
+                    bestIndex = i;
+                }
+            }
+
+            return bestIndex >= 0 ? previewHits[bestIndex] : default;
+        }
+
+        private Vector2 GetAimDirectionToMouse()
+        {
+            UnityEngine.Camera mainCam = UnityEngine.Camera.main;
+            if (mainCam == null || Mouse.current == null)
+            {
+                int facing = movement != null ? movement.FacingDirection : 1;
+                return new Vector2(facing, 0f);
+            }
+
+            Vector2 screenPos = Mouse.current.position.ReadValue();
+            Vector3 worldPos = mainCam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, Mathf.Abs(mainCam.transform.position.z - firePoint.position.z)));
+            Vector2 dir = ((Vector2)worldPos - (Vector2)firePoint.position);
+
+            if (dir.sqrMagnitude < 0.0001f)
+            {
+                int facing = movement != null ? movement.FacingDirection : 1;
+                return new Vector2(facing, 0f);
+            }
+
+            return dir.normalized;
+        }
+
+        private void HideAimLaser()
+        {
+            if (aimLaser != null)
+            {
+                aimLaser.enabled = false;
+                aimLaser.positionCount = 0;
+            }
+
+            HideAimNodes();
+        }
+
+        private void HandleHintTier2Changed(RoomController room, bool active)
+        {
+            activeHintRoom = active ? room : null;
+            isHintTier2Active = active;
+        }
+
+        private void HandleProjectileMissed(LightProjectile proj)
+        {
+            if (activeHintRoom != null)
+            {
+                activeHintRoom.RegisterMissedShot();
+                return;
+            }
+
+            RoomController[] rooms = FindObjectsByType<RoomController>();
+            for (int i = 0; i < rooms.Length; i++)
+            {
+                if (rooms[i] != null && !rooms[i].IsCleared &&
+                    rooms[i].TryGetComponent<BoxCollider2D>(out var roomBounds) &&
+                    roomBounds.OverlapPoint(transform.position))
+                {
+                    rooms[i].RegisterMissedShot();
+                    break;
+                }
+            }
+        }
+
+        private bool IsGameplayBlocked()
+        {
+            if (GameManager.Instance == null) return false;
+
+            GameState state = GameManager.Instance.CurrentState;
+            return state == GameState.Paused
+                || state == GameState.Cutscene
+                || state == GameState.MainMenu
+                || state == GameState.GameOver
+                || state == GameState.Victory;
+        }
+    }
+}

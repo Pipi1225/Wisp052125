@@ -29,9 +29,11 @@ namespace CradleOfLight.Player
         [Header("Ground Detection")]
         [SerializeField] private LayerMask groundLayer;
         [SerializeField] private LayerMask oneWayPlatformLayer;
+        [SerializeField] private LayerMask hazardLayer;
         [SerializeField] private float groundCheckDistance = 0.08f;
         [SerializeField, Range(0.5f, 1.0f)] private float groundCheckRadiusScale = 0.9f;
         [SerializeField, Range(0.1f, 0.99f)] private float minGroundNormalY = 0.65f;
+        [SerializeField, Min(0.1f)] private float safeGroundEdgeMargin = 0.5f;
 
         [Header("Visuals")]
         [SerializeField] private Transform visualRoot;
@@ -56,6 +58,7 @@ namespace CradleOfLight.Player
         private readonly Collider2D[] overlapBuffer = new Collider2D[8];
         private readonly List<Collider2D> currentOneWayColliders = new List<Collider2D>(4);
         private readonly List<Collider2D> ignoredOneWayColliders = new List<Collider2D>(4);
+        private Collider2D lastSavedGroundCollider;
         private Coroutine dropThroughRoutine;
 
         public bool IsGrounded => isGrounded;
@@ -78,6 +81,7 @@ namespace CradleOfLight.Player
         {
             groundLayer = LayerMask.GetMask("Ground");
             oneWayPlatformLayer = LayerMask.GetMask("OneWayPlatform");
+            hazardLayer = LayerMask.GetMask("Hazard");
         }
 
         private void Awake()
@@ -93,6 +97,11 @@ namespace CradleOfLight.Player
             if (oneWayPlatformLayer.value == 0)
             {
                 oneWayPlatformLayer = LayerMask.GetMask("OneWayPlatform");
+            }
+
+            if (hazardLayer.value == 0)
+            {
+                hazardLayer = LayerMask.GetMask("Hazard");
             }
 
             ApplyGravityScale();
@@ -200,6 +209,12 @@ namespace CradleOfLight.Player
             SetGravityMultiplier(1.0f);
         }
 
+        /// <summary>Xóa ghi nhớ Ground đã lưu (dùng khi chuyển phòng/dịch chuyển để cho phép lưu lại Ground mới).</summary>
+        public void ResetLastSavedGround()
+        {
+            lastSavedGroundCollider = null;
+        }
+
         private void ApplyGravityScale()
         {
             if (rb == null) return;
@@ -257,6 +272,8 @@ namespace CradleOfLight.Player
             float castDistance = (worldRadius - castRadius) + groundCheckDistance;
 
             int hitCount = Physics2D.CircleCast(origin, castRadius, Vector2.down, filter, groundHits, castDistance);
+            Collider2D currentSolidGroundCollider = null;
+            float closestSolidDist = float.MaxValue;
 
             for (int i = 0; i < hitCount; i++)
             {
@@ -272,6 +289,11 @@ namespace CradleOfLight.Player
                 if ((groundLayer.value & hitLayerBit) != 0)
                 {
                     isOnSolidGround = true;
+                    if (hit.distance < closestSolidDist)
+                    {
+                        closestSolidDist = hit.distance;
+                        currentSolidGroundCollider = hitCol;
+                    }
                 }
                 else if ((oneWayPlatformLayer.value & hitLayerBit) != 0)
                 {
@@ -293,10 +315,54 @@ namespace CradleOfLight.Player
                 OnLanded?.Invoke();
             }
 
-            if (isGrounded && isOnSolidGround)
+            // Chỉ lưu lại điểm hồi sinh mới khi nhân vật bước sang 1 Ground Collider mới và đứng vững an toàn
+            if (isGrounded && isOnSolidGround &&
+                currentSolidGroundCollider != null &&
+                currentSolidGroundCollider != lastSavedGroundCollider &&
+                HasSafeGroundFooting(origin, worldRadius))
             {
+                lastSavedGroundCollider = currentSolidGroundCollider;
                 OnSafeGroundUpdated?.Invoke(rb.position);
             }
+        }
+
+        /// <summary>
+        /// Chỉ coi vị trí hiện tại là mỏm đất an toàn nếu cả 2 mép trái & phải (cách tâm >= safeGroundEdgeMargin)
+        /// đều có nền Ground vững bên dưới và không dính gần Hazard (tránh lưu tọa độ chênh vênh sát mép vực).
+        /// </summary>
+        private bool HasSafeGroundFooting(Vector2 origin, float worldRadius)
+        {
+            float rayDistance = worldRadius + groundCheckDistance + 0.25f;
+            float margin = Mathf.Max(safeGroundEdgeMargin, worldRadius + 0.05f);
+
+            RaycastHit2D leftHit = Physics2D.Raycast(origin + Vector2.left * margin, Vector2.down, rayDistance, groundLayer);
+            if (leftHit.collider == null || leftHit.normal.y < minGroundNormalY)
+            {
+                return false;
+            }
+
+            RaycastHit2D rightHit = Physics2D.Raycast(origin + Vector2.right * margin, Vector2.down, rayDistance, groundLayer);
+            if (rightHit.collider == null || rightHit.normal.y < minGroundNormalY)
+            {
+                return false;
+            }
+
+            if (hazardLayer.value != 0)
+            {
+                ContactFilter2D hazardFilter = new ContactFilter2D
+                {
+                    useLayerMask = true,
+                    layerMask = hazardLayer,
+                    useTriggers = true
+                };
+
+                if (Physics2D.OverlapCircle(origin, worldRadius + 0.15f, hazardFilter, overlapBuffer) > 0)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private void UpdateCoyoteTime()
