@@ -267,7 +267,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
   m_Actions: {fileID: -944628639613478452, guid: 7415b0e912cb8ef4fbb1ce86123f0b49, type: 3}
-  m_NotificationBehavior: 2
+  m_NotificationBehavior: 3
   m_UIInputModule: {fileID: 0}
   m_DeviceLostEvent:
     m_PersistentCalls:
@@ -579,13 +579,14 @@ MonoBehaviour:
   fastRegenRate: 25
   fastRegenDelay: 3
   aimHoldThreshold: 0.25
+  orbFireOnRelease: 1
   fallbackBulletTimeScale: 0.1
   bulletTimeGravityMultiplier: 0.1
   maxAimPreviewDistance: 25
   laserSkinOffset: 0.02
   projectileData: {fileID: 11400000, guid: 379ac707ebb84b04c9ad494ecb1c2b94, type: 2}
   projectilePrefab: {fileID: 1743469097636809874, guid: 52ee2ac07589be94aae70e31abe6c42f, type: 3}
-  floatingOrbPrefab: {fileID: 0}
+  floatingOrbPrefab: {fileID: 4868835735753480262, guid: e6cdb011d11ab3544b0158e692bf7ff9, type: 3}
   firePoint: {fileID: 0}
   floatingOrbSpawnOffset: {x: 0, y: 0.85, z: 0}
   aimNodePrefab: {fileID: 8385870782490639295, guid: a62c92d0e2a29d6408ac98dd28b3883e, type: 3}

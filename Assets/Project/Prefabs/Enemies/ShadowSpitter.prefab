@@ -52,7 +52,7 @@ MonoBehaviour:
   currentHealth: 1
   hasShadowShield: 0
   stunDuration: 1.5
-  lightShardPrefab: {fileID: 0}
+  lightShardPrefab: {fileID: 8786962241874144624, guid: b999082c54f09f24bb9fa36a377354d9, type: 3}
   minShards: 1
   maxShards: 3
   shadowShieldVisual: {fileID: 0}
@@ -65,7 +65,7 @@ MonoBehaviour:
   detectRange: 12
   aimAtPlayer: 1
   firePoint: {fileID: 8120339325325475076}
-  enemyProjectilePrefab: {fileID: 4294052818323559952}
+  enemyProjectilePrefab: {fileID: 2077041683641753896, guid: d73b5c990ce9ac94e935740e2f6a0720, type: 3}
 --- !u!58 &4868325372215891392
 CircleCollider2D:
   m_ObjectHideFlags: 0
@@ -82,7 +82,7 @@ CircleCollider2D:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 1024
   m_LayerOverridePriority: 0
   m_ForceSendLayers:
     serializedVersion: 2

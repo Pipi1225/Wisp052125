@@ -1,0 +1,183 @@
+using System;
+using UnityEngine;
+using CradleOfLight.Core.Audio;
+using CradleOfLight.Environment.Interfaces;
+using CradleOfLight.Player;
+
+namespace CradleOfLight.Projectiles
+{
+    /// <summary>
+    /// Đạn gai/tơ bóng tối của kẻ địch (ShadowSlime 6 u/s, ShadowSpitter 8 u/s, ShadowWeaver).
+    /// Bị triệt tiêu tức thì thành hạt sáng khi va chạm với LightProjectile (CancelByLight).
+    /// </summary>
+    [RequireComponent(typeof(CircleCollider2D))]
+    public class EnemyProjectile : MonoBehaviour
+    {
+        [Header("Ballistics & Damage")]
+        [SerializeField, Min(0.1f)] private float speed = 6.0f;
+        [SerializeField] private Vector2 direction = Vector2.left;
+        [SerializeField, Min(1)] private int damageAmount = 1;
+        [SerializeField, Min(0.1f)] private float lifeTime = 6.0f;
+
+        [Header("Collision Settings")]
+        [SerializeField] private LayerMask solidObstacleMask;
+
+        [Header("Visuals & Audio (Tùy chọn)")]
+        [SerializeField] private ParticleSystem cancelByLightVFX;
+        [SerializeField] private ParticleSystem impactVFX;
+        [SerializeField] private SoundData cancelSFX;
+        [SerializeField] private SoundData hitSFX;
+
+        private Rigidbody2D rb;
+        private float elapsedLifeTime;
+        private bool isDestroyed;
+
+        public float Speed => speed;
+        public Vector2 Direction => direction;
+
+        private void Awake()
+        {
+            CircleCollider2D col = GetComponent<CircleCollider2D>();
+            col.isTrigger = true;
+
+            rb = GetComponent<Rigidbody2D>();
+            if (rb != null)
+            {
+                rb.gravityScale = 0f;
+                rb.freezeRotation = true;
+            }
+
+            if (solidObstacleMask.value == 0)
+            {
+                solidObstacleMask = LayerMask.GetMask("Ground", "MirrorSurface", "MirrorFrame");
+            }
+        }
+
+        private void Start()
+        {
+            if (direction.sqrMagnitude > 0.0001f)
+            {
+                direction = direction.normalized;
+                ApplyVelocityAndRotation();
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            if (isDestroyed) return;
+
+            elapsedLifeTime += Time.fixedDeltaTime;
+            if (elapsedLifeTime >= lifeTime)
+            {
+                DestroySelf(null, null);
+                return;
+            }
+
+            if (rb != null)
+            {
+                rb.linearVelocity = direction * speed;
+            }
+            else
+            {
+                transform.position += (Vector3)(direction * (speed * Time.fixedDeltaTime));
+            }
+        }
+
+        /// <summary>
+        /// Điểm nhận duy nhất mang tên Initialize cho Unity SendMessage từ ShadowSpitter
+        /// (Unity SendMessage không hỗ trợ nạp chồng cùng tên nên tách bản 2 tham số ra extension method bên dưới).
+        /// </summary>
+        public void Initialize(object[] args)
+        {
+            if (args == null || args.Length < 2) return;
+
+            Vector2 dir = args[0] is Vector2 v ? v : Vector2.left;
+            float spd = Convert.ToSingle(args[1]);
+            Setup(dir, spd);
+        }
+
+        /// <summary>Khởi tạo hướng bay và tốc độ chuẩn (Slime: 6 u/s, Spitter: 8 u/s).</summary>
+        public void Setup(Vector2 dir, float spd)
+        {
+            direction = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.left;
+            speed = Mathf.Max(0.1f, spd);
+            elapsedLifeTime = 0f;
+            isDestroyed = false;
+
+            ApplyVelocityAndRotation();
+        }
+
+        /// <summary>Được LightProjectile gọi khi đạn ánh sáng triệt tiêu đạn bóng tối trên không trung.</summary>
+        public void CancelByLight()
+        {
+            if (isDestroyed) return;
+            DestroySelf(cancelByLightVFX, cancelSFX);
+        }
+
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            if (isDestroyed || other == null) return;
+
+            // Trúng Tinh linh -> gây 1 sát thương kèm vị trí để đẩy lùi knockback
+            if (other.CompareTag("Player"))
+            {
+                if (other.TryGetComponent<PlayerStats>(out var stats))
+                {
+                    stats.TakeDamage(damageAmount, transform.position);
+                }
+                else if (other.TryGetComponent<IDamageable>(out var damageable))
+                {
+                    damageable.TakeDamage(damageAmount);
+                }
+
+                DestroySelf(impactVFX, hitSFX);
+                return;
+            }
+
+            // Va chạm địa hình / gương -> tan biến
+            if (!other.isTrigger && (solidObstacleMask.value & (1 << other.gameObject.layer)) != 0)
+            {
+                DestroySelf(impactVFX, hitSFX);
+            }
+        }
+
+        private void ApplyVelocityAndRotation()
+        {
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.Euler(0f, 0f, angle);
+
+            if (rb != null)
+            {
+                rb.linearVelocity = direction * speed;
+            }
+        }
+
+        private void DestroySelf(ParticleSystem vfx, SoundData sfx)
+        {
+            if (isDestroyed) return;
+            isDestroyed = true;
+
+            if (vfx != null)
+            {
+                vfx.transform.SetParent(null);
+                vfx.Play();
+                Destroy(vfx.gameObject, vfx.main.duration + vfx.main.startLifetime.constantMax + 0.25f);
+            }
+
+            AudioManager.Instance?.PlaySFX(sfx, transform.position);
+            Destroy(gameObject);
+        }
+    }
+
+    public static class EnemyProjectileExtensions
+    {
+        /// <summary>Giữ nguyên cú pháp gọi trực tiếp enemyProjectile.Initialize(dir, speed) trong code C#.</summary>
+        public static void Initialize(this EnemyProjectile projectile, Vector2 dir, float spd)
+        {
+            if (projectile != null)
+            {
+                projectile.Setup(dir, spd);
+            }
+        }
+    }
+}

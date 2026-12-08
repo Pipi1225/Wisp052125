@@ -115,6 +115,7 @@ namespace CradleOfLight.Player
 
             activeWindZones.Clear();
             movement?.SetWindSpeedMultiplier(1.0f);
+            movement?.SetWindPushVelocityX(0f);
         }
 
         private void Update()
@@ -366,6 +367,7 @@ namespace CradleOfLight.Player
             if (activeWindZones.Count == 0)
             {
                 movement?.SetWindSpeedMultiplier(1.0f);
+                movement?.SetWindPushVelocityX(0f);
             }
         }
 
@@ -375,6 +377,7 @@ namespace CradleOfLight.Player
 
             bool hasZephyrResistance = abilities != null && abilities.HasAbility(PlayerAbilities.AbilityZephyrResistance);
             float combinedMult = 1.0f;
+            float combinedPushX = 0f;
 
             for (int i = activeWindZones.Count - 1; i >= 0; i--)
             {
@@ -390,9 +393,12 @@ namespace CradleOfLight.Player
                 {
                     combinedMult = zoneMult;
                 }
+
+                combinedPushX += zone.GetHorizontalPushVelocityX(hasZephyrResistance);
             }
 
             movement.SetWindSpeedMultiplier(combinedMult);
+            movement.SetWindPushVelocityX(combinedPushX);
         }
 
         private Vector2 GetMouseWorldPosition()
