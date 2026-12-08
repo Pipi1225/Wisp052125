@@ -51,6 +51,7 @@ namespace CradleOfLight.Player
 
         private float coyoteTimer;
         private float windSpeedMultiplier = 1.0f;
+        private float windPushVelocityX = 0f;
         private float gravityMultiplier = 1.0f;
         private int facingDirection = 1;
 
@@ -69,6 +70,7 @@ namespace CradleOfLight.Player
         public bool CanJump => !isMovementLocked && (isGrounded || coyoteTimer > 0f);
         public int FacingDirection => facingDirection;
         public float WindSpeedMultiplier => windSpeedMultiplier;
+        public float WindPushVelocityX => windPushVelocityX;
         public float MoveSpeed => moveSpeed;
         public float JumpForce => jumpForce;
         public float Gravity => gravity;
@@ -196,6 +198,14 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
+        /// Vận tốc đẩy ngang liên tục từ WindZone (u/s) để thổi lùi Tinh linh ngay cả khi đứng yên hoặc cố đi ngược gió.
+        /// </summary>
+        public void SetWindPushVelocityX(float pushVelocityX)
+        {
+            windPushVelocityX = pushVelocityX;
+        }
+
+        /// <summary>
         /// Điều chỉnh hệ số trọng lực tạm thời (VD: 0.1f cho Bullet Time, 0f cho Air Dash / Launch thẳng).
         /// </summary>
         public void SetGravityMultiplier(float mult)
@@ -229,10 +239,11 @@ namespace CradleOfLight.Player
             if (isMovementLocked) return;
 
             float effectiveMaxSpeed = moveSpeed * windSpeedMultiplier;
-            float targetVelocityX = Mathf.Clamp(moveInput.x, -1f, 1f) * effectiveMaxSpeed;
+            float targetVelocityX = Mathf.Clamp(moveInput.x, -1f, 1f) * effectiveMaxSpeed + windPushVelocityX;
 
-            float accelRate = accelTime > 0f ? (effectiveMaxSpeed / accelTime) : float.MaxValue;
-            float decelRate = decelTime > 0f ? (effectiveMaxSpeed / decelTime) : float.MaxValue;
+            float rateBaseSpeed = Mathf.Max(effectiveMaxSpeed, Mathf.Abs(targetVelocityX), moveSpeed);
+            float accelRate = accelTime > 0f ? (rateBaseSpeed / accelTime) : float.MaxValue;
+            float decelRate = decelTime > 0f ? (rateBaseSpeed / decelTime) : float.MaxValue;
 
             bool hasHorizontalInput = Mathf.Abs(moveInput.x) > 0.01f;
             bool isReversing = hasHorizontalInput && (rb.linearVelocity.x * moveInput.x < -0.01f);

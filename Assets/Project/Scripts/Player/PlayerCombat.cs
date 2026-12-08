@@ -24,6 +24,7 @@ namespace CradleOfLight.Player
 
         [Header("Bullet Time & Aiming")]
         [SerializeField] private float aimHoldThreshold = 0.25f;
+        [SerializeField] private bool orbFireOnRelease = true;
         [SerializeField] private float fallbackBulletTimeScale = 0.1f;
         [SerializeField] private float bulletTimeGravityMultiplier = 0.1f;
         [SerializeField] private float maxAimPreviewDistance = 25.0f;
@@ -74,6 +75,7 @@ namespace CradleOfLight.Player
         private int mirrorSurfaceLayer;
         private int mirrorFrameLayer;
         private RoomController activeHintRoom;
+        private FloatingLightOrb activeAimingOrb;
 
         private struct AimNodeEntry
         {
@@ -88,7 +90,7 @@ namespace CradleOfLight.Player
         private readonly List<AimNodeEntry> aimNodePool = new List<AimNodeEntry>(40);
         private Transform aimNodeContainer;
 
-        public bool IsAiming => isAimingHold;
+        public bool IsAiming => isAimingHold || activeAimingOrb != null;
         public bool IsBulletTimeActive => isBulletTimeActive;
         public float ManaCostPerShot => manaCostPerShot;
         public bool IsEmpoweredLight => isEmpoweredLight;
@@ -171,15 +173,35 @@ namespace CradleOfLight.Player
 
             if (isAimingHold)
             {
-                UpdateAimLaser();
+                UpdateAimLaser(firePoint.position);
+            }
+            else if (activeAimingOrb != null)
+            {
+                UpdateAimLaser(activeAimingOrb.transform.position);
             }
         }
 
         /// <summary>Gọi khi người chơi vừa nhấn giữ Chuột trái (AimFire.started).</summary>
         public void HandleAimFirePressed()
         {
-            if (isHoldingAimButton || isAimingHold) return;
             if (IsGameplayBlocked() || stats == null || stats.IsDead) return;
+
+            // Nếu đang ngắm từ 1 FloatingLightOrb -> Click lần 2 phóng đạn từ quả cầu (không tốn thêm Mana)
+            if (activeAimingOrb != null)
+            {
+                activeAimingOrb.OnOrbClicked();
+                return;
+            }
+
+            // Kiểm tra xem người chơi có đang click lên một FloatingLightOrb đang lơ lửng không (Click lần 1)
+            FloatingLightOrb clickedOrb = FindOrbUnderMouse();
+            if (clickedOrb != null)
+            {
+                clickedOrb.OnOrbClicked();
+                return;
+            }
+
+            if (isHoldingAimButton || isAimingHold) return;
 
             if (stats.CurrentMana < manaCostPerShot)
             {
@@ -194,6 +216,13 @@ namespace CradleOfLight.Player
         /// <summary>Gọi khi người chơi nhả Chuột trái (AimFire.canceled).</summary>
         public void HandleAimFireReleased()
         {
+            // Chế độ giữ-ngắm-buông cho FloatingLightOrb: vừa buông chuột là bắn luôn từ tâm quả cầu
+            if (activeAimingOrb != null && orbFireOnRelease)
+            {
+                activeAimingOrb.OnOrbClicked();
+                return;
+            }
+
             if (!isHoldingAimButton) return;
             isHoldingAimButton = false;
 
@@ -215,7 +244,7 @@ namespace CradleOfLight.Player
             isAimingHold = true;
             EnterBulletTime();
 
-            UpdateAimLaser();
+            UpdateAimLaser(firePoint.position);
             AudioManager.Instance?.PlaySFX(bulletTimeEnterSFX, transform.position);
             OnAimStarted?.Invoke();
         }
@@ -225,7 +254,7 @@ namespace CradleOfLight.Player
         {
             if (!isAimingHold) return;
 
-            Vector2 fireDir = GetAimDirectionToMouse();
+            Vector2 fireDir = GetAimDirectionFromOrigin(firePoint.position);
             isAimingHold = false;
             HideAimLaser();
             ExitBulletTime();
@@ -244,19 +273,72 @@ namespace CradleOfLight.Player
         {
             if (floatingOrbPrefab == null)
             {
-                Debug.Log("[PlayerCombat] Tap Aim cần gán FloatingLightOrb Prefab (Khung 2 - M04.03).");
+                Debug.Log("[PlayerCombat] Tap Aim cần gán FloatingLightOrb Prefab (M04.03).");
                 return;
             }
 
             if (stats == null || !stats.ConsumeMana(manaCostPerShot)) return;
 
             timeSinceLastManaUse = 0f;
-            Instantiate(floatingOrbPrefab, transform.position + floatingOrbSpawnOffset, Quaternion.identity);
+            GameObject orbObj = Instantiate(floatingOrbPrefab, transform.position + floatingOrbSpawnOffset, Quaternion.identity);
+            if (orbObj.TryGetComponent<FloatingLightOrb>(out var orb))
+            {
+                orb.Initialize(this, transform, floatingOrbSpawnOffset);
+            }
         }
 
-        /// <summary>Phím [X]: hủy ngắm Bullet Time, không bắn và không trừ 20 Mana.</summary>
+        /// <summary>Được FloatingLightOrb gọi khi click lần 1 vào quả cầu: mở Bullet Time & tia AimNode từ tâm quả cầu.</summary>
+        public void EnterOrbAimMode(FloatingLightOrb orb)
+        {
+            if (orb == null) return;
+
+            if (isAimingHold)
+            {
+                isAimingHold = false;
+            }
+
+            activeAimingOrb = orb;
+            EnterBulletTime();
+            UpdateAimLaser(orb.transform.position);
+            AudioManager.Instance?.PlaySFX(bulletTimeEnterSFX, orb.transform.position);
+            OnAimStarted?.Invoke();
+        }
+
+        /// <summary>Được FloatingLightOrb gọi khi click lần 2: phóng LightProjectile từ tâm quả cầu và thoát Bullet Time.</summary>
+        public void FireFromOrb(FloatingLightOrb orb, Vector2 origin, Vector2 direction)
+        {
+            if (activeAimingOrb == orb)
+            {
+                activeAimingOrb = null;
+            }
+
+            HideAimLaser();
+            ExitBulletTime();
+            SpawnLightProjectile(origin, direction);
+            OnAimEnded?.Invoke();
+        }
+
+        /// <summary>Được FloatingLightOrb gọi khi hủy ngắm [X] hoặc quả cầu tự tan lúc đang ngắm.</summary>
+        public void NotifyOrbAimEnded(FloatingLightOrb orb)
+        {
+            if (activeAimingOrb != orb) return;
+
+            activeAimingOrb = null;
+            HideAimLaser();
+            ExitBulletTime();
+            OnAimEnded?.Invoke();
+        }
+
+        /// <summary>Phím [X]: hủy ngắm Bullet Time. Hold -> không trừ Mana; Tap Orb -> không hoàn Mana (cầu vẫn lơ lửng).</summary>
         public void CancelAim()
         {
+            if (activeAimingOrb != null)
+            {
+                activeAimingOrb.CancelOrbAim();
+                AudioManager.Instance?.PlaySFX(cancelAimSFX, transform.position);
+                return;
+            }
+
             if (!isAimingHold && !isHoldingAimButton) return;
 
             isHoldingAimButton = false;
@@ -274,6 +356,12 @@ namespace CradleOfLight.Player
         public void ForceInterruptAim()
         {
             isHoldingAimButton = false;
+
+            if (activeAimingOrb != null)
+            {
+                activeAimingOrb.CancelOrbAim();
+                return;
+            }
 
             if (!isAimingHold && !isBulletTimeActive) return;
 
@@ -367,12 +455,11 @@ namespace CradleOfLight.Player
         public void SetEmpoweredLight(bool enabled) => isEmpoweredLight = enabled;
         public void SetRadiantBurst(bool enabled) => hasRadiantBurst = enabled;
 
-        private void UpdateAimLaser()
+        private void UpdateAimLaser(Vector2 origin)
         {
             if (aimNodePrefab == null && aimLaser == null) return;
 
-            Vector2 origin = firePoint.position;
-            Vector2 dir = GetAimDirectionToMouse();
+            Vector2 dir = GetAimDirectionFromOrigin(origin);
             float castRadius = projectileData != null ? projectileData.circleCastRadius : 0.1f;
             int maxBounces = projectileData != null ? projectileData.maxBounceLimit : 3;
 
@@ -622,19 +709,15 @@ namespace CradleOfLight.Player
             return bestIndex >= 0 ? previewHits[bestIndex] : default;
         }
 
-        private Vector2 GetAimDirectionToMouse()
+        public Vector2 GetAimDirectionFromOrigin(Vector2 origin)
         {
-            UnityEngine.Camera mainCam = UnityEngine.Camera.main;
-            if (mainCam == null || Mouse.current == null)
+            if (!TryGetMouseWorldPosition(transform.position.z, out Vector2 worldPos))
             {
                 int facing = movement != null ? movement.FacingDirection : 1;
                 return new Vector2(facing, 0f);
             }
 
-            Vector2 screenPos = Mouse.current.position.ReadValue();
-            Vector3 worldPos = mainCam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, Mathf.Abs(mainCam.transform.position.z - firePoint.position.z)));
-            Vector2 dir = ((Vector2)worldPos - (Vector2)firePoint.position);
-
+            Vector2 dir = worldPos - origin;
             if (dir.sqrMagnitude < 0.0001f)
             {
                 int facing = movement != null ? movement.FacingDirection : 1;
@@ -642,6 +725,45 @@ namespace CradleOfLight.Player
             }
 
             return dir.normalized;
+        }
+
+        private FloatingLightOrb FindOrbUnderMouse()
+        {
+            if (FloatingLightOrb.ActiveOrbs.Count == 0) return null;
+            if (!TryGetMouseWorldPosition(transform.position.z, out Vector2 mouseWorld)) return null;
+
+            FloatingLightOrb closest = null;
+            float bestSqrDist = float.MaxValue;
+
+            for (int i = 0; i < FloatingLightOrb.ActiveOrbs.Count; i++)
+            {
+                FloatingLightOrb orb = FloatingLightOrb.ActiveOrbs[i];
+                if (orb == null || !orb.ContainsWorldPoint(mouseWorld)) continue;
+
+                float sqrDist = ((Vector2)orb.transform.position - mouseWorld).sqrMagnitude;
+                if (sqrDist < bestSqrDist)
+                {
+                    bestSqrDist = sqrDist;
+                    closest = orb;
+                }
+            }
+
+            return closest;
+        }
+
+        private bool TryGetMouseWorldPosition(float targetZ, out Vector2 worldPos)
+        {
+            UnityEngine.Camera mainCam = UnityEngine.Camera.main;
+            if (mainCam == null || Mouse.current == null)
+            {
+                worldPos = Vector2.zero;
+                return false;
+            }
+
+            Vector2 screenPos = Mouse.current.position.ReadValue();
+            Vector3 world = mainCam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, Mathf.Abs(mainCam.transform.position.z - targetZ)));
+            worldPos = world;
+            return true;
         }
 
         private void HideAimLaser()
