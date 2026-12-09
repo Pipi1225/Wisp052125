@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: SFX_BulletTimeEnter
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.SoundData
   soundID: SFX_BulletTimeEnter
-  clip: {fileID: 8300000, guid: 33c5c51ff217cfe428f9bfcdaddf51f5, type: 3}
+  clip: {fileID: 8300000, guid: c6363c9d4a5890745ad8f62e60bff7d2, type: 3}
   volume: 0.756
   pitch: 0.86
   isLooping: 0
