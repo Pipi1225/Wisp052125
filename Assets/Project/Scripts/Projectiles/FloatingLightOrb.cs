@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using CradleOfLight.Core.Audio;
 using CradleOfLight.Player;
 
 namespace CradleOfLight.Projectiles
@@ -32,6 +33,10 @@ namespace CradleOfLight.Projectiles
         [SerializeField] private Color idleColor = new Color(1f, 0.96f, 0.75f, 1f);
         [SerializeField] private Color aimingColor = new Color(0.5f, 1f, 0.95f, 1f);
         [SerializeField] private ParticleSystem dissipateVFX;
+
+        [Header("Audio")]
+        [SerializeField] private SoundData spawnSFX;
+        [SerializeField] private SoundData dissipateSFX;
 
         private PlayerCombat ownerCombat;
         private Transform followTarget;
@@ -95,6 +100,7 @@ namespace CradleOfLight.Projectiles
             isBeingAimed = false;
             isConsumed = false;
             UpdateVisualColor();
+            AudioManager.Instance?.PlaySFX(spawnSFX, transform.position);
         }
 
         private void Update()
@@ -165,6 +171,8 @@ namespace CradleOfLight.Projectiles
             {
                 CancelOrbAim();
             }
+
+            AudioManager.Instance?.PlaySFX(dissipateSFX, transform.position);
 
             if (dissipateVFX != null)
             {

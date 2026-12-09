@@ -86,7 +86,7 @@ MonoBehaviour:
   currentHealth: 3
   hasShadowShield: 0
   stunDuration: 1.5
-  lightShardPrefab: {fileID: 0}
+  lightShardPrefab: {fileID: 8786962241874144624, guid: b999082c54f09f24bb9fa36a377354d9, type: 3}
   minShards: 1
   maxShards: 3
   shadowShieldVisual: {fileID: 0}
@@ -115,9 +115,9 @@ MonoBehaviour:
   shockwaveRingRenderer: {fileID: 0}
   ringSegments: 36
   shockwaveVFX: {fileID: 0}
-  telegraphSFX: {fileID: 0}
-  shockwaveSFX: {fileID: 0}
-  coreShatterSFX: {fileID: 0}
+  telegraphSFX: {fileID: 11400000, guid: ab5e90e5f4f909841be3db5c614392fe, type: 2}
+  shockwaveSFX: {fileID: 11400000, guid: e012c964ebf20c349992e6d8da301118, type: 2}
+  coreShatterSFX: {fileID: 11400000, guid: 0e7b62dd962aca943a6c061b821e4032, type: 2}
 --- !u!1 &8241804962517115774
 GameObject:
   m_ObjectHideFlags: 0

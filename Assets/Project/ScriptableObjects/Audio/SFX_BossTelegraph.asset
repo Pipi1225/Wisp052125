@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53f4b540e0a84dd4da3283d3e5949c06, type: 3}
+  m_Name: SFX_BossTelegraph
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.SoundData
+  soundID: SFX_BossTelegraph
+  clip: {fileID: 8300000, guid: 74e136e4fd5aae74180cd279a6d1e245, type: 3}
+  volume: 1
+  pitch: 0.825
+  isLooping: 0
+  startTime: 0
+  maxDuration: 0
+  fadeOutDuration: 0.15

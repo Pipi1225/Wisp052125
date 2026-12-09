@@ -468,11 +468,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Player.PlayerController
   movement: {fileID: 8568695191211202211}
-  stats: {fileID: 0}
-  abilities: {fileID: 0}
-  combat: {fileID: 0}
-  interaction: {fileID: 0}
-  aura: {fileID: 0}
+  stats: {fileID: 8277041069048157242}
+  abilities: {fileID: 3313868619336624117}
+  combat: {fileID: 2346732935145389318}
+  interaction: {fileID: 1160569001562424802}
+  aura: {fileID: 2642399565771920351}
   playerInput: {fileID: 477447435852115280}
   bindInputActionsInCode: 1
   dropDownInputThreshold: -0.5
@@ -511,6 +511,8 @@ MonoBehaviour:
   minGroundNormalY: 0.65
   safeGroundEdgeMargin: 0.5
   visualRoot: {fileID: 2134778056097211661}
+  jumpSFX: {fileID: 11400000, guid: 75351b743028dc245862ea1501d9492a, type: 2}
+  landSFX: {fileID: 0}
 --- !u!114 &8277041069048157242
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -536,9 +538,9 @@ MonoBehaviour:
   movement: {fileID: 8568695191211202211}
   spriteRenderer: {fileID: 7989944973733506825}
   damageFlashColor: {r: 1, g: 0.85, b: 0.85, a: 0.45}
-  damageSFX: {fileID: 0}
-  shardPickupSFX: {fileID: 0}
-  lowManaSFX: {fileID: 0}
+  damageSFX: {fileID: 11400000, guid: bac9b0d1b2347dd4d9fd048bd303b58e, type: 2}
+  shardPickupSFX: {fileID: 11400000, guid: d6ef8efc1861ee5428839a8c2a39e021, type: 2}
+  lowManaSFX: {fileID: 11400000, guid: 1ea3201ebb4a99248925b52b6c354c61, type: 2}
 --- !u!114 &3313868619336624117
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -558,10 +560,10 @@ MonoBehaviour:
   launchSpeed: 20
   launchStraightDuration: 0.2
   launchGravityBlendDuration: 0.15
-  movement: {fileID: 0}
-  dashSFX: {fileID: 0}
-  launchSFX: {fileID: 0}
-  actionBlockedSFX: {fileID: 0}
+  movement: {fileID: 8568695191211202211}
+  dashSFX: {fileID: 11400000, guid: 65085fe7043fbed49bd9f8cc5b2ae508, type: 2}
+  launchSFX: {fileID: 11400000, guid: 702f84a68a642eb4c89d33101f640e76, type: 2}
+  actionBlockedSFX: {fileID: 11400000, guid: 88d70ce6199e5f848b6a5d7e282d553b, type: 2}
 --- !u!114 &2346732935145389318
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -604,11 +606,13 @@ MonoBehaviour:
     m_Bits: 0
   isEmpoweredLight: 0
   hasRadiantBurst: 0
-  stats: {fileID: 0}
-  movement: {fileID: 0}
-  fireSFX: {fileID: 0}
-  bulletTimeEnterSFX: {fileID: 0}
-  cancelAimSFX: {fileID: 0}
+  stats: {fileID: 8277041069048157242}
+  movement: {fileID: 8568695191211202211}
+  fireSFX: {fileID: 11400000, guid: 3423ac45fef1ba74fb3ef45b354b3bfb, type: 2}
+  bulletTimeEnterSFX: {fileID: 11400000, guid: df8b9e1a6357b55438411d5b54071d96, type: 2}
+  cancelAimSFX: {fileID: 11400000, guid: 01fc94556fe18774895c3d8ddad2ad5f, type: 2}
+  bulletTimeAudioSource: {fileID: 0}
+  bulletTimeAudioStopFade: 0.2
 --- !u!114 &1160569001562424802
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -637,7 +641,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 111fb328e96a9ed4f8d217acc9f198df, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Player.PlayerLightAura
-  pointLight: {fileID: 0}
+  pointLight: {fileID: 4423892266532657503}
   baseRadius: 4
   innerRadiusRatio: 0.25
   flickerDuration: 0.45
