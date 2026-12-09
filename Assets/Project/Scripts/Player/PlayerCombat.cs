@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -62,6 +63,8 @@ namespace CradleOfLight.Player
         [SerializeField] private SoundData fireSFX;
         [SerializeField] private SoundData bulletTimeEnterSFX;
         [SerializeField] private SoundData cancelAimSFX;
+        [SerializeField] private AudioSource bulletTimeAudioSource;
+        [SerializeField, Min(0f)] private float bulletTimeAudioStopFade = 0.05f;
 
         private bool isHoldingAimButton;
         private bool isAimingHold;
@@ -76,6 +79,7 @@ namespace CradleOfLight.Player
         private int mirrorFrameLayer;
         private RoomController activeHintRoom;
         private FloatingLightOrb activeAimingOrb;
+        private Coroutine bulletTimeAudioRoutine;
 
         private struct AimNodeEntry
         {
@@ -127,6 +131,8 @@ namespace CradleOfLight.Player
             {
                 aimLaser.enabled = false;
             }
+
+            EnsureBulletTimeAudioSource();
         }
 
         private void OnEnable()
@@ -148,6 +154,8 @@ namespace CradleOfLight.Player
             {
                 HideAimLaser();
             }
+
+            StopBulletTimeSFX(immediate: true);
         }
 
         private void OnDestroy()
@@ -179,6 +187,8 @@ namespace CradleOfLight.Player
             {
                 UpdateAimLaser(activeAimingOrb.transform.position);
             }
+
+            SyncBulletTimeAudioVolume();
         }
 
         /// <summary>Gọi khi người chơi vừa nhấn giữ Chuột trái (AimFire.started).</summary>
@@ -245,7 +255,6 @@ namespace CradleOfLight.Player
             EnterBulletTime();
 
             UpdateAimLaser(firePoint.position);
-            AudioManager.Instance?.PlaySFX(bulletTimeEnterSFX, transform.position);
             OnAimStarted?.Invoke();
         }
 
@@ -300,7 +309,6 @@ namespace CradleOfLight.Player
             activeAimingOrb = orb;
             EnterBulletTime();
             UpdateAimLaser(orb.transform.position);
-            AudioManager.Instance?.PlaySFX(bulletTimeEnterSFX, orb.transform.position);
             OnAimStarted?.Invoke();
         }
 
@@ -392,12 +400,16 @@ namespace CradleOfLight.Player
                 movement.StopHorizontalVelocity();
                 movement.SetGravityMultiplier(bulletTimeGravityMultiplier);
             }
+
+            PlayBulletTimeSFX();
         }
 
         public void ExitBulletTime()
         {
             if (!isBulletTimeActive) return;
             isBulletTimeActive = false;
+
+            StopBulletTimeSFX();
 
             if (GameManager.Instance != null)
             {
@@ -414,6 +426,136 @@ namespace CradleOfLight.Player
                 movement.ResetGravityMultiplier();
                 movement.SetMovementLock(false);
             }
+        }
+
+        private void EnsureBulletTimeAudioSource()
+        {
+            if (bulletTimeAudioSource != null) return;
+
+            bulletTimeAudioSource = gameObject.AddComponent<AudioSource>();
+            bulletTimeAudioSource.playOnAwake = false;
+            bulletTimeAudioSource.loop = false;
+            bulletTimeAudioSource.spatialBlend = 0f;
+            bulletTimeAudioSource.bypassEffects = true;
+        }
+
+        private void PlayBulletTimeSFX()
+        {
+            if (bulletTimeEnterSFX == null || bulletTimeEnterSFX.clip == null) return;
+
+            EnsureBulletTimeAudioSource();
+
+            if (bulletTimeAudioRoutine != null)
+            {
+                StopCoroutine(bulletTimeAudioRoutine);
+                bulletTimeAudioRoutine = null;
+            }
+
+            float effectiveVolume = AudioManager.Instance != null ? AudioManager.Instance.EffectiveSFXVolume : 1f;
+            float targetVolume = bulletTimeEnterSFX.volume * effectiveVolume;
+            if (targetVolume <= 0.0001f)
+            {
+                bulletTimeAudioSource.Stop();
+                return;
+            }
+
+            float clipLen = bulletTimeEnterSFX.clip.length;
+            float startSec = Mathf.Clamp(bulletTimeEnterSFX.startTime, 0f, Mathf.Max(0f, clipLen - 0.05f));
+
+            bulletTimeAudioSource.clip = bulletTimeEnterSFX.clip;
+            bulletTimeAudioSource.pitch = bulletTimeEnterSFX.pitch;
+            bulletTimeAudioSource.loop = bulletTimeEnterSFX.isLooping;
+            bulletTimeAudioSource.volume = targetVolume;
+            bulletTimeAudioSource.time = startSec;
+            bulletTimeAudioSource.Play();
+
+            if (!bulletTimeEnterSFX.isLooping && bulletTimeEnterSFX.maxDuration > 0f && isActiveAndEnabled)
+            {
+                bulletTimeAudioRoutine = StartCoroutine(BulletTimeTrimmedRoutine(bulletTimeEnterSFX, startSec));
+            }
+        }
+
+        private void StopBulletTimeSFX(bool immediate = false)
+        {
+            if (bulletTimeAudioRoutine != null)
+            {
+                StopCoroutine(bulletTimeAudioRoutine);
+                bulletTimeAudioRoutine = null;
+            }
+
+            if (bulletTimeAudioSource == null || !bulletTimeAudioSource.isPlaying) return;
+
+            if (immediate || bulletTimeAudioStopFade <= 0.001f || !isActiveAndEnabled)
+            {
+                bulletTimeAudioSource.Stop();
+                return;
+            }
+
+            bulletTimeAudioRoutine = StartCoroutine(FadeOutBulletTimeAudioRoutine(bulletTimeAudioStopFade));
+        }
+
+        private void SyncBulletTimeAudioVolume()
+        {
+            if (!isBulletTimeActive || bulletTimeEnterSFX == null) return;
+            if (bulletTimeAudioSource == null || !bulletTimeAudioSource.isPlaying || bulletTimeAudioRoutine != null) return;
+
+            float effectiveVolume = AudioManager.Instance != null ? AudioManager.Instance.EffectiveSFXVolume : 1f;
+            bulletTimeAudioSource.volume = bulletTimeEnterSFX.volume * effectiveVolume;
+        }
+
+        private IEnumerator BulletTimeTrimmedRoutine(SoundData data, float startSec)
+        {
+            float remaining = data.clip.length - startSec;
+            float playDur = Mathf.Min(data.maxDuration, remaining);
+            if (playDur <= 0.02f)
+            {
+                if (bulletTimeAudioSource != null) bulletTimeAudioSource.Stop();
+                bulletTimeAudioRoutine = null;
+                yield break;
+            }
+
+            float realPlayDur = playDur / Mathf.Max(0.1f, Mathf.Abs(data.pitch));
+            float fadeDur = Mathf.Clamp(data.fadeOutDuration, 0f, realPlayDur * 0.5f);
+            float holdDur = Mathf.Max(0f, realPlayDur - fadeDur);
+
+            if (holdDur > 0f)
+            {
+                yield return new WaitForSecondsRealtime(holdDur);
+            }
+
+            if (fadeDur > 0f && bulletTimeAudioSource != null && bulletTimeAudioSource.isPlaying)
+            {
+                float currentStartVol = bulletTimeAudioSource.volume;
+                float elapsed = 0f;
+                while (elapsed < fadeDur && bulletTimeAudioSource != null && bulletTimeAudioSource.isPlaying)
+                {
+                    elapsed += Time.unscaledDeltaTime;
+                    bulletTimeAudioSource.volume = Mathf.Lerp(currentStartVol, 0f, Mathf.Clamp01(elapsed / fadeDur));
+                    yield return null;
+                }
+            }
+
+            if (bulletTimeAudioSource != null) bulletTimeAudioSource.Stop();
+            bulletTimeAudioRoutine = null;
+        }
+
+        private IEnumerator FadeOutBulletTimeAudioRoutine(float duration)
+        {
+            float startVol = bulletTimeAudioSource != null ? bulletTimeAudioSource.volume : 0f;
+            float elapsed = 0f;
+            while (elapsed < duration && bulletTimeAudioSource != null && bulletTimeAudioSource.isPlaying)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                bulletTimeAudioSource.volume = Mathf.Lerp(startVol, 0f, Mathf.Clamp01(elapsed / duration));
+                yield return null;
+            }
+
+            if (bulletTimeAudioSource != null)
+            {
+                bulletTimeAudioSource.Stop();
+            }
+
+            bulletTimeAudioRoutine = null;
         }
 
         /// <summary>Hồi Mana theo Game Time (Time.deltaTime -> tự chậm 90% trong Bullet Time): 2/s, sau 3s chờ -> 25/s.</summary>

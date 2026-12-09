@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using CradleOfLight.Core.Audio;
 
 namespace CradleOfLight.Player
 {
@@ -38,12 +39,17 @@ namespace CradleOfLight.Player
         [Header("Visuals")]
         [SerializeField] private Transform visualRoot;
 
+        [Header("Audio")]
+        [SerializeField] private SoundData jumpSFX;
+        [SerializeField] private SoundData landSFX;
+
         private Rigidbody2D rb;
         private CircleCollider2D circleCollider;
 
         private Vector2 moveInput;
         private bool isGrounded;
         private bool wasGrounded;
+        private bool hasCompletedInitialGroundCheck;
         private bool isOnSolidGround;
         private bool isOnOneWayPlatform;
         private bool isOneWayDropping;
@@ -149,6 +155,7 @@ namespace CradleOfLight.Player
             isOnSolidGround = false;
             isOnOneWayPlatform = false;
 
+            AudioManager.Instance?.PlaySFX(jumpSFX, transform.position);
             OnJumped?.Invoke();
         }
 
@@ -323,8 +330,14 @@ namespace CradleOfLight.Player
 
             if (isGrounded && !wasGrounded)
             {
+                if (hasCompletedInitialGroundCheck)
+                {
+                    AudioManager.Instance?.PlaySFX(landSFX, transform.position);
+                }
                 OnLanded?.Invoke();
             }
+
+            hasCompletedInitialGroundCheck = true;
 
             // Chỉ lưu lại điểm hồi sinh mới khi nhân vật bước sang 1 Ground Collider mới và đứng vững an toàn
             if (isGrounded && isOnSolidGround &&

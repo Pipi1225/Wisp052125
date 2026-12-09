@@ -153,5 +153,5 @@ MonoBehaviour:
   maxBouncesPerStep: 4
   impactVFX: {fileID: 0}
   explosionVFX: {fileID: 0}
-  impactSFX: {fileID: 0}
-  explosionSFX: {fileID: 0}
+  impactSFX: {fileID: 11400000, guid: 1729a7db9bce7ea4f92e0140fd0c8417, type: 2}
+  explosionSFX: {fileID: 11400000, guid: 75e2bff853a44c940873f6c443fbbe22, type: 2}

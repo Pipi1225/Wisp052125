@@ -179,5 +179,5 @@ MonoBehaviour:
     m_Bits: 12352
   cancelByLightVFX: {fileID: 0}
   impactVFX: {fileID: 0}
-  cancelSFX: {fileID: 0}
+  cancelSFX: {fileID: 11400000, guid: d6783639d28cc1e4b8494e779ac4e959, type: 2}
   hitSFX: {fileID: 0}
