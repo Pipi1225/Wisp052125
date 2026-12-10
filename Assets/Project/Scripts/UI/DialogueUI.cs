@@ -3,11 +3,14 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using CradleOfLight.Core;
+using CradleOfLight.Player;
 
 namespace CradleOfLight.UI
 {
     /// <summary>
     /// Khung thoại & Thông báo dùng chung toàn game (NPC, Checkpoint Hint, LoreStele, TravelCannon).
+    /// Tự động khóa điều khiển Player khi hội thoại mở và chống skip nhầm ở frame mở đầu.
     /// </summary>
     public class DialogueUI : MonoBehaviour
     {
@@ -17,6 +20,7 @@ namespace CradleOfLight.UI
         [SerializeField] private GameObject dialogueBox;
         [SerializeField] private TextMeshProUGUI speakerNameText;
         [SerializeField] private TextMeshProUGUI dialogueBodyText;
+        [SerializeField] private TextMeshProUGUI continueHintText;
         [SerializeField] private float charsPerSecond = 45f;
 
         [Header("Toast / Notification Banner (VD: 'Tạm chưa mở khóa')")]
@@ -27,6 +31,9 @@ namespace CradleOfLight.UI
         private int currentLineIndex = 0;
         private bool isShowingDialogue = false;
         private bool isTyping = false;
+        private int openedFrame = -1;
+        private bool lockedPlayerControl = false;
+        private PlayerController cachedPlayer;
         private Action onDialogueClosed;
         private Coroutine typeRoutine;
         private Coroutine notifyRoutine;
@@ -44,11 +51,24 @@ namespace CradleOfLight.UI
 
             if (dialogueBox != null) dialogueBox.SetActive(false);
             if (notificationPanel != null) notificationPanel.SetActive(false);
+            if (continueHintText != null) continueHintText.gameObject.SetActive(false);
         }
 
         private void Update()
         {
             if (!isShowingDialogue) return;
+
+            // Không nhận input chuyển thoại khi game đang Pause hoặc đúng frame vừa mở thoại
+            if (Time.frameCount == openedFrame) return;
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Paused) return;
+
+            if (continueHintText != null && continueHintText.gameObject.activeSelf)
+            {
+                float alpha = 0.45f + 0.55f * ((Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f);
+                Color c = continueHintText.color;
+                c.a = alpha;
+                continueHintText.color = c;
+            }
 
             bool advancePressed =
                 (Keyboard.current != null && (Keyboard.current.fKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame)) ||
@@ -73,6 +93,9 @@ namespace CradleOfLight.UI
             currentLineIndex = 0;
             onDialogueClosed = onClosed;
             isShowingDialogue = true;
+            openedFrame = Time.frameCount;
+
+            LockPlayerIfNeeded();
 
             if (dialogueBox != null) dialogueBox.SetActive(true);
             if (speakerNameText != null) speakerNameText.text = speakerName;
@@ -89,6 +112,7 @@ namespace CradleOfLight.UI
                 if (typeRoutine != null) StopCoroutine(typeRoutine);
                 if (dialogueBodyText != null) dialogueBodyText.text = currentLines[currentLineIndex];
                 isTyping = false;
+                UpdateContinueHint(true);
                 return;
             }
 
@@ -108,7 +132,11 @@ namespace CradleOfLight.UI
             if (typeRoutine != null) StopCoroutine(typeRoutine);
             isTyping = false;
             isShowingDialogue = false;
+
             if (dialogueBox != null) dialogueBox.SetActive(false);
+            UpdateContinueHint(false);
+
+            UnlockPlayerIfLocked();
 
             var callback = onDialogueClosed;
             onDialogueClosed = null;
@@ -130,6 +158,7 @@ namespace CradleOfLight.UI
         private void StartTypingLine(string line)
         {
             if (typeRoutine != null) StopCoroutine(typeRoutine);
+            UpdateContinueHint(false);
             typeRoutine = StartCoroutine(TypeLineRoutine(line));
         }
 
@@ -146,6 +175,40 @@ namespace CradleOfLight.UI
             }
 
             isTyping = false;
+            UpdateContinueHint(true);
+        }
+
+        private void UpdateContinueHint(bool visible)
+        {
+            if (continueHintText == null) return;
+            continueHintText.gameObject.SetActive(visible);
+            if (visible)
+            {
+                bool isLastLine = currentLines != null && currentLineIndex >= currentLines.Length - 1;
+                continueHintText.text = isLastLine ? "Bấm [F] / Space để đóng" : "Bấm [F] / Space để tiếp tục ▼";
+            }
+        }
+
+        private void LockPlayerIfNeeded()
+        {
+            if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<PlayerController>();
+            if (cachedPlayer != null && cachedPlayer.IsControlEnabled)
+            {
+                cachedPlayer.SetControlEnabled(false);
+                lockedPlayerControl = true;
+            }
+        }
+
+        private void UnlockPlayerIfLocked()
+        {
+            if (!lockedPlayerControl) return;
+            lockedPlayerControl = false;
+
+            if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<PlayerController>();
+            if (cachedPlayer != null)
+            {
+                cachedPlayer.SetControlEnabled(true);
+            }
         }
 
         private IEnumerator NotificationRoutine(string message, float duration)
@@ -157,7 +220,11 @@ namespace CradleOfLight.UI
         }
 
         [ContextMenu("Test: Show Sample Dialogue")]
-        private void TestSampleDialogue() => ShowDialogue("Boran", "Chào Tinh linh nhỏ! Hãy thử ngắm bắn vào gương để mở cửa.");
+        private void TestSampleDialogue() => ShowDialogueSequence("Thợ Đá Boran", new[]
+        {
+            "Chào Tinh linh nhỏ! Rất vui được thấy ánh sáng quay lại hang động này.",
+            "Hãy thử giữ Chuột Trái để bật Bullet Time và bắn phản xạ qua gương nhé!"
+        });
 
         [ContextMenu("Test: Show Locked Cannon Notification")]
         private void TestLockedNotification() => ShowNotification("Tạm chưa mở khóa");
