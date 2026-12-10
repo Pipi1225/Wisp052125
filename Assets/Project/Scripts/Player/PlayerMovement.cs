@@ -17,11 +17,13 @@ namespace CradleOfLight.Player
         [SerializeField] private float moveSpeed = 4.5f;
         [SerializeField, Min(0.001f)] private float accelTime = 0.15f;
         [SerializeField, Min(0.001f)] private float decelTime = 0.10f;
+        [SerializeField] private bool useFrictionlessMaterial = true;
 
         [Header("Jump & Gravity")]
         [SerializeField] private float jumpForce = 12.0f;
         [SerializeField] private float gravity = 25.0f;
         [SerializeField] private float coyoteDuration = 0.1f;
+        [SerializeField, Min(0f)] private float jumpBufferDuration = 0.1f;
 
         [Header("One-Way Platform")]
         [SerializeField] private float dropThroughDuration = 0.3f;
@@ -56,10 +58,12 @@ namespace CradleOfLight.Player
         private bool isMovementLocked;
 
         private float coyoteTimer;
+        private float jumpBufferTimer;
         private float windSpeedMultiplier = 1.0f;
         private float windPushVelocityX = 0f;
         private float gravityMultiplier = 1.0f;
         private int facingDirection = 1;
+        private PhysicsMaterial2D runtimeFrictionlessMaterial;
 
         private readonly RaycastHit2D[] groundHits = new RaycastHit2D[8];
         private readonly Collider2D[] overlapBuffer = new Collider2D[8];
@@ -73,6 +77,7 @@ namespace CradleOfLight.Player
         public bool IsOneWayDropping => isOneWayDropping;
         public bool IsMovementLocked => isMovementLocked;
         public float CoyoteTimer => coyoteTimer;
+        public float JumpBufferTimer => jumpBufferTimer;
         public bool CanJump => !isMovementLocked && (isGrounded || coyoteTimer > 0f);
         public int FacingDirection => facingDirection;
         public float WindSpeedMultiplier => windSpeedMultiplier;
@@ -112,12 +117,23 @@ namespace CradleOfLight.Player
                 hazardLayer = LayerMask.GetMask("Hazard");
             }
 
+            ApplyFrictionlessMaterialIfNeeded();
             ApplyGravityScale();
         }
 
         private void OnDisable()
         {
+            jumpBufferTimer = 0f;
             RestoreIgnoredOneWayPlatforms();
+        }
+
+        private void OnDestroy()
+        {
+            if (runtimeFrictionlessMaterial != null)
+            {
+                Destroy(runtimeFrictionlessMaterial);
+                runtimeFrictionlessMaterial = null;
+            }
         }
 
         private void FixedUpdate()
@@ -126,6 +142,7 @@ namespace CradleOfLight.Player
 
             UpdateGroundState();
             UpdateCoyoteTime();
+            ProcessJumpBuffer();
             ApplyHorizontalMovement();
         }
 
@@ -144,19 +161,20 @@ namespace CradleOfLight.Player
 
         /// <summary>
         /// Thực hiện nhảy khi đang đứng đất hoặc còn trong khoảng Coyote Time (0.1s).
+        /// Nếu bấm Space sớm khi còn trên không, lưu vào Jump Buffer (0.1s) để bật nhảy ngay khi chạm đất.
         /// </summary>
         public void Jump()
         {
-            if (!CanJump) return;
+            if (isMovementLocked) return;
 
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
-            coyoteTimer = 0f;
-            isGrounded = false;
-            isOnSolidGround = false;
-            isOnOneWayPlatform = false;
-
-            AudioManager.Instance?.PlaySFX(jumpSFX, transform.position);
-            OnJumped?.Invoke();
+            if (CanJump)
+            {
+                ExecuteJump();
+            }
+            else if (jumpBufferDuration > 0f)
+            {
+                jumpBufferTimer = jumpBufferDuration;
+            }
         }
 
         /// <summary>
@@ -164,6 +182,8 @@ namespace CradleOfLight.Player
         /// </summary>
         public void DropThroughPlatform()
         {
+            jumpBufferTimer = 0f;
+
             if (isMovementLocked || isOneWayDropping || !isOnOneWayPlatform || currentOneWayColliders.Count == 0)
             {
                 return;
@@ -185,6 +205,10 @@ namespace CradleOfLight.Player
         public void SetMovementLock(bool isLocked)
         {
             isMovementLocked = isLocked;
+            if (isLocked)
+            {
+                jumpBufferTimer = 0f;
+            }
         }
 
         /// <summary>
@@ -230,6 +254,56 @@ namespace CradleOfLight.Player
         public void ResetLastSavedGround()
         {
             lastSavedGroundCollider = null;
+        }
+
+        private void ExecuteJump()
+        {
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+            coyoteTimer = 0f;
+            jumpBufferTimer = 0f;
+            isGrounded = false;
+            isOnSolidGround = false;
+            isOnOneWayPlatform = false;
+
+            AudioManager.Instance?.PlaySFX(jumpSFX, transform.position);
+            OnJumped?.Invoke();
+        }
+
+        private void ProcessJumpBuffer()
+        {
+            if (jumpBufferTimer <= 0f) return;
+
+            if (isMovementLocked)
+            {
+                jumpBufferTimer = 0f;
+                return;
+            }
+
+            if (CanJump)
+            {
+                ExecuteJump();
+                return;
+            }
+
+            jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.fixedDeltaTime);
+        }
+
+        private void ApplyFrictionlessMaterialIfNeeded()
+        {
+            if (!useFrictionlessMaterial || circleCollider == null) return;
+            if (circleCollider.sharedMaterial != null) return;
+
+            runtimeFrictionlessMaterial = new PhysicsMaterial2D("PM_PlayerFrictionless_Runtime")
+            {
+                friction = 0f,
+                bounciness = 0f
+            };
+
+            circleCollider.sharedMaterial = runtimeFrictionlessMaterial;
+            if (rb != null && rb.sharedMaterial == null)
+            {
+                rb.sharedMaterial = runtimeFrictionlessMaterial;
+            }
         }
 
         private void ApplyGravityScale()
