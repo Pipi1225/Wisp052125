@@ -444,7 +444,7 @@ Rigidbody2D:
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_GravityScale: 1
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 6200000, guid: 193c2c0c23ab54446aefe9db00504ef7, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -492,9 +492,11 @@ MonoBehaviour:
   moveSpeed: 4.5
   accelTime: 0.15
   decelTime: 0.1
+  useFrictionlessMaterial: 1
   jumpForce: 12
   gravity: 25
   coyoteDuration: 0.1
+  jumpBufferDuration: 0.073
   dropThroughDuration: 0.3
   dropDownNudgeSpeed: 1.5
   groundLayer:
@@ -581,6 +583,7 @@ MonoBehaviour:
   fastRegenRate: 25
   fastRegenDelay: 3
   aimHoldThreshold: 0.25
+  enableTapFloatingOrb: 0
   orbFireOnRelease: 1
   fallbackBulletTimeScale: 0.1
   bulletTimeGravityMultiplier: 0.1

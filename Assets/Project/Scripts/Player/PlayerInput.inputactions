@@ -22,7 +22,7 @@
                     "id": "8300c677-636f-4d09-86fe-73459ee7f514",
                     "expectedControlType": "Vector2",
                     "processors": "",
-                    "interactions": "Press,Hold",
+                    "interactions": "",
                     "initialStateCheck": true,
                     "priority": 0
                 },

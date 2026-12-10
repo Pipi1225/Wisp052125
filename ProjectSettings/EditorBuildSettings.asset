@@ -12,4 +12,4 @@ EditorBuildSettings:
     path: Assets/Project/Scenes/LVL01_AwakeningHollow.unity
     guid: 25366ca8451e64b4596e395800d69713
   m_configObjects:
-    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 7415b0e912cb8ef4fbb1ce86123f0b49, type: 3}
