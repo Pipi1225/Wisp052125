@@ -234,7 +234,7 @@
                     "name": "",
                     "id": "9214bffb-9e10-4303-9736-8772b4f14f8e",
                     "path": "<Keyboard>/f",
-                    "interactions": "Hold,Tap",
+                    "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "Interact",

@@ -60,6 +60,8 @@ namespace CradleOfLight.Player
         /// <summary>Gọi khi vừa nhấn phím [F] (Interact.started).</summary>
         public void BeginInteractInput()
         {
+            if (isHoldingInteract) return;
+
             isHoldingInteract = true;
             holdProgressTimer = 0f;
             hasTriggeredHold = false;
