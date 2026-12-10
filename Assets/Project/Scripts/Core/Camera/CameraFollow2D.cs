@@ -44,8 +44,13 @@ namespace CradleOfLight.Core.CameraSystem
         private float shakeDuration;
         private float shakeIntensity;
 
+        private bool hasFocusOverride;
+        private Vector2 focusOverridePosition;
+        private float focusOverrideSmoothTime = -1f;
+
         public Transform TargetPlayer => targetPlayer;
         public bool EnableScreenShake => enableScreenShake;
+        public bool HasFocusOverride => hasFocusOverride;
 
         private void Awake()
         {
@@ -89,22 +94,52 @@ namespace CradleOfLight.Core.CameraSystem
             if (targetPlayer == null)
             {
                 ResolveTargetPlayer();
-                if (targetPlayer == null) return;
+                if (targetPlayer == null && !hasFocusOverride) return;
             }
 
             float dt = Time.unscaledDeltaTime;
             if (dt <= 0f) return;
 
-            Vector2 desiredLookAhead = ComputeDesiredLookAhead();
-            currentLookAhead = Vector2.Lerp(currentLookAhead, desiredLookAhead, 1f - Mathf.Exp(-lookAheadSmoothSpeed * dt));
+            Vector3 desiredPosition;
+            float activeSmoothSpeed = smoothSpeed;
 
-            Vector3 desiredPosition = targetPlayer.position + baseOffset + new Vector3(currentLookAhead.x, currentLookAhead.y, 0f);
-            desiredPosition = ClampToBounds(desiredPosition);
+            if (hasFocusOverride)
+            {
+                currentLookAhead = Vector2.Lerp(currentLookAhead, Vector2.zero, 1f - Mathf.Exp(-lookAheadSmoothSpeed * dt));
+                desiredPosition = new Vector3(focusOverridePosition.x, focusOverridePosition.y, baseOffset.z);
+                if (focusOverrideSmoothTime > 0f)
+                {
+                    activeSmoothSpeed = focusOverrideSmoothTime;
+                }
+            }
+            else
+            {
+                Vector2 desiredLookAhead = ComputeDesiredLookAhead();
+                currentLookAhead = Vector2.Lerp(currentLookAhead, desiredLookAhead, 1f - Mathf.Exp(-lookAheadSmoothSpeed * dt));
 
-            logicalPosition = Vector3.SmoothDamp(logicalPosition, desiredPosition, ref smoothVelocity, smoothSpeed, Mathf.Infinity, dt);
+                desiredPosition = targetPlayer.position + baseOffset + new Vector3(currentLookAhead.x, currentLookAhead.y, 0f);
+                desiredPosition = ClampToBounds(desiredPosition);
+            }
+
+            logicalPosition = Vector3.SmoothDamp(logicalPosition, desiredPosition, ref smoothVelocity, activeSmoothSpeed, Mathf.Infinity, dt);
 
             Vector3 shakeOffset = ComputeShakeOffset(dt);
             transform.position = logicalPosition + shakeOffset;
+        }
+
+        /// <summary>Tạm thời lia mượt Camera về một điểm cố định (VD: tâm phòng khi Hoa Soi Sáng đang nở).</summary>
+        public void SetFocusOverride(Vector2 worldCenter, float customSmoothTime = -1f)
+        {
+            hasFocusOverride = true;
+            focusOverridePosition = worldCenter;
+            focusOverrideSmoothTime = customSmoothTime;
+        }
+
+        /// <summary>Trả Camera về chế độ bám mượt theo Tinh linh.</summary>
+        public void ClearFocusOverride()
+        {
+            hasFocusOverride = false;
+            focusOverrideSmoothTime = -1f;
         }
 
         /// <summary>Gán mục tiêu mới cho Camera (dùng khi Respawn hoặc đổi chủ thể Cutscene).</summary>
