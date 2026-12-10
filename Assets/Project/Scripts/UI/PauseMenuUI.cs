@@ -4,12 +4,13 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using CradleOfLight.Core;
 using CradleOfLight.Core.Audio;
+using CradleOfLight.Player;
 
 namespace CradleOfLight.UI
 {
     /// <summary>
     /// Menu Tạm Dừng (Phím Esc): đóng băng thời gian, hạ 50% nhạc nền,
-    /// quản lý Resume, Controls & Hints, Settings (Audio + Screen Shake) và Return to Title.
+    /// khóa input Player, quản lý Resume, Controls & Hints, Settings và Return to Title.
     /// </summary>
     public class PauseMenuUI : MonoBehaviour
     {
@@ -31,6 +32,9 @@ namespace CradleOfLight.UI
         [SerializeField] private string mainMenuSceneName = "MainMenu";
 
         private bool isPaused = false;
+        private bool lockedPlayerControl = false;
+        private GameObject currentSubPanel;
+        private PlayerController cachedPlayer;
 
         /// <summary>CameraFollow2D của Huy đăng ký lắng nghe để bật/tắt rung màn hình.</summary>
         public static event Action<bool> OnScreenShakeSettingChanged;
@@ -46,6 +50,13 @@ namespace CradleOfLight.UI
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 if (DialogueUI.Instance != null && DialogueUI.Instance.IsShowingDialogue) return;
+
+                if (isPaused && currentSubPanel != mainButtonsPanel)
+                {
+                    ShowSubPanel(mainButtonsPanel);
+                    return;
+                }
+
                 TogglePause();
             }
         }
@@ -67,11 +78,13 @@ namespace CradleOfLight.UI
 
             if (isPaused)
             {
+                LockPlayerControl(true);
                 ShowSubPanel(mainButtonsPanel);
                 GameManager.Instance?.ChangeState(GameState.Paused);
             }
             else
             {
+                LockPlayerControl(false);
                 GameManager.Instance?.ResumeFromPause();
             }
         }
@@ -88,7 +101,16 @@ namespace CradleOfLight.UI
 
         public void OnConfirmReturnToTitle()
         {
+            if (!Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
+            {
+                Debug.LogWarning($"[PauseMenuUI] Scene '{mainMenuSceneName}' chưa có trong Build Settings.");
+                ShowSubPanel(mainButtonsPanel);
+                DialogueUI.Instance?.ShowNotification("Scene Main Menu sẽ có ở bản hoàn chỉnh!", 2f);
+                return;
+            }
+
             isPaused = false;
+            LockPlayerControl(false);
             if (pauseRootPanel != null) pauseRootPanel.SetActive(false);
 
             if (GameManager.Instance != null)
@@ -112,10 +134,28 @@ namespace CradleOfLight.UI
 
         private void ShowSubPanel(GameObject activePanel)
         {
+            currentSubPanel = activePanel;
             if (mainButtonsPanel != null) mainButtonsPanel.SetActive(activePanel == mainButtonsPanel);
             if (controlsHintsPanel != null) controlsHintsPanel.SetActive(activePanel == controlsHintsPanel);
             if (settingsPanel != null) settingsPanel.SetActive(activePanel == settingsPanel);
             if (confirmReturnDialog != null) confirmReturnDialog.SetActive(activePanel == confirmReturnDialog);
+        }
+
+        private void LockPlayerControl(bool locked)
+        {
+            if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<PlayerController>();
+            if (cachedPlayer == null) return;
+
+            if (locked && cachedPlayer.IsControlEnabled)
+            {
+                cachedPlayer.SetControlEnabled(false);
+                lockedPlayerControl = true;
+            }
+            else if (!locked && lockedPlayerControl)
+            {
+                cachedPlayer.SetControlEnabled(true);
+                lockedPlayerControl = false;
+            }
         }
 
         private void LoadSettingsToUI()

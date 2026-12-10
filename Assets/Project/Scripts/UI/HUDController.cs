@@ -4,12 +4,15 @@ using UnityEngine;
 using UnityEngine.UI;
 using CradleOfLight.Core;
 using CradleOfLight.Core.SaveSystem;
+using CradleOfLight.Environment.Interfaces;
+using CradleOfLight.Player;
 
 namespace CradleOfLight.UI
 {
     /// <summary>
-    /// HUD tối giản (GDD 9.1): 3 đốm sáng HP/Lives, Thanh Mana (vạch chia 20), Light Shards (max 999),
-    /// Icon hướng gió, Vignette Bullet Time và Icon Autosave xoay 1.5s.
+    /// HUD tối giản (GDD 9.1): 3 đốm sáng HP/Lives, Thanh Mana (tự sinh vạch chia 20),
+    /// Light Shards (max 999), Nhãn tương tác [F] + thanh nạp Giữ [F], Icon hướng gió,
+    /// Vignette Bullet Time và Icon Autosave xoay 1.5s.
     /// </summary>
     public class HUDController : MonoBehaviour
     {
@@ -23,11 +26,22 @@ namespace CradleOfLight.UI
         [SerializeField] private Color orbEmptyColor = new Color(0.35f, 0.35f, 0.4f, 0.35f);
         [SerializeField] private Color orbCriticalColor = new Color(1f, 0.3f, 0.3f, 1f);
 
-        [Header("Mana Bar")]
+        [Header("Mana Bar & 20-Point Ticks")]
         [SerializeField] private Slider manaBar;
         [SerializeField] private Image manaBorderImage;
+        [SerializeField] private TextMeshProUGUI manaValueText;
+        [SerializeField] private RectTransform manaTicksContainer;
+        [SerializeField] private float manaPerTick = 20f;
+        [SerializeField] private float tickWidth = 2f;
+        [SerializeField] private Color tickColor = new Color(0.06f, 0.09f, 0.16f, 0.78f);
         [SerializeField] private Color manaNormalBorder = Color.white;
         [SerializeField] private Color manaLowFlashColor = Color.red;
+
+        [Header("Interaction Prompt ([F] & Hold Bar)")]
+        [SerializeField] private GameObject interactionPromptPanel;
+        [SerializeField] private TextMeshProUGUI interactionPromptText;
+        [SerializeField] private GameObject holdProgressContainer;
+        [SerializeField] private Image holdProgressFill;
 
         [Header("Counters & Indicators")]
         [SerializeField] private TextMeshProUGUI lightShardCounter;
@@ -40,16 +54,22 @@ namespace CradleOfLight.UI
         private bool isCriticalHealth = false;
         private float targetHudAlpha = 1f;
         private float targetVignetteAlpha = 0f;
+        private float lastBuiltMaxMana = -1f;
         private Coroutine lowManaRoutine;
         private Coroutine autosaveRoutine;
+
+        private PlayerInteraction cachedInteraction;
+        private IInteractable activeInteractTarget;
 
         private void Start()
         {
             if (autosaveIcon != null) autosaveIcon.SetActive(false);
             if (windDirectionIcon != null) windDirectionIcon.SetActive(false);
             if (bulletTimeVignette != null) bulletTimeVignette.alpha = 0f;
+            if (interactionPromptPanel != null) interactionPromptPanel.SetActive(false);
+            if (holdProgressContainer != null) holdProgressContainer.SetActive(false);
+            if (holdProgressFill != null) holdProgressFill.fillAmount = 0f;
 
-            // Tự động kết nối vào GameManager & SaveManager đã tạo ở Phase 1A
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnStateChanged += HandleGameStateChanged;
@@ -61,7 +81,9 @@ namespace CradleOfLight.UI
                 SaveManager.Instance.OnAutosaveTriggered += ShowAutosaveIndicator;
             }
 
-            // Khởi tạo giá trị mặc định lúc mở game
+            BindPlayerInteraction();
+
+            // Khởi tạo giá trị mặc định lúc mở game (PlayerStats.Start sẽ đồng bộ lại ngay sau đó)
             UpdateHealth(3);
             UpdateMana(100f, 100f);
             UpdateShards(0);
@@ -79,11 +101,12 @@ namespace CradleOfLight.UI
             {
                 SaveManager.Instance.OnAutosaveTriggered -= ShowAutosaveIndicator;
             }
+
+            UnbindPlayerInteraction();
         }
 
         private void Update()
         {
-            // Dùng Time.unscaledDeltaTime để HUD mượt kể cả khi Bullet Time (0.1x) hoặc Pause (0x)
             float dt = Time.unscaledDeltaTime;
 
             if (hudRootGroup != null)
@@ -107,6 +130,9 @@ namespace CradleOfLight.UI
             {
                 autosaveIcon.transform.Rotate(0f, 0f, -autosaveSpinSpeed * dt);
             }
+
+            // Tự ẩn Interaction Prompt khi đang mở Dialogue hoặc Paused để không đè UI
+            RefreshInteractionPromptVisibility();
         }
 
         public void UpdateHealth(int currentHP)
@@ -123,9 +149,24 @@ namespace CradleOfLight.UI
 
         public void UpdateMana(float currentMana, float maxMana = 100f)
         {
-            if (manaBar == null) return;
-            manaBar.maxValue = maxMana;
-            manaBar.value = Mathf.Clamp(currentMana, 0f, maxMana);
+            float safeMax = Mathf.Max(1f, maxMana);
+            float clamped = Mathf.Clamp(currentMana, 0f, safeMax);
+
+            if (manaBar != null)
+            {
+                manaBar.maxValue = safeMax;
+                manaBar.value = clamped;
+            }
+
+            if (manaValueText != null)
+            {
+                manaValueText.text = $"{Mathf.FloorToInt(clamped)}/{Mathf.RoundToInt(safeMax)}";
+            }
+
+            if (!Mathf.Approximately(lastBuiltMaxMana, safeMax))
+            {
+                RebuildManaTicks(safeMax);
+            }
         }
 
         public void UpdateShards(int count)
@@ -169,9 +210,116 @@ namespace CradleOfLight.UI
             autosaveRoutine = StartCoroutine(AutosaveIndicatorRoutine());
         }
 
+        // =====================================================================
+        // Interaction Prompt ([F] & Hold Bar)
+        // =====================================================================
+
+        private void BindPlayerInteraction()
+        {
+            cachedInteraction = FindAnyObjectByType<PlayerInteraction>();
+            if (cachedInteraction == null) return;
+
+            cachedInteraction.OnTargetChanged += HandleInteractionTargetChanged;
+            cachedInteraction.OnHoldProgressChanged += HandleInteractionHoldProgressChanged;
+            HandleInteractionTargetChanged(cachedInteraction.CurrentTarget);
+        }
+
+        private void UnbindPlayerInteraction()
+        {
+            if (cachedInteraction == null) return;
+
+            cachedInteraction.OnTargetChanged -= HandleInteractionTargetChanged;
+            cachedInteraction.OnHoldProgressChanged -= HandleInteractionHoldProgressChanged;
+            cachedInteraction = null;
+        }
+
+        private void HandleInteractionTargetChanged(IInteractable target)
+        {
+            activeInteractTarget = target;
+
+            if (target == null || string.IsNullOrEmpty(target.InteractionPrompt))
+            {
+                if (interactionPromptPanel != null) interactionPromptPanel.SetActive(false);
+                if (holdProgressContainer != null) holdProgressContainer.SetActive(false);
+                if (holdProgressFill != null) holdProgressFill.fillAmount = 0f;
+                return;
+            }
+
+            if (interactionPromptText != null)
+            {
+                interactionPromptText.text = target.InteractionPrompt;
+            }
+
+            bool needsHold = target.HoldDuration > 0f;
+            if (holdProgressContainer != null) holdProgressContainer.SetActive(needsHold);
+            if (holdProgressFill != null) holdProgressFill.fillAmount = 0f;
+
+            RefreshInteractionPromptVisibility();
+        }
+
+        private void HandleInteractionHoldProgressChanged(float normalizedProgress)
+        {
+            if (holdProgressFill != null)
+            {
+                holdProgressFill.fillAmount = Mathf.Clamp01(normalizedProgress);
+            }
+        }
+
+        private void RefreshInteractionPromptVisibility()
+        {
+            if (interactionPromptPanel == null) return;
+
+            bool hasValidTarget = activeInteractTarget != null && !string.IsNullOrEmpty(activeInteractTarget.InteractionPrompt);
+            bool dialogueOpen = DialogueUI.Instance != null && DialogueUI.Instance.IsShowingDialogue;
+            bool pausedOrCutscene = GameManager.Instance != null &&
+                (GameManager.Instance.CurrentState == GameState.Paused ||
+                 GameManager.Instance.CurrentState == GameState.Cutscene ||
+                 GameManager.Instance.CurrentState == GameState.MainMenu);
+
+            bool shouldShow = hasValidTarget && !dialogueOpen && !pausedOrCutscene;
+            if (interactionPromptPanel.activeSelf != shouldShow)
+            {
+                interactionPromptPanel.SetActive(shouldShow);
+            }
+        }
+
+        // =====================================================================
+        // Tự sinh vạch chia mỗi 20 Mana (GDD 9.1)
+        // =====================================================================
+
+        private void RebuildManaTicks(float maxMana)
+        {
+            lastBuiltMaxMana = maxMana;
+            if (manaTicksContainer == null || manaPerTick <= 0f) return;
+
+            for (int i = manaTicksContainer.childCount - 1; i >= 0; i--)
+            {
+                Destroy(manaTicksContainer.GetChild(i).gameObject);
+            }
+
+            int tickCount = Mathf.FloorToInt((maxMana - 0.01f) / manaPerTick);
+            for (int i = 1; i <= tickCount; i++)
+            {
+                float normalizedX = (i * manaPerTick) / maxMana;
+
+                GameObject tickObj = new GameObject($"ManaTick_{i * (int)manaPerTick}", typeof(RectTransform), typeof(Image));
+                tickObj.transform.SetParent(manaTicksContainer, false);
+
+                RectTransform rt = tickObj.GetComponent<RectTransform>();
+                rt.anchorMin = new Vector2(normalizedX, 0f);
+                rt.anchorMax = new Vector2(normalizedX, 1f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = Vector2.zero;
+                rt.sizeDelta = new Vector2(tickWidth, 0f);
+
+                Image img = tickObj.GetComponent<Image>();
+                img.color = tickColor;
+                img.raycastTarget = false;
+            }
+        }
+
         private void HandleGameStateChanged(GameState newState)
         {
-            // Tự động ẩn HUD trong Cutscene / MainMenu (GDD 9.1)
             bool show = (newState != GameState.Cutscene && newState != GameState.MainMenu && newState != GameState.Boot);
             SetHUDVisible(show);
         }
@@ -200,5 +348,8 @@ namespace CradleOfLight.UI
 
         [ContextMenu("Test: Set HP = 3 (Đầy máu)")]
         private void TestFullHP() => UpdateHealth(3);
+
+        [ContextMenu("Test: Max Mana = 150 (Kiểm tra vạch chia)")]
+        private void TestMana150() => UpdateMana(120f, 150f);
     }
 }
