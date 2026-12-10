@@ -25,6 +25,7 @@ namespace CradleOfLight.Player
 
         [Header("Bullet Time & Aiming")]
         [SerializeField] private float aimHoldThreshold = 0.25f;
+        [SerializeField] private bool enableTapFloatingOrb = false;
         [SerializeField] private bool orbFireOnRelease = true;
         [SerializeField] private float fallbackBulletTimeScale = 0.1f;
         [SerializeField] private float bulletTimeGravityMultiplier = 0.1f;
@@ -196,19 +197,22 @@ namespace CradleOfLight.Player
         {
             if (IsGameplayBlocked() || stats == null || stats.IsDead) return;
 
-            // Nếu đang ngắm từ 1 FloatingLightOrb -> Click lần 2 phóng đạn từ quả cầu (không tốn thêm Mana)
-            if (activeAimingOrb != null)
+            if (enableTapFloatingOrb)
             {
-                activeAimingOrb.OnOrbClicked();
-                return;
-            }
+                // Nếu đang ngắm từ 1 FloatingLightOrb -> Click lần 2 phóng đạn từ quả cầu (không tốn thêm Mana)
+                if (activeAimingOrb != null)
+                {
+                    activeAimingOrb.OnOrbClicked();
+                    return;
+                }
 
-            // Kiểm tra xem người chơi có đang click lên một FloatingLightOrb đang lơ lửng không (Click lần 1)
-            FloatingLightOrb clickedOrb = FindOrbUnderMouse();
-            if (clickedOrb != null)
-            {
-                clickedOrb.OnOrbClicked();
-                return;
+                // Kiểm tra xem người chơi có đang click lên một FloatingLightOrb đang lơ lửng không (Click lần 1)
+                FloatingLightOrb clickedOrb = FindOrbUnderMouse();
+                if (clickedOrb != null)
+                {
+                    clickedOrb.OnOrbClicked();
+                    return;
+                }
             }
 
             if (isHoldingAimButton || isAimingHold) return;
@@ -227,7 +231,7 @@ namespace CradleOfLight.Player
         public void HandleAimFireReleased()
         {
             // Chế độ giữ-ngắm-buông cho FloatingLightOrb: vừa buông chuột là bắn luôn từ tâm quả cầu
-            if (activeAimingOrb != null && orbFireOnRelease)
+            if (enableTapFloatingOrb && activeAimingOrb != null && orbFireOnRelease)
             {
                 activeAimingOrb.OnOrbClicked();
                 return;
@@ -240,7 +244,7 @@ namespace CradleOfLight.Player
             {
                 ReleaseAimFire();
             }
-            else
+            else if (enableTapFloatingOrb)
             {
                 ExecuteTapAim();
             }
@@ -280,6 +284,8 @@ namespace CradleOfLight.Player
         /// <summary>Tap Chuột trái (< 0.25s): trừ 20 Mana ngay và sinh FloatingLightOrb lơ lửng 8.0s (M04.03).</summary>
         public void ExecuteTapAim()
         {
+            if (!enableTapFloatingOrb) return;
+
             if (floatingOrbPrefab == null)
             {
                 Debug.Log("[PlayerCombat] Tap Aim cần gán FloatingLightOrb Prefab (M04.03).");
@@ -299,7 +305,7 @@ namespace CradleOfLight.Player
         /// <summary>Được FloatingLightOrb gọi khi click lần 1 vào quả cầu: mở Bullet Time & tia AimNode từ tâm quả cầu.</summary>
         public void EnterOrbAimMode(FloatingLightOrb orb)
         {
-            if (orb == null) return;
+            if (!enableTapFloatingOrb || orb == null) return;
 
             if (isAimingHold)
             {
