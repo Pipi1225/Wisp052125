@@ -46,7 +46,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_BackGroundColor: {r: 0.019607844, g: 0.02745098, b: 0.050980393, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -128,6 +128,13 @@ MonoBehaviour:
   bulletTimeMultiplier: 0.9
   bossArenaMultiplier: 1.15
   zoomSmoothSpeed: 6
+  enableRadiantBloomRoomOverview: 1
+  centerCameraOnRoomDuringBloom: 1
+  keepFullRoomOnBulletTime: 1
+  roomOverviewPadding: 0.5
+  roomOverviewZoomSpeed: 3.5
+  roomOverviewPanSmoothTime: 0.25
+  roomExitMargin: 1.5
 --- !u!81 &7013443594092580060
 AudioListener:
   m_ObjectHideFlags: 0
