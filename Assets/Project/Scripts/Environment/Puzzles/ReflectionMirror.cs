@@ -11,6 +11,8 @@ namespace CradleOfLight.Environment.Puzzles
     /// </summary>
     public class ReflectionMirror : MonoBehaviour
     {
+        private static readonly int HitTriggerHash = Animator.StringToHash("OnHit");
+
         [Header("Mirror Configuration")]
         [SerializeField] private MirrorType type = MirrorType.Steerable_Pedestal;
         [SerializeField] private float currentAngle = 45f; // Góc quay cùng chiều kim đồng hồ (độ)
@@ -20,6 +22,8 @@ namespace CradleOfLight.Environment.Puzzles
         [Header("References")]
         [SerializeField] private Transform mirrorSurface;
         [SerializeField] private SpriteRenderer mirrorRenderer;
+        [SerializeField] private Animator mirrorAnimator;
+        [SerializeField] private GameObject brassPivotMount;
         [SerializeField] private ParticleSystem starHitVFX;
 
         [Header("Audio")]
@@ -37,6 +41,9 @@ namespace CradleOfLight.Environment.Puzzles
 
         public MirrorType Type => type;
         public float CurrentAngle => currentAngle;
+        public Quaternion SurfaceLocalRotation => mirrorSurface != null
+            ? mirrorSurface.localRotation
+            : Quaternion.Euler(0f, 0f, -currentAngle);
 
         private void Awake()
         {
@@ -46,10 +53,15 @@ namespace CradleOfLight.Environment.Puzzles
                 mirrorRenderer = mirrorSurface.GetComponent<SpriteRenderer>();
                 if (mirrorRenderer == null) mirrorRenderer = GetComponentInChildren<SpriteRenderer>();
             }
+            if (mirrorAnimator == null)
+            {
+                mirrorAnimator = mirrorSurface.GetComponent<Animator>();
+            }
 
             visualAngle = currentAngle;
             targetUnwrappedAngle = currentAngle;
             ApplyRotation(visualAngle);
+            UpdatePivotVisibility();
         }
 
         private void Update()
@@ -99,6 +111,7 @@ namespace CradleOfLight.Environment.Puzzles
         public void OnProjectileHit(Vector2 hitPoint)
         {
             TriggerHitFlash();
+            if (mirrorAnimator != null) mirrorAnimator.SetTrigger(HitTriggerHash);
             AudioManager.Instance?.PlaySFX(crystalPingSFX, hitPoint);
 
             if (starHitVFX != null)
@@ -160,9 +173,18 @@ namespace CradleOfLight.Environment.Puzzles
             Gizmos.DrawSphere(origin + normal * 1.5f, 0.08f);
         }
 
+        private void UpdatePivotVisibility()
+        {
+            if (brassPivotMount != null)
+            {
+                brassPivotMount.SetActive(type != MirrorType.Fixed_45Deg);
+            }
+        }
+
         private void OnValidate()
         {
             if (mirrorSurface != null) ApplyRotation(currentAngle);
+            UpdatePivotVisibility();
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.Serialization;
 using CradleOfLight.Core.SaveSystem;
 using CradleOfLight.Environment.Interfaces;
 using CradleOfLight.UI;
@@ -9,11 +10,15 @@ namespace CradleOfLight.Environment.Interactables
 {
     /// <summary>
     /// Bệ thờ Checkpoint (GDD 4.7 & 5.6): lướt qua hồi 100% HP/Mana + Autosave.
-    /// Khi bế tắc > 90s bật lửa vàng kim cho phép bấm [F] đọc gợi ý.
+    /// Khi bế tắc > 90s chuyển sang pha lê vàng cho phép bấm [F] đọc gợi ý.
+    /// Hỗ trợ chuẩn Unity Animator (Int "AltarState": 0=Inactive, 1=ActiveBlue, 2=HintGold)
+    /// cho cả phần đá bao quanh (stoneAnimator) và viên pha lê xoay giữa (crystalAnimator).
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class CheckpointAltar : MonoBehaviour, IInteractable
     {
+        private static readonly int AltarStateHash = Animator.StringToHash("AltarState");
+
         [Header("Checkpoint Identity")]
         [SerializeField] private string checkpointID = "CP_LVL01_Room1";
         [SerializeField] private Transform respawnPoint;
@@ -23,8 +28,13 @@ namespace CradleOfLight.Environment.Interactables
         [TextArea(2, 4)]
         [SerializeField] private string hintText = "Ánh sáng sẽ đổi hướng khi chạm mặt pha lê cổ đại...";
 
+        [Header("Animation (Chuẩn Unity Animator - Int 'AltarState': 0/1/2)")]
+        [SerializeField] private Animator stoneAnimator;
+        [SerializeField] private Animator crystalAnimator;
+
         [Header("Visuals & Lighting")]
-        [SerializeField] private SpriteRenderer flameRenderer;
+        [FormerlySerializedAs("flameRenderer")]
+        [SerializeField] private SpriteRenderer crystalRenderer;
         [SerializeField] private Light2D altarLight;
         [SerializeField] private Color inactiveColor = new Color(0.3f, 0.35f, 0.45f);
         [SerializeField] private Color activeBlueColor = new Color(0.25f, 0.9f, 1.0f);
@@ -47,6 +57,12 @@ namespace CradleOfLight.Environment.Interactables
             GetComponent<Collider2D>().isTrigger = true;
             if (respawnPoint == null) respawnPoint = transform;
             if (promptIndicator != null) promptIndicator.SetActive(false);
+
+            if (crystalAnimator == null && crystalRenderer != null)
+            {
+                crystalAnimator = crystalRenderer.GetComponent<Animator>();
+            }
+
             UpdateVisuals();
         }
 
@@ -120,11 +136,28 @@ namespace CradleOfLight.Environment.Interactables
 
         private void UpdateVisuals()
         {
-            Color targetColor = isHintActive ? hintGoldColor : (isActivated ? activeBlueColor : inactiveColor);
-            if (flameRenderer != null) flameRenderer.color = targetColor;
+            int stateIndex = isHintActive ? 2 : (isActivated ? 1 : 0);
+
+            if (stoneAnimator != null)
+            {
+                stoneAnimator.SetInteger(AltarStateHash, stateIndex);
+            }
+
+            if (crystalAnimator != null)
+            {
+                crystalAnimator.SetInteger(AltarStateHash, stateIndex);
+                if (crystalRenderer != null) crystalRenderer.color = Color.white;
+            }
+            else if (crystalRenderer != null)
+            {
+                Color fallbackColor = isHintActive ? hintGoldColor : (isActivated ? activeBlueColor : inactiveColor);
+                crystalRenderer.color = fallbackColor;
+            }
+
+            Color lightColor = isHintActive ? hintGoldColor : (isActivated ? activeBlueColor : inactiveColor);
             if (altarLight != null)
             {
-                altarLight.color = targetColor;
+                altarLight.color = lightColor;
                 altarLight.intensity = isHintActive ? 1.4f : (isActivated ? 1.0f : 0.25f);
             }
         }
