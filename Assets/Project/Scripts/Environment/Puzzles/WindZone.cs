@@ -28,9 +28,14 @@ namespace CradleOfLight.Environment.Puzzles
 
         [Header("Visuals & VFX")]
         [SerializeField] private ParticleSystem windParticles;
+        [SerializeField] private bool autoSyncParticlesToBounds = true;
+        [SerializeField] private float particleSpeed = 12.0f;
+        [SerializeField] private float emissionPerUnitWidth = 5.5f;
+        [SerializeField] private Vector2 streakLengthRange = new Vector2(1.4f, 2.5f);
+        [SerializeField] private Vector2 streakThicknessRange = new Vector2(0.14f, 0.24f);
         [SerializeField] private SpriteRenderer areaTintRenderer;
-        [SerializeField] private Color activeTint = new Color(0.6f, 0.9f, 1f, 0.2f);
-        [SerializeField] private Color pausedTint = new Color(0.6f, 0.9f, 1f, 0.04f);
+        [SerializeField] private Color activeTint = new Color(0.6f, 0.9f, 1f, 0.0f);
+        [SerializeField] private Color pausedTint = new Color(0.6f, 0.9f, 1f, 0.0f);
 
         [Header("Audio (Gió rít theo chu kỳ & khoảng cách)")]
         [SerializeField] private SoundData windLoopSFX;
@@ -67,6 +72,12 @@ namespace CradleOfLight.Environment.Puzzles
             zoneCollider.isTrigger = true;
             currentWindDir = windVector.sqrMagnitude > 0.001f ? windVector.normalized : Vector2.right;
             SetupWindAudio();
+
+            if (windParticles != null && autoSyncParticlesToBounds)
+            {
+                windParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+
             UpdateVisuals();
         }
 
@@ -251,13 +262,123 @@ namespace CradleOfLight.Environment.Puzzles
 
             if (windParticles != null)
             {
-                if (isBlowing && !windParticles.isPlaying) windParticles.Play();
-                else if (!isBlowing && windParticles.isPlaying) windParticles.Stop();
+                if (autoSyncParticlesToBounds)
+                {
+                    SyncWindParticles();
+                }
+
+                if (isBlowing)
+                {
+                    if (!windParticles.isPlaying) windParticles.Play();
+                }
+                else if (windParticles.isPlaying)
+                {
+                    windParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Tự động tính đúng kích thước World (kể cả khi WindZone cha bị scale như 5 x 2.4),
+        /// xoay vệt gió trùng hướng gió, và thiết lập Billboard 3D Size mảnh dài chuẩn pixel art.
+        /// </summary>
+        private void SyncWindParticles()
+        {
+            if (windParticles == null) return;
+
+            Vector2 dir = currentWindDir.sqrMagnitude > 0.001f ? currentWindDir.normalized : Vector2.right;
+            Vector2 localSize = new Vector2(4f, 2f);
+            Vector2 localOffset = Vector2.zero;
+
+            if (zoneCollider is BoxCollider2D box)
+            {
+                localSize = box.size;
+                localOffset = box.offset;
+            }
+
+            // Quy đổi sang kích thước World thực tế (khắc phục lỗi WindZone cha có localScale != 1)
+            Vector3 lossy = transform.lossyScale;
+            float scaleX = Mathf.Max(0.01f, Mathf.Abs(lossy.x));
+            float scaleY = Mathf.Max(0.01f, Mathf.Abs(lossy.y));
+            Vector2 worldSize = new Vector2(localSize.x * scaleX, localSize.y * scaleY);
+            Vector3 worldCenter = transform.TransformPoint(new Vector3(localOffset.x, localOffset.y, 0f));
+
+            // Chiều dài dọc theo hướng gió và chiều rộng cắt ngang luồng gió (tính theo World units)
+            float alongLength = Mathf.Abs(dir.x) * worldSize.x + Mathf.Abs(dir.y) * worldSize.y;
+            float crossWidth  = Mathf.Abs(dir.y) * worldSize.x + Mathf.Abs(dir.x) * worldSize.y;
+            alongLength = Mathf.Max(0.5f, alongLength);
+            crossWidth  = Mathf.Max(0.5f, crossWidth);
+
+            // Tính kích thước vệt gió (dài dọc +X, mảnh theo +Y) và giới hạn để không dài hơn chính vùng gió
+            float maxStreakLen = Mathf.Min(streakLengthRange.y, alongLength * 0.45f);
+            float minStreakLen = Mathf.Min(streakLengthRange.x, maxStreakLen * 0.7f);
+
+            // Đặt điểm phát lùi vào trong bằng nửa chiều dài vệt gió để đuôi vệt không thò ra ngoài khung
+            float inset = Mathf.Min(maxStreakLen * 0.55f, alongLength * 0.25f);
+            Vector3 spawnOriginWorld = worldCenter - new Vector3(dir.x, dir.y, 0f) * (alongLength * 0.5f - inset);
+
+            Transform psTr = windParticles.transform;
+            psTr.position = spawnOriginWorld;
+            float angleDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            psTr.rotation = Quaternion.Euler(0f, 0f, angleDeg);
+            psTr.localScale = Vector3.one;
+
+            float travelDist   = Mathf.Max(0.3f, alongLength - inset * 2f);
+            float safeSpeed    = Mathf.Max(1.5f, particleSpeed);
+            float baseLife     = Mathf.Clamp(travelDist / safeSpeed, 0.15f, 4.0f);
+
+            var main = windParticles.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.scalingMode = ParticleSystemScalingMode.Local; // Không bị méo hạt khi WindZone cha scale lệch trục
+            main.startSpeed = 0f; // Di chuyển bằng VelocityOverLifetime trục +X để hạt luôn nằm phẳng trên Z=0
+            main.startLifetime = new ParticleSystem.MinMaxCurve(baseLife * 0.88f, baseLife * 1.05f);
+            main.startSize3D = true;
+            main.startSizeX = new ParticleSystem.MinMaxCurve(minStreakLen, maxStreakLen);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(streakThicknessRange.x, streakThicknessRange.y);
+            main.startSizeZ = new ParticleSystem.MinMaxCurve(1f);
+            main.maxParticles = Mathf.Max(main.maxParticles, 120);
+
+            var vel = windParticles.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.Local;
+            // BẮT BUỘC x, y, z cùng chế độ CurveMode (Constant) kẻo Unity không cho hạt di chuyển!
+            vel.x = new ParticleSystem.MinMaxCurve(safeSpeed);
+            vel.y = new ParticleSystem.MinMaxCurve(0f);
+            vel.z = new ParticleSystem.MinMaxCurve(0f);
+            vel.speedModifier = new ParticleSystem.MinMaxCurve(0.85f, 1.15f);
+
+            var shape = windParticles.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(0.25f, crossWidth * 0.88f, 0.01f);
+
+            var emission = windParticles.emission;
+            emission.enabled = true;
+            emission.rateOverTime = Mathf.Clamp(crossWidth * emissionPerUnitWidth, 6f, 60f);
+
+            // Chuyển Renderer sang Billboard + Local Alignment để vệt ngang WindStreak.png không bị Stretched kéo phình thành hạt tròn
+            if (windParticles.TryGetComponent<ParticleSystemRenderer>(out var psRenderer))
+            {
+                psRenderer.renderMode = ParticleSystemRenderMode.Billboard;
+                psRenderer.alignment = ParticleSystemRenderSpace.Local;
             }
         }
 
         private void OnDrawGizmos()
         {
+            Gizmos.color = isBlowing ? new Color(0.4f, 0.9f, 1f, 0.12f) : new Color(0.5f, 0.5f, 0.5f, 0.08f);
+            BoxCollider2D box = zoneCollider as BoxCollider2D;
+            if (box == null) box = GetComponent<BoxCollider2D>();
+            if (box != null)
+            {
+                Vector3 lossy = transform.lossyScale;
+                Vector3 worldSize = new Vector3(box.size.x * Mathf.Abs(lossy.x), box.size.y * Mathf.Abs(lossy.y), 0.1f);
+                Vector3 worldCenter = transform.TransformPoint(box.offset);
+                Gizmos.DrawCube(worldCenter, worldSize);
+                Gizmos.color = isBlowing ? new Color(0.4f, 0.95f, 1f, 0.65f) : Color.gray;
+                Gizmos.DrawWireCube(worldCenter, worldSize);
+            }
+
             Gizmos.color = isBlowing ? Color.cyan : Color.gray;
             Vector3 dir = (Application.isPlaying ? (Vector3)currentWindDir : (Vector3)windVector.normalized);
             Gizmos.DrawRay(transform.position, dir * 2.0f);

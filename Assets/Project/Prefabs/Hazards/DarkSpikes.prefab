@@ -81,12 +81,12 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 75f5f34dc1b5347e0b8351032682f224, type: 3}
-  m_Color: {r: 0.1, g: 0.1, b: 0.1, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 4b5af052448abe244b22c7d65cd0108f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_DrawMode: 2
+  m_Size: {x: 2, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -102,7 +102,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7084180939372084418}
   - component: {fileID: 9179391134955874072}
-  - component: {fileID: 6354937081502844195}
+  - component: {fileID: 8727846393339820732}
   m_Layer: 15
   m_Name: DarkSpikes
   m_TagString: Untagged
@@ -140,8 +140,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Environment.Hazards.DarkSpikes
   damageAmount: 1
   respawnToSafeGround: 1
---- !u!60 &6354937081502844195
-PolygonCollider2D:
+--- !u!61 &8727846393339820732
+BoxCollider2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -174,7 +174,7 @@ PolygonCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 0.5}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -183,10 +183,6 @@ PolygonCollider2D:
     adaptiveTilingThreshold: 0
     drawMode: 0
     adaptiveTiling: 0
-  m_AutoTiling: 0
-  m_Points:
-    m_Paths:
-    - - {x: 0, y: 0.57}
-      - {x: -0.5, y: -0.29}
-      - {x: 0.5, y: -0.29}
-  m_UseDelaunayMesh: 1
+  m_AutoTiling: 1
+  m_Size: {x: 2, y: 1}
+  m_EdgeRadius: 0
