@@ -14,6 +14,8 @@ namespace CradleOfLight.Environment.Puzzles
     [RequireComponent(typeof(Collider2D))]
     public class RadiantBloom : MonoBehaviour, IDamageable
     {
+        private static readonly int BloomStateHash = Animator.StringToHash("BloomState");
+
         [Header("Bloom State & Timings (QA-ENV-01)")]
         [SerializeField] private BloomState state = BloomState.Ready;
         [SerializeField] private float burstInDuration = 1.0f;
@@ -26,7 +28,13 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private float darkIntensity = 0.2f;
         [SerializeField] private float peakIntensity = 1.0f;
 
-        [Header("Visuals & VFX (Tùy chọn)")]
+        [Header("Local Bloom Glow (Giúp thấy hoa sáng dịu trong phòng tối)")]
+        [SerializeField] private Light2D bloomLocalLight;
+        [SerializeField] private float readyLocalIntensity = 0.5f;
+        [SerializeField] private float flareLocalIntensity = 1.5f;
+
+        [Header("Animation & Visuals (Chuẩn Unity Animator - Int 'BloomState': 0/1/2)")]
+        [SerializeField] private Animator bloomAnimator;
         [SerializeField] private SpriteRenderer bloomRenderer;
         [SerializeField] private Color readyColor = new Color(0.25f, 0.95f, 0.85f);
         [SerializeField] private Color flareColor = new Color(1.0f, 0.95f, 0.6f);
@@ -45,7 +53,10 @@ namespace CradleOfLight.Environment.Puzzles
 
         private void Awake()
         {
+            if (bloomAnimator == null) bloomAnimator = GetComponentInChildren<Animator>();
             if (bloomRenderer == null) bloomRenderer = GetComponentInChildren<SpriteRenderer>();
+            if (bloomLocalLight == null) bloomLocalLight = GetComponentInChildren<Light2D>();
+
             SetState(BloomState.Ready);
             if (ambientRoomLight != null) ambientRoomLight.intensity = darkIntensity;
         }
@@ -133,7 +144,14 @@ namespace CradleOfLight.Environment.Puzzles
         private void SetState(BloomState newState)
         {
             state = newState;
-            if (bloomRenderer != null)
+            int stateInt = (int)state; // Ready = 0, FlareActive = 1, Withered = 2
+
+            if (bloomAnimator != null)
+            {
+                if (bloomRenderer != null) bloomRenderer.color = Color.white;
+                bloomAnimator.SetInteger(BloomStateHash, stateInt);
+            }
+            else if (bloomRenderer != null)
             {
                 bloomRenderer.color = state switch
                 {
@@ -143,6 +161,25 @@ namespace CradleOfLight.Environment.Puzzles
                     _ => Color.white
                 };
             }
+
+            if (bloomLocalLight != null)
+            {
+                switch (state)
+                {
+                    case BloomState.Ready:
+                        bloomLocalLight.color = readyColor;
+                        bloomLocalLight.intensity = readyLocalIntensity;
+                        break;
+                    case BloomState.FlareActive:
+                        bloomLocalLight.color = flareColor;
+                        bloomLocalLight.intensity = flareLocalIntensity;
+                        break;
+                    case BloomState.Withered:
+                        bloomLocalLight.intensity = 0f;
+                        break;
+                }
+            }
+
             OnBloomStateChanged?.Invoke(state);
             Debug.Log($"[RadiantBloom] {name} -> {state}");
         }

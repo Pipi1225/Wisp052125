@@ -8,17 +8,26 @@ namespace CradleOfLight.Environment.Interactables
     /// <summary>
     /// Lồng hắc thạch giam giữ bất kỳ NPCBase nào (EventNPC, BoranNPC...).
     /// Phá vỡ bằng 2 phát đạn ánh sáng HOẶC giữ phím [F] trong 2.0s.
+    /// Hỗ trợ chuẩn Unity Animator (Int "CageState": 0=Intact, 1=Cracked, 2=Broken)
+    /// để chạy hiệu ứng nổ tung và để lại tàn tích đá vỡ trên sàn.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class ShadowCage : MonoBehaviour, IInteractable, IDamageable
     {
+        private static readonly int CageStateHash = Animator.StringToHash("CageState");
+
         [Header("Cage Settings")]
         [SerializeField] private int durability = 2;
         [SerializeField] private float holdToBreakDuration = 2.0f;
         [SerializeField] private NPCBase jailedNPC;
 
-        [Header("Visuals & VFX")]
+        [Header("Animation & Materials (Chuẩn Unity Animator - Int 'CageState': 0/1/2)")]
+        [SerializeField] private Animator cageAnimator;
         [SerializeField] private SpriteRenderer cageRenderer;
+        [SerializeField] private Material defaultMaterial;
+        [SerializeField] private Material outlineMaterial;
+
+        [Header("Visuals & VFX")]
         [SerializeField] private GameObject promptIndicator;
         [SerializeField] private ParticleSystem shatterVFX;
         [SerializeField] private Color crackedColor = new Color(0.75f, 0.65f, 0.85f);
@@ -26,21 +35,54 @@ namespace CradleOfLight.Environment.Interactables
         [Header("Audio")]
         [SerializeField] private SoundData cageBreakSFX;
 
+        private Collider2D cageCollider;
+        private int initialDurability;
         private bool isBroken = false;
 
         public string InteractionPrompt => isBroken ? string.Empty : "Giữ [F] Giải cứu";
         public float HoldDuration => holdToBreakDuration;
 
+        private void Awake()
+        {
+            cageCollider = GetComponent<Collider2D>();
+            initialDurability = Mathf.Max(1, durability);
+
+            if (cageAnimator == null) cageAnimator = GetComponentInChildren<Animator>();
+            if (cageRenderer == null) cageRenderer = GetComponentInChildren<SpriteRenderer>();
+            if (defaultMaterial == null && cageRenderer != null) defaultMaterial = cageRenderer.sharedMaterial;
+
+            if (cageAnimator != null && cageRenderer != null)
+            {
+                cageRenderer.color = Color.white;
+            }
+        }
+
         private void Start()
         {
             if (promptIndicator != null) promptIndicator.SetActive(false);
 
-            // Nếu NPC bên trong đã được cứu (hoặc bị Missed) ở file Save -> ẩn lồng luôn
+            // Nếu NPC bên trong đã được cứu (hoặc bị Missed) ở file Save -> xử lý trạng thái lồng
             if (jailedNPC != null && jailedNPC.State != NPCState.Trapped)
             {
                 isBroken = true;
-                gameObject.SetActive(false);
+                if (cageCollider != null) cageCollider.enabled = false;
+
+                if (jailedNPC.State == NPCState.Rescued && cageAnimator != null)
+                {
+                    cageAnimator.SetInteger(CageStateHash, 2);
+                }
+                else
+                {
+                    gameObject.SetActive(false);
+                }
+                return;
             }
+
+            if (cageAnimator != null)
+            {
+                cageAnimator.SetInteger(CageStateHash, 0);
+            }
+            ApplyHighlightVisual(false);
         }
 
         [ContextMenu("Test: Hit By LightProjectile (-1 Durability)")]
@@ -57,9 +99,16 @@ namespace CradleOfLight.Environment.Interactables
             {
                 BreakCage();
             }
-            else if (cageRenderer != null)
+            else
             {
-                cageRenderer.color = crackedColor;
+                if (cageAnimator != null)
+                {
+                    cageAnimator.SetInteger(CageStateHash, 1);
+                }
+                else if (cageRenderer != null)
+                {
+                    cageRenderer.color = crackedColor;
+                }
             }
         }
 
@@ -74,16 +123,16 @@ namespace CradleOfLight.Environment.Interactables
         {
             bool show = state && !isBroken;
             if (promptIndicator != null) promptIndicator.SetActive(show);
-            if (cageRenderer != null && !isBroken)
-            {
-                cageRenderer.color = show ? Color.white : (durability < 2 ? crackedColor : new Color(0.85f, 0.85f, 0.9f));
-            }
+            ApplyHighlightVisual(show);
         }
 
         public void BreakCage()
         {
             if (isBroken) return;
             isBroken = true;
+
+            Highlight(false);
+            if (cageCollider != null) cageCollider.enabled = false;
 
             AudioManager.Instance?.PlaySFX(cageBreakSFX, transform.position);
 
@@ -98,8 +147,29 @@ namespace CradleOfLight.Environment.Interactables
                 jailedNPC.OnRescued();
             }
 
-            Highlight(false);
-            gameObject.SetActive(false);
+            if (cageAnimator != null)
+            {
+                cageAnimator.SetInteger(CageStateHash, 2);
+            }
+            else
+            {
+                gameObject.SetActive(false);
+            }
+        }
+
+        private void ApplyHighlightVisual(bool highlighted)
+        {
+            if (cageRenderer == null) return;
+
+            if (outlineMaterial != null && defaultMaterial != null)
+            {
+                cageRenderer.sharedMaterial = highlighted ? outlineMaterial : defaultMaterial;
+                cageRenderer.color = Color.white;
+            }
+            else if (cageAnimator == null && !isBroken)
+            {
+                cageRenderer.color = highlighted ? Color.white : (durability < initialDurability ? crackedColor : new Color(0.85f, 0.85f, 0.9f));
+            }
         }
     }
 }
