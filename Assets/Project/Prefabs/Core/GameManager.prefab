@@ -64,6 +64,7 @@ GameObject:
   - component: {fileID: 7295251324933492195}
   - component: {fileID: 5736557407071377715}
   - component: {fileID: 4055657617480797439}
+  - component: {fileID: 6088868766313775713}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -157,3 +158,19 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 23064554a7c2f904dbe6aff8dd15cc00, type: 2}
   purchaseSuccessSFX: {fileID: 11400000, guid: d6ef8efc1861ee5428839a8c2a39e021, type: 2}
   purchaseFailedSFX: {fileID: 11400000, guid: 88d70ce6199e5f848b6a5d7e282d553b, type: 2}
+--- !u!114 &6088868766313775713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5341071242978274194}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f42c7218ef65e5489eccc6650a7064e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.CannonNetworkManager
+  allStations:
+  - {fileID: 11400000, guid: 44f1bf03c38447b4c86f8eced1381c7c, type: 2}
+  - {fileID: 11400000, guid: ed70bb1de2a22194f86172f17562e0d0, type: 2}
+  pendingArrivalCannonID: 
