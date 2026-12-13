@@ -51,6 +51,7 @@ namespace CradleOfLight.UI
             {
                 if (DialogueUI.Instance != null && DialogueUI.Instance.IsShowingDialogue) return;
                 if (ForgeShopUI.Instance != null && ForgeShopUI.Instance.IsOpen) return;
+                if (CannonSelectUI.Instance != null && CannonSelectUI.Instance.IsOpen) return;
 
                 if (isPaused && currentSubPanel != mainButtonsPanel)
                 {

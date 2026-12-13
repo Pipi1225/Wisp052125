@@ -279,6 +279,7 @@ namespace CradleOfLight.UI
             bool hasValidTarget = activeInteractTarget != null && !string.IsNullOrEmpty(activeInteractTarget.InteractionPrompt);
             bool dialogueOpen = DialogueUI.Instance != null && DialogueUI.Instance.IsShowingDialogue;
             bool forgeOpen = ForgeShopUI.Instance != null && ForgeShopUI.Instance.IsOpen;
+            bool cannonOpen = CannonSelectUI.Instance != null && CannonSelectUI.Instance.IsOpen;
             bool pausedOrCutscene = GameManager.Instance != null &&
                 (GameManager.Instance.CurrentState == GameState.Paused ||
                  GameManager.Instance.CurrentState == GameState.Cutscene ||
