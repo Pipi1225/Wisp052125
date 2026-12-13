@@ -19,23 +19,22 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private Transform wheelTransform;
         [SerializeField] private SpriteRenderer wheelRenderer;
 
-        [Header("Cable & Visual Feedback")]
-        [SerializeField] private LineRenderer energyCable;
-        [SerializeField] private Transform cableOriginPoint;
+        [Header("Visual Feedback (Sáng viền Bệ & Gương liên kết)")]
         [SerializeField] private SpriteRenderer pedestalRenderer;
         [SerializeField] private Material defaultMaterial;
         [SerializeField] private Material outlineMaterial;
         [SerializeField] private GameObject promptIndicator;
-        [SerializeField] private Color cableIdleColor = new Color(0.2f, 0.45f, 0.55f, 0.6f);
-        [SerializeField] private Color cablePulseColor = new Color(1f, 0.9f, 0.4f, 1f);
-        [SerializeField] private float pulseDuration = 0.35f;
+        [SerializeField] private float rotateHighlightDuration = 0.4f;
+        [HideInInspector] [SerializeField] private LineRenderer energyCable;
 
         [Header("Audio")]
         [SerializeField] private SoundData pedestalTurnSFX;
 
+        private bool isPlayerHighlighting;
+        private bool isMirrorPulseActive;
         private Coroutine pulseRoutine;
 
-        public string InteractionPrompt => "[F] Vặn bánh xoay";
+        public string InteractionPrompt => "Vặn bánh xoay";
         public float HoldDuration => 0f;
 
         private void Awake()
@@ -45,28 +44,17 @@ namespace CradleOfLight.Environment.Puzzles
             if (defaultMaterial == null && pedestalRenderer != null) defaultMaterial = pedestalRenderer.sharedMaterial;
             if (promptIndicator != null) promptIndicator.SetActive(false);
 
+            // Tắt hẳn dây cáp nối cũ (nếu Prefab vẫn còn component LineRenderer)
+            if (energyCable == null) energyCable = GetComponentInChildren<LineRenderer>();
+            if (energyCable != null) energyCable.enabled = false;
+
             ApplyHighlightVisual(false);
-            SetupCableEndpoints();
             SyncWheelRotation();
         }
 
         private void LateUpdate()
         {
             SyncWheelRotation();
-        }
-
-        private void SetupCableEndpoints()
-        {
-            if (energyCable == null || linkedMirror == null) return;
-
-            Vector3 startPos = cableOriginPoint != null
-                ? cableOriginPoint.position
-                : (wheelTransform != null ? wheelTransform.position : transform.position);
-
-            energyCable.positionCount = 2;
-            energyCable.SetPosition(0, startPos);
-            energyCable.SetPosition(1, linkedMirror.transform.position);
-            SetCableColor(cableIdleColor);
         }
 
         private void SyncWheelRotation()
@@ -88,11 +76,13 @@ namespace CradleOfLight.Environment.Puzzles
 
             AudioManager.Instance?.PlaySFX(pedestalTurnSFX, transform.position);
             linkedMirror.RotateStep(rotateStepAngle);
-            PulseCableVFX();
+            PulseMirrorHighlight();
         }
 
         public void Highlight(bool state)
         {
+            isPlayerHighlighting = state;
+
             if (promptIndicator != null)
             {
                 promptIndicator.SetActive(state);
@@ -115,26 +105,40 @@ namespace CradleOfLight.Environment.Puzzles
                 if (pedestalRenderer != null) pedestalRenderer.color = tint;
                 if (wheelRenderer != null) wheelRenderer.color = tint;
             }
+
+            RefreshLinkedMirrorHighlight();
         }
 
-        private void PulseCableVFX()
+        private void PulseMirrorHighlight()
         {
-            if (energyCable == null) return;
+            if (linkedMirror == null) return;
             if (pulseRoutine != null) StopCoroutine(pulseRoutine);
-            pulseRoutine = StartCoroutine(CablePulseRoutine());
+            pulseRoutine = StartCoroutine(MirrorPulseRoutine());
         }
 
-        private IEnumerator CablePulseRoutine()
+        private IEnumerator MirrorPulseRoutine()
         {
-            SetCableColor(cablePulseColor);
-            yield return new WaitForSeconds(pulseDuration);
-            SetCableColor(cableIdleColor);
+            isMirrorPulseActive = true;
+            RefreshLinkedMirrorHighlight();
+            yield return new WaitForSeconds(rotateHighlightDuration);
+            isMirrorPulseActive = false;
+            RefreshLinkedMirrorHighlight();
+            pulseRoutine = null;
         }
 
-        private void SetCableColor(Color col)
+        private void RefreshLinkedMirrorHighlight()
         {
-            energyCable.startColor = col;
-            energyCable.endColor = col;
+            if (linkedMirror != null)
+            {
+                linkedMirror.SetLinkedHighlight(isPlayerHighlighting || isMirrorPulseActive, outlineMaterial);
+            }
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (linkedMirror == null) return;
+            Gizmos.color = new Color(0.4f, 0.95f, 1f, 0.75f);
+            Gizmos.DrawLine(transform.position, linkedMirror.transform.position);
         }
 
         private void OnValidate()

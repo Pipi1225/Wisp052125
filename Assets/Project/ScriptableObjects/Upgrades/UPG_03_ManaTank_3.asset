@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2bac019626c386419d35b8d60cc7b31, type: 3}
+  m_Name: UPG_03_ManaTank_3
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Upgrades.UpgradeItemSO
+  upgradeID: UPG_ManaTank_3
+  upgradeName: "B\xECnh Mana C\u1EA5p III"
+  description: "T\u0103ng dung l\u01B0\u1EE3ng Mana t\u1ED1i \u0111a t\u1EEB 150 l\xEAn 200 \u0111i\u1EC3m."
+  icon: {fileID: 0}
+  costInShards: 200
+  requiredUpgradeID: UPG_ManaTank_2
+  type: 0
+  valueModifier: 200

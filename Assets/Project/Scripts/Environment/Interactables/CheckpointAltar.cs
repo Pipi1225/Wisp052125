@@ -47,7 +47,7 @@ namespace CradleOfLight.Environment.Interactables
         /// <summary>PlayerStats đăng ký event này để gọi RestoreFullStats().</summary>
         public static event Action<GameObject, Vector3> OnCheckpointReached;
 
-        public string InteractionPrompt => isHintActive ? "[F] Đọc gợi ý" : string.Empty;
+        public string InteractionPrompt => isHintActive ? "Đọc gợi ý" : string.Empty;
         public float HoldDuration => 0f;
         public bool IsHintActive => isHintActive;
         public Vector3 RespawnPosition => respawnPoint != null ? respawnPoint.position : transform.position;

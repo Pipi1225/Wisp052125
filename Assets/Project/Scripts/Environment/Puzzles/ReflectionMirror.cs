@@ -29,11 +29,13 @@ namespace CradleOfLight.Environment.Puzzles
         [Header("Audio")]
         [SerializeField] private SoundData crystalPingSFX;
 
-        [Header("Hit Flash Feedback")]
+        [Header("Hit Flash & Link Highlight")]
         [SerializeField] private Color normalColor = Color.white;
         [SerializeField] private Color hitFlashColor = new Color(0.5f, 1f, 0.9f);
         [SerializeField] private float flashDuration = 0.12f;
+        [SerializeField] private Material outlineMaterial;
 
+        private Material defaultMaterial;
         private Coroutine flashRoutine;
         private Coroutine rotateRoutine;
         private float visualAngle;
@@ -56,6 +58,10 @@ namespace CradleOfLight.Environment.Puzzles
             if (mirrorAnimator == null)
             {
                 mirrorAnimator = mirrorSurface.GetComponent<Animator>();
+            }
+            if (mirrorRenderer != null)
+            {
+                defaultMaterial = mirrorRenderer.sharedMaterial;
             }
 
             visualAngle = currentAngle;
@@ -99,6 +105,24 @@ namespace CradleOfLight.Environment.Puzzles
 
             TriggerHitFlash();
             Debug.Log($"[ReflectionMirror] {name} xoay tới góc {currentAngle}° (CW)");
+        }
+
+        /// <summary>Bật/tắt viền phát sáng trắng trên gương khi người chơi đứng gần hoặc đang xoay từ RemotePedestal.</summary>
+        public void SetLinkedHighlight(bool highlighted, Material fallbackOutlineMaterial = null)
+        {
+            if (mirrorRenderer == null) return;
+
+            if (defaultMaterial == null) defaultMaterial = mirrorRenderer.sharedMaterial;
+            Material activeOutline = outlineMaterial != null ? outlineMaterial : fallbackOutlineMaterial;
+
+            if (activeOutline != null && defaultMaterial != null)
+            {
+                mirrorRenderer.sharedMaterial = highlighted ? activeOutline : defaultMaterial;
+            }
+            else if (flashRoutine == null)
+            {
+                mirrorRenderer.color = highlighted ? new Color(1f, 1f, 0.85f) : normalColor;
+            }
         }
 
         /// <summary>Trả về vector pháp tuyến 2D (hướng trục Up màu xanh lá của mặt gương).</summary>

@@ -50,6 +50,7 @@ namespace CradleOfLight.UI
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 if (DialogueUI.Instance != null && DialogueUI.Instance.IsShowingDialogue) return;
+                if (ForgeShopUI.Instance != null && ForgeShopUI.Instance.IsOpen) return;
 
                 if (isPaused && currentSubPanel != mainButtonsPanel)
                 {

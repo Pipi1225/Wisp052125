@@ -20,7 +20,7 @@ namespace CradleOfLight.NPC
 
         [Header("Dialogue")]
         [TextArea(2, 4)]
-        [SerializeField] protected string rescuedLine = "Cảm ơn Tinh linh ánh sáng! Tôi sẽ trở về Cổ Thụ chờ người.";
+        [SerializeField] protected string rescuedLine = "Cảm ơn Tinh linh ánh sáng! Hẹn gặp lại.";
         [TextArea(2, 4)]
         [SerializeField] protected string[] idleDialogueLines;
 
@@ -33,7 +33,7 @@ namespace CradleOfLight.NPC
         public NPCState State => state;
         public bool IsCoreFunctionalNPC => isCoreFunctionalNPC;
 
-        public virtual string InteractionPrompt => state == NPCState.Rescued ? $"[F] Trò chuyện ({npcDisplayName})" : string.Empty;
+        public virtual string InteractionPrompt => state == NPCState.Rescued ? $"Trò chuyện ({npcDisplayName})" : string.Empty;
         public virtual float HoldDuration => 0f;
 
         public event Action<NPCBase> OnNPCRescued;
