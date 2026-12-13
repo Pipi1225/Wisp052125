@@ -63,6 +63,7 @@ GameObject:
   - component: {fileID: 696904959711316376}
   - component: {fileID: 7295251324933492195}
   - component: {fileID: 5736557407071377715}
+  - component: {fileID: 4055657617480797439}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -133,3 +134,26 @@ MonoBehaviour:
     rescuedNPCIDs: []
     missedNPCIDs: []
     collectedMemoryFragmentIDs: 
+--- !u!114 &4055657617480797439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5341071242978274194}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c21ba1824692b6d4293769d788b00e7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Upgrades.UpgradeManager
+  catalog:
+  - {fileID: 11400000, guid: 5bb9ac3072b2da04dae20dcb2ba94716, type: 2}
+  - {fileID: 11400000, guid: 6efbad85b84b34d45aef93d7dfd7100c, type: 2}
+  - {fileID: 11400000, guid: aa5b13b35f6b51e40849199855b85128, type: 2}
+  - {fileID: 11400000, guid: 1a9b10572c6a8f743bed7d76c4cba881, type: 2}
+  - {fileID: 11400000, guid: c362c41bfeb907e4aae71ad4a937e56b, type: 2}
+  - {fileID: 11400000, guid: bcbd8bddd8cbf7643a5e37720c711d0e, type: 2}
+  - {fileID: 11400000, guid: 814f6cba8d0652d438d5217999ba23e3, type: 2}
+  - {fileID: 11400000, guid: 23064554a7c2f904dbe6aff8dd15cc00, type: 2}
+  purchaseSuccessSFX: {fileID: 11400000, guid: d6ef8efc1861ee5428839a8c2a39e021, type: 2}
+  purchaseFailedSFX: {fileID: 11400000, guid: 88d70ce6199e5f848b6a5d7e282d553b, type: 2}

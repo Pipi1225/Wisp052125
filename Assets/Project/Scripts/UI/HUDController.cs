@@ -39,6 +39,7 @@ namespace CradleOfLight.UI
 
         [Header("Interaction Prompt ([F] & Hold Bar)")]
         [SerializeField] private GameObject interactionPromptPanel;
+        [SerializeField] private Image interactionKeyIcon;
         [SerializeField] private TextMeshProUGUI interactionPromptText;
         [SerializeField] private GameObject holdProgressContainer;
         [SerializeField] private Image holdProgressFill;
@@ -247,7 +248,13 @@ namespace CradleOfLight.UI
 
             if (interactionPromptText != null)
             {
-                interactionPromptText.text = target.InteractionPrompt;
+                string prompt = target.InteractionPrompt;
+                // Nếu đã gắn icon phím [F] trên HUD thì tự lược chữ "[F]" để tránh hiển thị lặp
+                if (interactionKeyIcon != null)
+                {
+                    prompt = prompt.Replace("[F] ", string.Empty).Replace(" [F]", string.Empty).Replace("[F]", string.Empty).Trim();
+                }
+                interactionPromptText.text = prompt;
             }
 
             bool needsHold = target.HoldDuration > 0f;
@@ -271,6 +278,7 @@ namespace CradleOfLight.UI
 
             bool hasValidTarget = activeInteractTarget != null && !string.IsNullOrEmpty(activeInteractTarget.InteractionPrompt);
             bool dialogueOpen = DialogueUI.Instance != null && DialogueUI.Instance.IsShowingDialogue;
+            bool forgeOpen = ForgeShopUI.Instance != null && ForgeShopUI.Instance.IsOpen;
             bool pausedOrCutscene = GameManager.Instance != null &&
                 (GameManager.Instance.CurrentState == GameState.Paused ||
                  GameManager.Instance.CurrentState == GameState.Cutscene ||

@@ -39,7 +39,7 @@ namespace CradleOfLight.Environment.Interactables
         private int initialDurability;
         private bool isBroken = false;
 
-        public string InteractionPrompt => isBroken ? string.Empty : "Giữ [F] Giải cứu";
+        public string InteractionPrompt => isBroken ? string.Empty : "Giữ để Giải cứu";
         public float HoldDuration => holdToBreakDuration;
 
         private void Awake()

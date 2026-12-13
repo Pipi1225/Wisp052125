@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2bac019626c386419d35b8d60cc7b31, type: 3}
+  m_Name: UPG_06_LightAura
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Upgrades.UpgradeItemSO
+  upgradeID: UPG_LightAura
+  upgradeName: "Qu\u1EA7ng S\xE1ng R\u1EF1c R\u1EE1"
+  description: "M\u1EDF r\u1ED9ng b\xE1n k\xEDnh chi\u1EBFu s\xE1ng th\xEAm 50%."
+  icon: {fileID: 0}
+  costInShards: 25
+  requiredUpgradeID: 
+  type: 3
+  valueModifier: 1.5
