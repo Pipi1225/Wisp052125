@@ -7,12 +7,16 @@ namespace CradleOfLight.NPC
 {
     /// <summary>
     /// NPC Thợ rèn ánh sáng Boran (NPC Chức năng cốt lõi — không bao giờ bị đánh dấu Missed).
-    /// Dùng được cho cả 2 vị trí:
-    /// 1) isForgeStation = true (tại Main Base / AREA-03): bấm [F] mở ForgeShopUI.
-    /// 2) isForgeStation = false (trong ShadowCage tại LVL-02): giải cứu xong về AREA-03 mở Lò rèn vĩnh viễn.
+    /// Animator Boran (Int "AnimState"):
+    ///   0 = Trapped (Ngồi bó gối), 1 = Rescued (Mừng rỡ), 2 = Idle (Mở shop nhìn màn hình), 3 = Hammering (Gõ búa).
+    /// Animator Lò Rèn độc lập (Bool "IsLit"):
+    ///   false = Anim_Furnace_Off (Lò nguội), true = Anim_Furnace_Lit (Lò cháy).
     /// </summary>
     public class BoranNPC : NPCBase
     {
+        private static readonly int AnimStateHash = Animator.StringToHash("AnimState");
+        private static readonly int IsLitHash = Animator.StringToHash("IsLit");
+
         [Header("Boran Forge Configuration")]
         [Tooltip("True nếu đặt tại Lò rèn Main Base (AREA-03); False nếu là Boran đang bị giam trong ShadowCage ở LVL-02.")]
         [SerializeField] private bool isForgeStation = true;
@@ -21,12 +25,17 @@ namespace CradleOfLight.NPC
         [SerializeField] private bool demoUnlockForge = true;
 
         [SerializeField] private Transform forgeLocation;
-        [SerializeField] private GameObject forgeActiveVisuals;
-        [SerializeField] private GameObject forgeColdVisuals;
 
-        [Header("Outline Highlight")]
+        [Header("Linked Forge Station (Trong Scene Main Base — để trống nếu ở LVL-02)")]
+        [SerializeField] private Animator furnaceAnimator;
+        [SerializeField] private GameObject forgeLightVisual;
+
+        [Header("Boran Animation & Outline Highlight")]
+        [SerializeField] private Animator boranAnimator;
         [SerializeField] private Material defaultMaterial;
         [SerializeField] private Material outlineMaterial;
+
+        private int lastAppliedAnimState = -1;
 
         public bool IsBoranRescued =>
             demoUnlockForge ||
@@ -56,6 +65,15 @@ namespace CradleOfLight.NPC
             rescuedLine = "Cảm ơn Tinh linh! Ta sẽ về ngay Trạm Nghỉ Đầu Gió thắp lại Lò Rèn Ánh Sáng cho ngươi!";
         }
 
+        private void Awake()
+        {
+            if (boranAnimator == null) boranAnimator = GetComponentInChildren<Animator>();
+            if (boranAnimator != null && npcRenderer != null)
+            {
+                npcRenderer.color = Color.white;
+            }
+        }
+
         protected override void Start()
         {
             isCoreFunctionalNPC = true;
@@ -69,7 +87,7 @@ namespace CradleOfLight.NPC
                 state = NPCState.Rescued;
             }
 
-            // Nếu đây là bản thể bị nhốt trong lồng ở LVL-02 nhưng đã cứu trước đó -> ẩn khỏi lồng
+            // Nếu đây là bản thể bị nhốt trong lồng ở LVL-02 nhưng đã cứu ở lần chơi trước -> ẩn khỏi lồng
             if (!isForgeStation && state == NPCState.Rescued)
             {
                 gameObject.SetActive(false);
@@ -77,21 +95,26 @@ namespace CradleOfLight.NPC
             }
 
             UpdateForgeVisuals();
+            UpdateAnimationState(force: true);
+        }
+
+        private void Update()
+        {
+            if (isForgeStation && IsBoranRescued)
+            {
+                UpdateAnimationState(force: false);
+            }
         }
 
         public override void OnRescued()
         {
             base.OnRescued();
             UpdateForgeVisuals();
+            UpdateAnimationState(force: true);
 
             if (!isForgeStation && forgeLocation != null)
             {
                 transform.position = forgeLocation.position;
-            }
-            else if (!isForgeStation)
-            {
-                // Ẩn bản thể ở LVL-02 sau khi giải cứu; khi về AREA-03 Boran sẽ xuất hiện bên Lò rèn
-                gameObject.SetActive(false);
             }
         }
 
@@ -120,6 +143,7 @@ namespace CradleOfLight.NPC
                 : FindAnyObjectByType<UpgradeManager>();
 
             ForgeShopUI.Instance.OpenShop(mgr, IsBoranRescued);
+            UpdateAnimationState(force: true);
         }
 
         public override void Highlight(bool highlightState)
@@ -132,6 +156,7 @@ namespace CradleOfLight.NPC
                 if (outlineMaterial != null && defaultMaterial != null)
                 {
                     npcRenderer.sharedMaterial = canHighlight ? outlineMaterial : defaultMaterial;
+                    npcRenderer.color = Color.white;
                 }
                 else
                 {
@@ -145,9 +170,31 @@ namespace CradleOfLight.NPC
             if (!isForgeStation) return;
 
             bool lit = IsBoranRescued;
-            if (forgeActiveVisuals != null) forgeActiveVisuals.SetActive(lit);
-            if (forgeColdVisuals != null) forgeColdVisuals.SetActive(!lit);
+            if (furnaceAnimator != null) furnaceAnimator.SetBool(IsLitHash, lit);
+            if (forgeLightVisual != null) forgeLightVisual.SetActive(lit);
             if (npcRenderer != null) npcRenderer.enabled = lit;
+        }
+
+        private void UpdateAnimationState(bool force)
+        {
+            if (boranAnimator == null) return;
+
+            int targetState;
+            if (isForgeStation)
+            {
+                bool shopOpen = ForgeShopUI.Instance != null && ForgeShopUI.Instance.IsOpen;
+                targetState = shopOpen ? 2 : 3; // 2 = Idle nhìn màn hình khi mở shop, 3 = Hammering gõ búa
+            }
+            else
+            {
+                targetState = (state == NPCState.Rescued) ? 1 : 0; // 0 = Trapped, 1 = Rescued mừng rỡ
+            }
+
+            if (force || targetState != lastAppliedAnimState)
+            {
+                lastAppliedAnimState = targetState;
+                boranAnimator.SetInteger(AnimStateHash, targetState);
+            }
         }
     }
 }

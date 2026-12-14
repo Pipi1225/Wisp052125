@@ -15,7 +15,7 @@ MonoBehaviour:
   upgradeID: UPG_FastRecovery
   upgradeName: "T\u0103ng T\u1ED1c H\u1ED3i N\u0103ng L\u01B0\u1EE3ng"
   description: "T\u0103ng t\u1ED1c \u0111\u1ED9 h\u1ED3i Mana t\u1EF1 nhi\xEAn t\u1EEB 2/s l\xEAn 3/s."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e73bff7f339f2b14fb08bcb03682ab2d, type: 3}
   costInShards: 70
   requiredUpgradeID: 
   type: 1

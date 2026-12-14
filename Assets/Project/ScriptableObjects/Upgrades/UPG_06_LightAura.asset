@@ -15,7 +15,7 @@ MonoBehaviour:
   upgradeID: UPG_LightAura
   upgradeName: "Qu\u1EA7ng S\xE1ng R\u1EF1c R\u1EE1"
   description: "M\u1EDF r\u1ED9ng b\xE1n k\xEDnh chi\u1EBFu s\xE1ng th\xEAm 50%."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 328ab06f6c1698d4f8f8328b87d46a7e, type: 3}
   costInShards: 25
   requiredUpgradeID: 
   type: 3
