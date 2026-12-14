@@ -15,7 +15,7 @@ MonoBehaviour:
   upgradeID: UPG_ManaTank_1
   upgradeName: "B\xECnh Mana C\u1EA5p I"
   description: "T\u0103ng dung l\u01B0\u1EE3ng Mana t\u1ED1i \u0111a t\u1EEB 100 l\xEAn 125 \u0111i\u1EC3m."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e8ef96d4246f1954aadff3d19d3e8140, type: 3}
   costInShards: 45
   requiredUpgradeID: 
   type: 0

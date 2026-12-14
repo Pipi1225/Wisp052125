@@ -15,7 +15,7 @@ MonoBehaviour:
   upgradeID: UPG_QuickCharge
   upgradeName: "Gi\u1EA3m Th\u1EDDi Gian Ch\u1EDD T\u0103ng T\u1ED1c H\u1ED3i Mana"
   description: "Gi\u1EA3m th\u1EDDi gian ch\u1EDD h\u1ED3i Mana nhanh t\u1EEB 3.0s xu\u1ED1ng 2.0s."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 63c1f51d543f95949b71dd7472257f70, type: 3}
   costInShards: 85
   requiredUpgradeID: 
   type: 2

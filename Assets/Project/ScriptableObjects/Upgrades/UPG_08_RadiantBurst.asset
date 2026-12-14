@@ -15,7 +15,7 @@ MonoBehaviour:
   upgradeID: UPG_RadiantBurst
   upgradeName: "D\u01B0 \xC2m B\xF9ng N\u1ED5"
   description: "\u0110\u1EA1n n\u1ED5 AOE khi ch\u1EA1m m\u1EE5c ti\xEAu/\u0111\u1ECBa h\xECnh."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 465bc70df2b9f1f45965241d44dd3bea, type: 3}
   costInShards: 135
   requiredUpgradeID: 
   type: 5

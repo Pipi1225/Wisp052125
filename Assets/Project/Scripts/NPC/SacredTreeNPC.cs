@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using CradleOfLight.Core.Audio;
 using CradleOfLight.Core.SaveSystem;
 using CradleOfLight.Player;
@@ -7,15 +8,25 @@ using CradleOfLight.UI;
 namespace CradleOfLight.NPC
 {
     /// <summary>
-    /// Cổ Thụ Ánh Sáng tại trung tâm Hub (AREA-02):
-    /// - Lần đầu trò chuyện: giới thiệu thế giới và ban phúc mở khóa vĩnh viễn kỹ năng Phóng Thân (Ability_Launch).
-    /// - Các lần sau: hướng dẫn sang Trạm Nghỉ/Lò rèn Boran và đánh giá Phồn Vinh (Desolate / Restored / RadiantDawn).
+    /// Cổ Thụ Ánh Sáng (Cây Thế Giới) tại trung tâm Main Base (AREA-02):
+    /// - Lần đầu trò chuyện: giới thiệu thế giới và ban phúc mở khóa vĩnh viễn Phóng Thân (Ability_Launch).
+    /// - Animator chuẩn Unity (Bool "IsRestored"):
+    ///     false = Anim_SacredTree_Start (Khởi đầu — lá thưa, sáng nhạt)
+    ///     true  = Anim_SacredTree_Restored (Hết Vùng Gió — mọc thêm cành lá, sáng rực)
     /// </summary>
     public class SacredTreeNPC : NPCBase
     {
-        [Header("Sacred Tree Visual States")]
-        [SerializeField] private GameObject witheredVisual;
-        [SerializeField] private GameObject radiantVisual;
+        private static readonly int IsRestoredHash = Animator.StringToHash("IsRestored");
+
+        [Header("Sacred Tree Animation & Glow")]
+        [SerializeField] private Animator treeAnimator;
+        [SerializeField] private Light2D treeLight;
+        [SerializeField] private float startLightIntensity = 0.65f;
+        [SerializeField] private float startLightRadius = 5.5f;
+        [SerializeField] private float restoredLightIntensity = 1.45f;
+        [SerializeField] private float restoredLightRadius = 9.5f;
+
+        [Header("Outline Highlight")]
         [SerializeField] private Material defaultMaterial;
         [SerializeField] private Material outlineMaterial;
 
@@ -46,7 +57,7 @@ namespace CradleOfLight.NPC
         [TextArea(2, 4)]
         [SerializeField] private string[] restoredLines = new[]
         {
-            "Ngọn gió tinh khiết đã quay trở lại! Tán lá cổ thụ đang dần bừng sáng nhờ công sức của ngươi.",
+            "Ngọn gió tinh khiết đã quay trở lại! Tán lá Cổ Thụ đang bừng sáng rực rỡ nhờ công sức của ngươi.",
             "Hãy tiếp tục hành trình mang ánh sáng đến những vùng đất còn lại!"
         };
 
@@ -62,6 +73,14 @@ namespace CradleOfLight.NPC
             npcDisplayName = "Cổ Thụ Ánh Sáng";
             isCoreFunctionalNPC = true;
             state = NPCState.Rescued;
+        }
+
+        private void Awake()
+        {
+            if (treeAnimator == null) treeAnimator = GetComponentInChildren<Animator>();
+            if (npcRenderer == null) npcRenderer = GetComponentInChildren<SpriteRenderer>();
+            if (treeLight == null) treeLight = GetComponentInChildren<Light2D>();
+            if (npcRenderer != null) npcRenderer.color = Color.white;
         }
 
         protected override void Start()
@@ -91,8 +110,7 @@ namespace CradleOfLight.NPC
             }
 
             bool isRestored = purifiedCount >= 1;
-            if (witheredVisual != null) witheredVisual.SetActive(!isRestored);
-            if (radiantVisual != null) radiantVisual.SetActive(isRestored);
+            ApplyTreeStageVisuals(isRestored);
 
             if (purifiedCount >= radiantDawnRequiredAreas && rescuedCount >= radiantDawnRequiredNPCs)
             {
@@ -100,6 +118,20 @@ namespace CradleOfLight.NPC
             }
 
             return isRestored ? "Restored" : "Desolate";
+        }
+
+        private void ApplyTreeStageVisuals(bool isRestored)
+        {
+            if (treeAnimator != null)
+            {
+                treeAnimator.SetBool(IsRestoredHash, isRestored);
+            }
+
+            if (treeLight != null)
+            {
+                treeLight.intensity = isRestored ? restoredLightIntensity : startLightIntensity;
+                treeLight.pointLightOuterRadius = isRestored ? restoredLightRadius : startLightRadius;
+            }
         }
 
         public override void Interact()
@@ -166,6 +198,7 @@ namespace CradleOfLight.NPC
                 if (outlineMaterial != null && defaultMaterial != null)
                 {
                     npcRenderer.sharedMaterial = highlightState ? outlineMaterial : defaultMaterial;
+                    npcRenderer.color = Color.white;
                 }
                 else
                 {
@@ -173,5 +206,11 @@ namespace CradleOfLight.NPC
                 }
             }
         }
+
+        [ContextMenu("Debug: Preview Start (Khởi đầu)")]
+        private void DebugPreviewStart() => ApplyTreeStageVisuals(false);
+
+        [ContextMenu("Debug: Preview Restored (Hết Vùng Gió)")]
+        private void DebugPreviewRestored() => ApplyTreeStageVisuals(true);
     }
 }
