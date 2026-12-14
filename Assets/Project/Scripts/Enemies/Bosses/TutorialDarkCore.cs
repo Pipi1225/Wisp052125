@@ -10,11 +10,11 @@ using CradleOfLight.Player;
 namespace CradleOfLight.Enemies.Bosses
 {
     /// <summary>
-    /// Trùm sơ khai LVL-01 Phòng 5 (M06.04): Lõi Bóng Tối (3 HP),
-    /// phát sóng xung kích chu kỳ 3.0s có báo hiệu (telegraph); khi vỡ lõi sẽ mở Cánh Cổng Cổ Đại
-    /// (qua BossBase.onDefeatTargetBehaviours) và thắp sáng toàn bộ căn phòng.
+    /// Trùm sơ khai LVL-01 Phòng 5 (M06.04): Lõi Bóng Tối (3 HP).
+    /// Hoạt động thuần Animation Event:
+    /// - Telegraph.anim gọi TriggerShockwave() ở frame bung sóng và EndTelegraph() ở frame cuối clip.
+    /// - Shatter.anim gọi PlayShatterSFX() ở frame pha lê nổ tung (hoặc phát ngay trong Die() nếu tắt cờ).
     /// </summary>
-    [RequireComponent(typeof(CircleCollider2D))]
     public class TutorialDarkCore : BossBase
     {
         [Header("Arena & Activation")]
@@ -23,23 +23,30 @@ namespace CradleOfLight.Enemies.Bosses
 
         [Header("Shockwave Attack (Chu kỳ 3.0s)")]
         [SerializeField, Min(0.5f)] private float shockwaveInterval = 3.0f;
-        [SerializeField, Min(0.1f)] private float telegraphDuration = 0.6f;
         [SerializeField, Min(1f)] private float shockwaveMaxRadius = 6.5f;
         [SerializeField, Min(1f)] private float shockwaveExpandSpeed = 7.0f;
         [SerializeField, Min(0.1f)] private float shockwaveBandThickness = 0.5f;
         [SerializeField, Min(1)] private int shockwaveDamage = 1;
         [SerializeField, Min(1)] private int contactDamage = 1;
 
+        [Header("Animation")]
+        [SerializeField] private Animator coreAnimator;
+        [SerializeField] private string telegraphTriggerName = "Telegraph";
+        [SerializeField] private string shatterTriggerName = "Shatter";
+        [SerializeField, Min(0f)] private float shatterVisualDuration = 1.0f;
+        [SerializeField] private bool playShatterSFXByAnimationEvent = true;
+
         [Header("Room Purification (Khi hạ Boss)")]
         [SerializeField] private RoomController linkedRoomController;
         [SerializeField] private Light2D arenaAmbientLight;
         [SerializeField] private float purifiedLightIntensity = 1.0f;
 
-        [Header("Visuals, VFX & Audio (Tùy chọn)")]
-        [SerializeField] private Color telegraphColor = new Color(0.85f, 0.25f, 1.0f, 1f);
-        [SerializeField] private Color shockwaveRingColor = new Color(0.7f, 0.2f, 0.95f, 0.9f);
-        [SerializeField] private LineRenderer shockwaveRingRenderer;
-        [SerializeField] private int ringSegments = 36;
+        [Header("Visuals, VFX & Audio")]
+        [Tooltip("SpriteRenderer vòng sóng Pixel Art (DarkCore_ShockwaveRing).")]
+        [SerializeField] private SpriteRenderer shockwaveSpriteRenderer;
+        [Tooltip("Tỉ lệ bán kính vành sóng chính so với nửa chiều rộng ảnh Sprite (DarkCore_ShockwaveRing = 84/96 ≈ 0.875).")]
+        [SerializeField, Range(0.2f, 1.0f)] private float shockwaveSpriteRadiusRatio = 0.875f;
+        [SerializeField] private float shockwaveRotateSpeed = 90f;
         [SerializeField] private ParticleSystem shockwaveVFX;
         [SerializeField] private SoundData telegraphSFX;
         [SerializeField] private SoundData shockwaveSFX;
@@ -47,11 +54,12 @@ namespace CradleOfLight.Enemies.Bosses
 
         private Transform playerTransform;
         private PlayerStats playerStats;
+        private Color shockwaveSpriteBaseColor = Color.white;
 
         private bool isEncounterActive;
+        private bool isTelegraphing;
         private float shockwaveTimer;
-        private Vector3 baseLocalScale;
-        private Coroutine attackRoutine;
+        private Coroutine shockwaveRoutine;
 
         private void Reset()
         {
@@ -68,8 +76,13 @@ namespace CradleOfLight.Enemies.Bosses
             hasShadowShield = false;
             base.Awake();
 
-            baseLocalScale = transform.localScale;
-            EnsureShockwaveRingRenderer();
+            if (coreAnimator == null) coreAnimator = GetComponentInChildren<Animator>();
+
+            if (shockwaveSpriteRenderer != null)
+            {
+                shockwaveSpriteBaseColor = shockwaveSpriteRenderer.color;
+            }
+
             HideShockwaveRing();
         }
 
@@ -97,10 +110,9 @@ namespace CradleOfLight.Enemies.Bosses
                 if (playerTransform == null) return;
             }
 
-            float distToPlayer = Vector2.Distance(transform.position, playerTransform.position);
-
             if (!isEncounterActive)
             {
+                float distToPlayer = Vector2.Distance(transform.position, playerTransform.position);
                 if (distToPlayer <= arenaDetectRadius)
                 {
                     StartEncounter();
@@ -108,14 +120,13 @@ namespace CradleOfLight.Enemies.Bosses
                 return;
             }
 
-            // Dùng Time.deltaTime (Game Time) để chu kỳ sóng xung kích tự chậm 90% trong Bullet Time
-            if (attackRoutine == null)
+            // Đếm thời gian nghỉ ở Idle sau khi EndTelegraph() đã gọi và sóng cũ đã lan xong
+            if (!isTelegraphing && shockwaveRoutine == null)
             {
                 shockwaveTimer += Time.deltaTime;
                 if (shockwaveTimer >= shockwaveInterval)
                 {
-                    shockwaveTimer = 0f;
-                    attackRoutine = StartCoroutine(ShockwaveCycleRoutine());
+                    StartTelegraph();
                 }
             }
         }
@@ -133,18 +144,50 @@ namespace CradleOfLight.Enemies.Bosses
             base.TakeDamage(amount);
         }
 
+        /// <summary>
+        /// Gọi từ Animation Event tại đúng frame bung sóng trong clip Telegraph.
+        /// </summary>
+        public void TriggerShockwave()
+        {
+            if (isDead || isStunned) return;
+
+            if (shockwaveRoutine != null)
+            {
+                StopCoroutine(shockwaveRoutine);
+            }
+            shockwaveRoutine = StartCoroutine(ExpandShockwaveRoutine());
+        }
+
+        /// <summary>
+        /// Gọi từ Animation Event tại frame cuối clip Telegraph để báo Boss đã về Idle và bắt đầu đếm chu kỳ nghỉ.
+        /// </summary>
+        public void EndTelegraph()
+        {
+            isTelegraphing = false;
+            shockwaveTimer = 0f;
+        }
+
+        /// <summary>
+        /// Gọi từ Animation Event tại frame pha lê nổ tung trong clip Shatter (nếu Animator nằm trên cùng object).
+        /// </summary>
+        public void PlayShatterSFX()
+        {
+            AudioManager.Instance?.PlaySFX(coreShatterSFX, transform.position);
+            CameraFollow2D.Instance?.TriggerShake(0.35f, 0.35f);
+        }
+
         protected override void Die()
         {
             if (isDead) return;
 
-            if (attackRoutine != null)
+            isTelegraphing = false;
+            if (shockwaveRoutine != null)
             {
-                StopCoroutine(attackRoutine);
-                attackRoutine = null;
+                StopCoroutine(shockwaveRoutine);
+                shockwaveRoutine = null;
             }
 
             HideShockwaveRing();
-            transform.localScale = baseLocalScale;
 
             if (zoomCameraInArena)
             {
@@ -153,10 +196,15 @@ namespace CradleOfLight.Enemies.Bosses
 
             isEncounterActive = false;
 
-            AudioManager.Instance?.PlaySFX(coreShatterSFX, transform.position);
-            CameraFollow2D.Instance?.TriggerShake(0.35f, 0.35f);
+            bool detachedShatterStarted = PlayDetachedShatterAnimation();
 
-            // Thắp sáng căn phòng & đánh dấu hoàn thành Phòng 5
+            // Nếu không dùng Animation Event hoặc không tách được Visuals -> phát tiếng nổ ngay lập tức
+            if (!playShatterSFXByAnimationEvent || !detachedShatterStarted)
+            {
+                AudioManager.Instance?.PlaySFX(coreShatterSFX, transform.position);
+                CameraFollow2D.Instance?.TriggerShake(0.35f, 0.35f);
+            }
+
             if (arenaAmbientLight != null)
             {
                 arenaAmbientLight.intensity = purifiedLightIntensity;
@@ -164,14 +212,14 @@ namespace CradleOfLight.Enemies.Bosses
 
             linkedRoomController?.ClearRoom();
 
-            // BossBase.Die() tự kích hoạt Cánh Cổng Cổ Đại (onDefeatTargets), thanh tẩy areaID & Autosave
+            // BossBase.Die() tự kích hoạt Cánh Cổng Cổ Đại, thanh tẩy areaID & Autosave
             base.Die();
         }
 
         private void StartEncounter()
         {
             isEncounterActive = true;
-            shockwaveTimer = shockwaveInterval * 0.5f; // Ra đòn đầu tiên nhanh hơn 1 chút cho kịch tính
+            shockwaveTimer = shockwaveInterval * 0.5f; // Telegraph đầu tiên xuất hiện sau 1.5s
 
             if (zoomCameraInArena)
             {
@@ -181,35 +229,16 @@ namespace CradleOfLight.Enemies.Bosses
             Debug.Log($"[TutorialDarkCore] Bắt đầu trận đấu với {name} (HP: {currentHealth}/{maxHealth})!");
         }
 
-        private IEnumerator ShockwaveCycleRoutine()
+        private void StartTelegraph()
         {
-            // Pha 1: Báo hiệu (Telegraph) - phồng nhẹ & đổi màu cảnh báo trước khi nổ sóng
+            isTelegraphing = true;
+            shockwaveTimer = 0f;
             AudioManager.Instance?.PlaySFX(telegraphSFX, transform.position);
+            SetAnimatorTriggerSafe(telegraphTriggerName);
+        }
 
-            Color originalColor = bodyRenderer != null ? bodyRenderer.color : Color.white;
-            float elapsed = 0f;
-            while (elapsed < telegraphDuration)
-            {
-                elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / telegraphDuration);
-                float pulse = 1f + Mathf.Sin(t * Mathf.PI) * 0.22f;
-                transform.localScale = baseLocalScale * pulse;
-
-                if (bodyRenderer != null)
-                {
-                    bodyRenderer.color = Color.Lerp(originalColor, telegraphColor, t);
-                }
-
-                yield return null;
-            }
-
-            transform.localScale = baseLocalScale;
-            if (bodyRenderer != null)
-            {
-                bodyRenderer.color = originalColor;
-            }
-
-            // Pha 2: Phát sóng xung kích lan tròn ra ngoài
+        private IEnumerator ExpandShockwaveRoutine()
+        {
             AudioManager.Instance?.PlaySFX(shockwaveSFX, transform.position);
             CameraFollow2D.Instance?.TriggerShake(0.16f, 0.14f);
             if (shockwaveVFX != null) shockwaveVFX.Play();
@@ -217,15 +246,15 @@ namespace CradleOfLight.Enemies.Bosses
             float currentRadius = 0.5f;
             bool hasHitPlayerThisWave = false;
 
-            if (shockwaveRingRenderer != null)
+            if (shockwaveSpriteRenderer != null)
             {
-                shockwaveRingRenderer.enabled = true;
+                shockwaveSpriteRenderer.enabled = true;
             }
 
             while (currentRadius < shockwaveMaxRadius && !isDead)
             {
                 currentRadius += shockwaveExpandSpeed * Time.deltaTime;
-                DrawShockwaveRing(currentRadius, 1f - Mathf.Clamp01(currentRadius / shockwaveMaxRadius));
+                UpdateShockwaveVisual(currentRadius, 1f - Mathf.Clamp01(currentRadius / shockwaveMaxRadius));
 
                 if (!hasHitPlayerThisWave && playerTransform != null)
                 {
@@ -241,7 +270,59 @@ namespace CradleOfLight.Enemies.Bosses
             }
 
             HideShockwaveRing();
-            attackRoutine = null;
+            shockwaveTimer = 0f;
+            shockwaveRoutine = null;
+        }
+
+        private bool PlayDetachedShatterAnimation()
+        {
+            if (coreAnimator == null || coreAnimator.runtimeAnimatorController == null || shatterVisualDuration <= 0f)
+            {
+                return false;
+            }
+
+            if (!HasAnimatorTrigger(shatterTriggerName) || coreAnimator.transform == transform)
+            {
+                return false;
+            }
+
+            // Truyền sẵn SoundData sang TutorialDarkCoreAnimEvents trên Visuals để Animation Event vẫn phát được sau khi Boss cha bị Destroy
+            if (coreAnimator.TryGetComponent<TutorialDarkCoreAnimEvents>(out var animEvents))
+            {
+                animEvents.PrepareDetachedShatter(coreShatterSFX);
+            }
+
+            coreAnimator.transform.SetParent(null, true);
+            coreAnimator.SetTrigger(shatterTriggerName);
+            Destroy(coreAnimator.gameObject, shatterVisualDuration);
+            return true;
+        }
+
+        private bool HasAnimatorTrigger(string paramName)
+        {
+            if (coreAnimator == null || coreAnimator.runtimeAnimatorController == null || string.IsNullOrEmpty(paramName))
+            {
+                return false;
+            }
+
+            AnimatorControllerParameter[] parameters = coreAnimator.parameters;
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (parameters[i].name == paramName && parameters[i].type == AnimatorControllerParameterType.Trigger)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void SetAnimatorTriggerSafe(string paramName)
+        {
+            if (HasAnimatorTrigger(paramName))
+            {
+                coreAnimator.SetTrigger(paramName);
+            }
         }
 
         private void OnCollisionEnter2D(Collision2D collision)
@@ -272,56 +353,31 @@ namespace CradleOfLight.Enemies.Bosses
             playerStats?.TakeDamage(amount, transform.position);
         }
 
-        private void EnsureShockwaveRingRenderer()
+        private void UpdateShockwaveVisual(float radius, float alphaFactor)
         {
-            if (shockwaveRingRenderer != null) return;
+            if (shockwaveSpriteRenderer == null || shockwaveSpriteRenderer.sprite == null) return;
 
-            GameObject ringObj = new GameObject("ShockwaveRing");
-            ringObj.transform.SetParent(transform, false);
+            float baseRadius = Mathf.Max(0.01f, shockwaveSpriteRenderer.sprite.bounds.extents.x * shockwaveSpriteRadiusRatio);
+            float parentScale = Mathf.Max(0.01f, Mathf.Abs(transform.lossyScale.x));
+            float localScale = radius / (baseRadius * parentScale);
 
-            shockwaveRingRenderer = ringObj.AddComponent<LineRenderer>();
-            shockwaveRingRenderer.useWorldSpace = false;
-            shockwaveRingRenderer.loop = true;
-            shockwaveRingRenderer.startWidth = 0.12f;
-            shockwaveRingRenderer.endWidth = 0.12f;
-            shockwaveRingRenderer.positionCount = ringSegments;
-            shockwaveRingRenderer.sortingLayerName = "VFX_Foreground";
-
-            Shader defaultSpriteShader = Shader.Find("Sprites/Default");
-            if (defaultSpriteShader != null)
+            Transform ringTransform = shockwaveSpriteRenderer.transform;
+            ringTransform.localScale = new Vector3(localScale, localScale, 1f);
+            if (Mathf.Abs(shockwaveRotateSpeed) > 0.01f)
             {
-                shockwaveRingRenderer.material = new Material(defaultSpriteShader);
-            }
-        }
-
-        private void DrawShockwaveRing(float radius, float alphaFactor)
-        {
-            if (shockwaveRingRenderer == null) return;
-
-            int count = Mathf.Max(12, ringSegments);
-            if (shockwaveRingRenderer.positionCount != count)
-            {
-                shockwaveRingRenderer.positionCount = count;
+                ringTransform.Rotate(0f, 0f, shockwaveRotateSpeed * Time.deltaTime);
             }
 
-            float angleStep = (Mathf.PI * 2f) / count;
-            for (int i = 0; i < count; i++)
-            {
-                float angle = i * angleStep;
-                shockwaveRingRenderer.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f));
-            }
-
-            Color c = shockwaveRingColor;
-            c.a *= Mathf.Clamp01(alphaFactor + 0.15f);
-            shockwaveRingRenderer.startColor = c;
-            shockwaveRingRenderer.endColor = c;
+            Color c = shockwaveSpriteBaseColor;
+            c.a *= Mathf.Clamp01(alphaFactor * 1.4f);
+            shockwaveSpriteRenderer.color = c;
         }
 
         private void HideShockwaveRing()
         {
-            if (shockwaveRingRenderer != null)
+            if (shockwaveSpriteRenderer != null)
             {
-                shockwaveRingRenderer.enabled = false;
+                shockwaveSpriteRenderer.enabled = false;
             }
         }
 

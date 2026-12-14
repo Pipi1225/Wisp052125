@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.SoundData
   soundID: SFX_BossShockwave
   clip: {fileID: 8300000, guid: 310f409a17066a34084e99792e95bb3e, type: 3}
-  volume: 0.902
-  pitch: 1.015
+  volume: 0.805
+  pitch: 0.925
   isLooping: 0
   startTime: 0
   maxDuration: 8
