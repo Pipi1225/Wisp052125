@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.SoundData
   soundID: SFX_BossTelegraph
   clip: {fileID: 8300000, guid: 74e136e4fd5aae74180cd279a6d1e245, type: 3}
-  volume: 1
-  pitch: 0.825
+  volume: 0.825
+  pitch: 0.725
   isLooping: 0
   startTime: 0
-  maxDuration: 0
+  maxDuration: 4
   fadeOutDuration: 0.15
