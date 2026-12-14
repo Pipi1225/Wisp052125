@@ -6,6 +6,8 @@ namespace CradleOfLight.Enemies.AI
     /// <summary>
     /// Pháo đài bóng tối cố định trên vách/trần (LVL-01 Phòng 4).
     /// Không khiên (1 đạn chết), bắn tia gai 8.0 u/s mỗi 2.5s.
+    /// Hoạt động thuần Animation Event giống TutorialDarkCore:
+    /// - Shooting.anim gọi TriggerShoot() ở frame bắn đạn và EndShoot() ở frame cuối clip.
     /// </summary>
     public class ShadowSpitter : EnemyBase
     {
@@ -17,7 +19,12 @@ namespace CradleOfLight.Enemies.AI
         [SerializeField] private Transform firePoint;
         [SerializeField] private GameObject enemyProjectilePrefab;
 
+        [Header("Animation")]
+        [SerializeField] private Animator spitterAnimator;
+        [SerializeField] private string shootTriggerName = "Shoot";
+
         private float shootTimer = 0f;
+        private bool isShooting = false;
         private Transform playerTransform;
 
         private void Reset()
@@ -32,6 +39,7 @@ namespace CradleOfLight.Enemies.AI
             hasShadowShield = false;
             base.Awake();
             if (firePoint == null) firePoint = transform;
+            if (spitterAnimator == null) spitterAnimator = GetComponentInChildren<Animator>();
         }
 
         private void Start()
@@ -49,6 +57,8 @@ namespace CradleOfLight.Enemies.AI
 
         public void FireThornCycle()
         {
+            if (isShooting) return;
+
             if (playerTransform != null)
             {
                 float dist = Vector2.Distance(transform.position, playerTransform.position);
@@ -59,8 +69,59 @@ namespace CradleOfLight.Enemies.AI
             shootTimer += Time.deltaTime;
             if (shootTimer >= shootInterval)
             {
-                shootTimer = 0f;
-                SpawnProjectile();
+                StartShoot();
+            }
+        }
+
+        /// <summary>
+        /// Gọi từ Animation Event tại đúng frame khai hỏa trong clip Shooting.
+        /// </summary>
+        public void TriggerShoot()
+        {
+            if (isDead || isStunned) return;
+            SpawnProjectile();
+        }
+
+        /// <summary>
+        /// Gọi từ Animation Event tại frame cuối clip Shooting để báo đã về Idle và bắt đầu đếm chu kỳ nghỉ mới.
+        /// </summary>
+        public void EndShoot()
+        {
+            isShooting = false;
+            shootTimer = 0f;
+        }
+
+        private void StartShoot()
+        {
+            isShooting = true;
+            shootTimer = 0f;
+            SetAnimatorTriggerSafe(shootTriggerName);
+        }
+
+        private bool HasAnimatorTrigger(string paramName)
+        {
+            if (spitterAnimator == null || spitterAnimator.runtimeAnimatorController == null || string.IsNullOrEmpty(paramName))
+            {
+                return false;
+            }
+
+            AnimatorControllerParameter[] parameters = spitterAnimator.parameters;
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (parameters[i].name == paramName && parameters[i].type == AnimatorControllerParameterType.Trigger)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void SetAnimatorTriggerSafe(string paramName)
+        {
+            if (HasAnimatorTrigger(paramName))
+            {
+                spitterAnimator.SetTrigger(paramName);
             }
         }
 

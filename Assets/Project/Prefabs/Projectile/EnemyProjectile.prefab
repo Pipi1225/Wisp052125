@@ -84,7 +84,7 @@ SpriteRenderer:
   m_SortingLayer: 5
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 4553872241226806943, guid: 7d3368f7a35d00b419a2728a5b30ce52, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 16135fa72e58c234bbc00a08f545550f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -157,7 +157,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 0.5
+  m_Radius: 0.19
 --- !u!114 &6516746025978702165
 MonoBehaviour:
   m_ObjectHideFlags: 0
