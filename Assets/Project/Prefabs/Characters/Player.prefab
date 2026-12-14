@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2134778056097211661}
   - component: {fileID: 7989944973733506825}
+  - component: {fileID: 2016109916321067497}
   m_Layer: 7
   m_Name: Visuals
   m_TagString: Untagged
@@ -81,7 +82,7 @@ SpriteRenderer:
   m_SortingLayer: 4
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 2423726069980096450, guid: 2e954fb771c21f54ababfdb3e1d78288, type: 3}
+  m_Sprite: {fileID: 3407700509978935071, guid: d0554c5b9803fbb4bbaa26b4e0c9aa2b, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -92,6 +93,28 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!95 &2016109916321067497
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1901906349808030179}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 86d037bb763f6a54e99c4ad7365bf60e, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &5784516324853465113
 GameObject:
   m_ObjectHideFlags: 0
@@ -222,6 +245,7 @@ GameObject:
   - component: {fileID: 1398183945070311760}
   - component: {fileID: 477447435852115280}
   - component: {fileID: 6984948783114857437}
+  - component: {fileID: -7395107764148056898}
   - component: {fileID: 8828163408262802436}
   - component: {fileID: 8568695191211202211}
   - component: {fileID: 8277041069048157242}
@@ -455,6 +479,31 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 1
   m_Constraints: 4
+--- !u!114 &-7395107764148056898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7280523353534847915}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f481bc878aabf1e4e8ae16ece9db52a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Player.PlayerAnimator
+  animator: {fileID: 2016109916321067497}
+  visualRoot: {fileID: 2134778056097211661}
+  rb: {fileID: 6984948783114857437}
+  movement: {fileID: 8568695191211202211}
+  abilities: {fileID: 3313868619336624117}
+  combat: {fileID: 2346732935145389318}
+  stats: {fileID: 8277041069048157242}
+  moveSpeedThreshold: 0.15
+  useUnscaledTimeDuringBulletTime: 1
+  rotateVisualOnLaunch: 1
+  followVelocityDuringLaunch: 1
+  launchRotationSpeed: 1080
+  resetRotationSpeed: 720
 --- !u!114 &8828163408262802436
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -492,7 +541,6 @@ MonoBehaviour:
   moveSpeed: 4.5
   accelTime: 0.15
   decelTime: 0.1
-  useFrictionlessMaterial: 1
   jumpForce: 12
   gravity: 25
   coyoteDuration: 0.1
@@ -533,9 +581,9 @@ MonoBehaviour:
   currentMana: 100
   lightShards: 0
   iFrameDuration: 1.5
-  knockbackDuration: 0.2
-  respawnControlDelay: 0.15
-  knockbackVelocity: {x: 6.5, y: 5.5}
+  knockbackDuration: 0.5
+  respawnControlDelay: 0.25
+  knockbackVelocity: {x: 3.3, y: 4.2}
   flashInterval: 0.1
   movement: {fileID: 8568695191211202211}
   spriteRenderer: {fileID: 7989944973733506825}
@@ -556,8 +604,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Player.PlayerAbilities
   initialAbilities: []
-  dashSpeed: 13
-  dashDuration: 0.2
+  dashSpeed: 15.2
+  dashDuration: 0.26
   groundDashCooldown: 0.6
   launchSpeed: 20
   launchStraightDuration: 0.2
@@ -587,6 +635,7 @@ MonoBehaviour:
   orbFireOnRelease: 1
   fallbackBulletTimeScale: 0.1
   bulletTimeGravityMultiplier: 0.1
+  maxBulletTimeDuration: 5
   maxAimPreviewDistance: 25
   laserSkinOffset: 0.02
   projectileData: {fileID: 11400000, guid: 379ac707ebb84b04c9ad494ecb1c2b94, type: 2}
@@ -685,5 +734,5 @@ CircleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: -0.08}
+  m_Offset: {x: 0, y: -0.02}
   m_Radius: 0.4

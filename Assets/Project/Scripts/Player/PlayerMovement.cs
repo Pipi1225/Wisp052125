@@ -17,7 +17,6 @@ namespace CradleOfLight.Player
         [SerializeField] private float moveSpeed = 4.5f;
         [SerializeField, Min(0.001f)] private float accelTime = 0.15f;
         [SerializeField, Min(0.001f)] private float decelTime = 0.10f;
-        [SerializeField] private bool useFrictionlessMaterial = true;
 
         [Header("Jump & Gravity")]
         [SerializeField] private float jumpForce = 12.0f;
@@ -63,7 +62,7 @@ namespace CradleOfLight.Player
         private float windPushVelocityX = 0f;
         private float gravityMultiplier = 1.0f;
         private int facingDirection = 1;
-        private PhysicsMaterial2D runtimeFrictionlessMaterial;
+        private int visualFacingDirection = 1;
 
         private readonly RaycastHit2D[] groundHits = new RaycastHit2D[8];
         private readonly Collider2D[] overlapBuffer = new Collider2D[8];
@@ -117,7 +116,6 @@ namespace CradleOfLight.Player
                 hazardLayer = LayerMask.GetMask("Hazard");
             }
 
-            ApplyFrictionlessMaterialIfNeeded();
             ApplyGravityScale();
         }
 
@@ -125,15 +123,6 @@ namespace CradleOfLight.Player
         {
             jumpBufferTimer = 0f;
             RestoreIgnoredOneWayPlatforms();
-        }
-
-        private void OnDestroy()
-        {
-            if (runtimeFrictionlessMaterial != null)
-            {
-                Destroy(runtimeFrictionlessMaterial);
-                runtimeFrictionlessMaterial = null;
-            }
         }
 
         private void FixedUpdate()
@@ -155,7 +144,7 @@ namespace CradleOfLight.Player
 
             if (!isMovementLocked && Mathf.Abs(moveInput.x) > 0.01f)
             {
-                UpdateFacing(moveInput.x > 0f ? 1 : -1);
+                facingDirection = moveInput.x > 0f ? 1 : -1;
             }
         }
 
@@ -288,24 +277,6 @@ namespace CradleOfLight.Player
             jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.fixedDeltaTime);
         }
 
-        private void ApplyFrictionlessMaterialIfNeeded()
-        {
-            if (!useFrictionlessMaterial || circleCollider == null) return;
-            if (circleCollider.sharedMaterial != null) return;
-
-            runtimeFrictionlessMaterial = new PhysicsMaterial2D("PM_PlayerFrictionless_Runtime")
-            {
-                friction = 0f,
-                bounciness = 0f
-            };
-
-            circleCollider.sharedMaterial = runtimeFrictionlessMaterial;
-            if (rb != null && rb.sharedMaterial == null)
-            {
-                rb.sharedMaterial = runtimeFrictionlessMaterial;
-            }
-        }
-
         private void ApplyGravityScale()
         {
             if (rb == null) return;
@@ -335,6 +306,8 @@ namespace CradleOfLight.Player
 
             float nextVelocityX = Mathf.MoveTowards(rb.linearVelocity.x, targetVelocityX, rate * Time.fixedDeltaTime);
             rb.linearVelocity = new Vector2(nextVelocityX, rb.linearVelocity.y);
+
+            UpdateVisualFacing(nextVelocityX);
         }
 
         private void UpdateGroundState()
@@ -552,14 +525,41 @@ namespace CradleOfLight.Player
             isOneWayDropping = false;
         }
 
-        private void UpdateFacing(int direction)
+        /// <summary>Đồng bộ ngay hướng lật Visuals theo hướng chỉ định (dùng khi bắt đầu Dash).</summary>
+        public void SetVisualFacing(int direction)
         {
-            if (facingDirection == direction) return;
-            facingDirection = direction;
+            if (direction == 0) return;
+            ApplyVisualFacing(direction > 0 ? 1 : -1);
+        }
+
+        private void UpdateVisualFacing(float currentVelocityX)
+        {
+            // Khi đang bị gió đẩy (VD: Phòng 3 WindZone), ưu tiên hướng người chơi đang bấm phím để giữ mặt tiến về trước
+            if (Mathf.Abs(windPushVelocityX) > 0.01f)
+            {
+                ApplyVisualFacing(facingDirection);
+                return;
+            }
+
+            // Di chuyển bình thường: lật mặt theo vận tốc thực để không bị "trượt lùi" khi vừa đảo phím
+            if (Mathf.Abs(currentVelocityX) > 0.15f)
+            {
+                ApplyVisualFacing(currentVelocityX > 0f ? 1 : -1);
+            }
+            else if (Mathf.Abs(moveInput.x) > 0.01f)
+            {
+                ApplyVisualFacing(facingDirection);
+            }
+        }
+
+        private void ApplyVisualFacing(int direction)
+        {
+            if (visualFacingDirection == direction) return;
+            visualFacingDirection = direction;
 
             Transform target = visualRoot != null ? visualRoot : transform;
             Vector3 scale = target.localScale;
-            scale.x = Mathf.Abs(scale.x) * facingDirection;
+            scale.x = Mathf.Abs(scale.x) * visualFacingDirection;
             target.localScale = scale;
         }
 
