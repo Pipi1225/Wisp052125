@@ -29,6 +29,7 @@ namespace CradleOfLight.Player
         [SerializeField] private bool orbFireOnRelease = true;
         [SerializeField] private float fallbackBulletTimeScale = 0.1f;
         [SerializeField] private float bulletTimeGravityMultiplier = 0.1f;
+        [SerializeField, Min(0f)] private float maxBulletTimeDuration = 5.0f;
         [SerializeField] private float maxAimPreviewDistance = 25.0f;
         [SerializeField] private float laserSkinOffset = 0.02f;
 
@@ -73,6 +74,7 @@ namespace CradleOfLight.Player
         private bool isHintTier2Active;
 
         private float aimHoldTimer;
+        private float bulletTimeElapsed;
         private float timeSinceLastManaUse;
         private float defaultFixedDeltaTime;
 
@@ -97,6 +99,11 @@ namespace CradleOfLight.Player
 
         public bool IsAiming => isAimingHold || activeAimingOrb != null;
         public bool IsBulletTimeActive => isBulletTimeActive;
+        public float MaxBulletTimeDuration => maxBulletTimeDuration;
+        public float BulletTimeRemaining =>
+            (isBulletTimeActive && maxBulletTimeDuration > 0f)
+                ? Mathf.Max(0f, maxBulletTimeDuration - bulletTimeElapsed)
+                : 0f;
         public float ManaCostPerShot => manaCostPerShot;
         public bool IsEmpoweredLight => isEmpoweredLight;
         public bool HasRadiantBurst => hasRadiantBurst;
@@ -177,6 +184,15 @@ namespace CradleOfLight.Player
                 if (aimHoldTimer >= aimHoldThreshold)
                 {
                     StartAimHold();
+                }
+            }
+
+            if (isBulletTimeActive && maxBulletTimeDuration > 0f && !IsGameplayBlocked())
+            {
+                bulletTimeElapsed += Time.unscaledDeltaTime;
+                if (bulletTimeElapsed >= maxBulletTimeDuration)
+                {
+                    AutoFireOnBulletTimeTimeout();
                 }
             }
 
@@ -389,6 +405,7 @@ namespace CradleOfLight.Player
         {
             if (isBulletTimeActive) return;
             isBulletTimeActive = true;
+            bulletTimeElapsed = 0f;
 
             if (GameManager.Instance != null)
             {
@@ -414,6 +431,7 @@ namespace CradleOfLight.Player
         {
             if (!isBulletTimeActive) return;
             isBulletTimeActive = false;
+            bulletTimeElapsed = 0f;
 
             StopBulletTimeSFX();
 
@@ -431,6 +449,24 @@ namespace CradleOfLight.Player
             {
                 movement.ResetGravityMultiplier();
                 movement.SetMovementLock(false);
+            }
+        }
+
+        private void AutoFireOnBulletTimeTimeout()
+        {
+            isHoldingAimButton = false;
+
+            if (isAimingHold)
+            {
+                ReleaseAimFire();
+            }
+            else if (activeAimingOrb != null)
+            {
+                activeAimingOrb.OnOrbClicked();
+            }
+            else
+            {
+                ExitBulletTime();
             }
         }
 
