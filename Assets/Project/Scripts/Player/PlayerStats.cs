@@ -65,6 +65,7 @@ namespace CradleOfLight.Player
         public float MaxMana => maxMana;
         public int LightShards => lightShards;
         public bool IsInvulnerable => isInvulnerable;
+        public bool IsKnockedBack => knockbackRoutine != null;
         public bool IsDead => isDead;
         public float IFrameDuration => iFrameDuration;
         public Vector2 LastSafeGroundedPos => lastSafeGroundedPos;
@@ -73,6 +74,7 @@ namespace CradleOfLight.Player
         public event Action<float, float> OnManaChanged;
         public event Action<int> OnShardsChanged;
         public event Action OnDamaged;
+        public event Action OnRespawned;
         public event Action OnPlayerDied;
         public event Action OnInsufficientMana;
 
@@ -405,6 +407,8 @@ namespace CradleOfLight.Player
             {
                 movement?.SetMovementLock(false);
             }
+
+            OnRespawned?.Invoke();
         }
 
         private IEnumerator RespawnGraceRoutine()
