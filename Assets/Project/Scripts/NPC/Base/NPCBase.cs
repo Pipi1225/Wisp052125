@@ -33,7 +33,7 @@ namespace CradleOfLight.NPC
         public NPCState State => state;
         public bool IsCoreFunctionalNPC => isCoreFunctionalNPC;
 
-        public virtual string InteractionPrompt => state == NPCState.Rescued ? $"Trò chuyện ({npcDisplayName})" : string.Empty;
+        public virtual string InteractionPrompt => state == NPCState.Rescued ? $"Talk ({npcDisplayName})" : string.Empty;
         public virtual float HoldDuration => 0f;
 
         public event Action<NPCBase> OnNPCRescued;

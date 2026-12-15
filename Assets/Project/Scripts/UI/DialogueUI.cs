@@ -185,7 +185,7 @@ namespace CradleOfLight.UI
             if (visible)
             {
                 bool isLastLine = currentLines != null && currentLineIndex >= currentLines.Length - 1;
-                continueHintText.text = isLastLine ? "Bấm [F] / Space để đóng" : "Bấm [F] / Space để tiếp tục ▼";
+                continueHintText.text = isLastLine ? "Press [F] / Space to close" : "Press [F] / Space to continue ▼";
             }
         }
 

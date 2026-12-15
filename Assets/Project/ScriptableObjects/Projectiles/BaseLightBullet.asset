@@ -16,7 +16,7 @@ MonoBehaviour:
   baseSpeed: 16
   maxBounceLimit: 3
   lifeTime: 5
-  circleCastRadius: 0.1
+  circleCastRadius: 0.08
   baseExplosionRadius: 1.5
   baseDamage: 1
   empoweredDamage: 2
