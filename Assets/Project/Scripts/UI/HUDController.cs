@@ -285,7 +285,7 @@ namespace CradleOfLight.UI
                  GameManager.Instance.CurrentState == GameState.Cutscene ||
                  GameManager.Instance.CurrentState == GameState.MainMenu);
 
-            bool shouldShow = hasValidTarget && !dialogueOpen && !pausedOrCutscene;
+            bool shouldShow = hasValidTarget && !dialogueOpen && !forgeOpen && !cannonOpen && !pausedOrCutscene;
             if (interactionPromptPanel.activeSelf != shouldShow)
             {
                 interactionPromptPanel.SetActive(shouldShow);

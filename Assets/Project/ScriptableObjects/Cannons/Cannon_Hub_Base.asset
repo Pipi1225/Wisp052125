@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Cannon_Hub_Base
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Environment.Interactables.CannonStationSO
   cannonID: CANNON_Hub_Base
-  displayName: Cannon_Hub_Base
+  displayName: "C\u1ED9i Ngu\u1ED3n \xC1nh S\xE1ng"
   sceneName: AREA02_TheCradle_Hub
   isHubBaseCannon: 1
   lockedHintMessage: "T\u1EA1m ch\u01B0a m\u1EDF kh\xF3a"

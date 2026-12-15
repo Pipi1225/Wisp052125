@@ -79,6 +79,14 @@ namespace CradleOfLight.Player
         public float JumpBufferTimer => jumpBufferTimer;
         public bool CanJump => !isMovementLocked && (isGrounded || coyoteTimer > 0f);
         public int FacingDirection => facingDirection;
+
+        public void SetFacingDirection(int direction)
+        {
+            int sign = direction >= 0 ? 1 : -1;
+            facingDirection = sign;
+            ApplyVisualFacing(sign);
+        }
+        
         public float WindSpeedMultiplier => windSpeedMultiplier;
         public float WindPushVelocityX => windPushVelocityX;
         public float MoveSpeed => moveSpeed;

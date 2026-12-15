@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Cannon_LVL03_BossPrep
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Environment.Interactables.CannonStationSO
   cannonID: CANNON_LVL03_BossPrep
-  displayName: "\u0110\u1EC9nh V\u1EF1c Gi\xF3 H\xFA \u2014 Ti\u1EC1n S\u1EA3nh Ph\xF2ng Boss"
+  displayName: "\u0110\u1EC9nh V\u1EF1c Gi\xF3 H\xFA"
   sceneName: LVL03_EyeOfTheTempest
   isHubBaseCannon: 0
   lockedHintMessage: "T\u1EA1m ch\u01B0a m\u1EDF kh\xF3a"
