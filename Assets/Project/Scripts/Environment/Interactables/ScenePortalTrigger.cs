@@ -17,7 +17,14 @@ namespace CradleOfLight.Environment.Interactables
         [Header("Destination")]
         [SerializeField] private string targetSceneName = "AREA02_TheCradle_Hub";
         [SerializeField] private Vector3 targetSpawnPosition = Vector3.zero;
+        [Tooltip("Hướng mặt của Player khi xuất hiện ở Scene mới (1 = Phải, -1 = Trái).")]
+        [SerializeField] private int spawnFacingDirection = 1;
         [SerializeField] private bool saveDestinationAsCheckpoint = true;
+
+        [Header("Transition Feel (Fade & Walk-in)")]
+        [SerializeField] private float fadeDuration = 0.45f;
+        [Tooltip("Hướng tự bước nhẹ vào sâu trong hang lúc đang tối dần (-1 = Trái, 1 = Phải, 0 = Đứng yên).")]
+        [SerializeField] private float walkIntoPortalDirX = 0f;
 
         [Header("Activation Mode")]
         [Tooltip("False: đi chạm vào Trigger là chuyển cảnh ngay. True: người chơi bấm [F] mới chuyển cảnh.")]
@@ -75,25 +82,42 @@ namespace CradleOfLight.Environment.Interactables
             if (player != null)
             {
                 player.SetControlEnabled(false);
+
+                // Tạo hiệu ứng Tinh linh tiếp tục bước nhẹ vào sâu trong hang trong lúc màn hình tối dần
+                if (Mathf.Abs(walkIntoPortalDirX) > 0.01f && player.Movement != null)
+                {
+                    player.Movement.Move(new Vector2(Mathf.Sign(walkIntoPortalDirX) * 0.55f, 0f));
+                }
             }
 
-            if (saveDestinationAsCheckpoint && SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
+            // Lưu ra biến cục bộ vì GameObject ScenePortalTrigger ở Scene cũ sẽ bị Destroy sau khi LoadScene xong
+            bool shouldSave = saveDestinationAsCheckpoint;
+            string destScene = targetSceneName;
+            Vector3 spawnPos = targetSpawnPosition;
+            int facingDir = spawnFacingDirection;
+
+            // Cập nhật sẵn dữ liệu trong RAM trước khi load để các script Start() ở Scene mới đọc đúng
+            if (shouldSave && SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
             {
-                SaveManager.Instance.CurrentData.currentSceneName = targetSceneName;
-                SaveManager.Instance.CurrentData.lastCheckpointPosition = targetSpawnPosition;
-                SaveManager.Instance.TriggerAutosave();
+                SaveManager.Instance.CurrentData.currentSceneName = destScene;
+                SaveManager.Instance.CurrentData.lastCheckpointPosition = spawnPos;
             }
 
             if (GameManager.Instance != null)
             {
-                GameManager.Instance.LoadScene(targetSceneName, () =>
+                GameManager.Instance.LoadSceneWithFade(destScene, spawnPos, facingDir, fadeDuration, () =>
                 {
-                    GameManager.Instance.ChangeState(GameState.Gameplay);
+                    if (shouldSave && SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
+                    {
+                        SaveManager.Instance.CurrentData.currentSceneName = destScene;
+                        SaveManager.Instance.CurrentData.lastCheckpointPosition = spawnPos;
+                        SaveManager.Instance.TriggerAutosave();
+                    }
                 });
             }
             else
             {
-                UnityEngine.SceneManagement.SceneManager.LoadScene(targetSceneName);
+                UnityEngine.SceneManagement.SceneManager.LoadScene(destScene);
             }
         }
     }

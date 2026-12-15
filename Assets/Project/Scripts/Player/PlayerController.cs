@@ -86,6 +86,13 @@ namespace CradleOfLight.Player
         private void Awake()
         {
             ResolveComponents();
+
+            if (GameManager.TryConsumePendingPortalSpawn(out Vector3 portalPos, out int portalFacing))
+            {
+                transform.position = portalPos;
+                movement?.SetFacingDirection(portalFacing);
+                stats?.SetSafeGroundedPos(portalPos);
+            }
         }
 
         private void OnEnable()

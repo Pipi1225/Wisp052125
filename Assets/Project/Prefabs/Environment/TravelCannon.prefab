@@ -250,7 +250,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ae34fe0f338c2a499fcf46f1ffb724d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Environment.Interactables.TravelCannon
-  stationData: {fileID: 0}
+  stationData: {fileID: 11400000, guid: 44f1bf03c38447b4c86f8eced1381c7c, type: 2}
   currentState: 0
   barrelPivot: {fileID: 8027742658368977912}
   muzzlePoint: {fileID: 2655030677865163252}

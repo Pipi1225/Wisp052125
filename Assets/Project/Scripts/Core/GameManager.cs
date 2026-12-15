@@ -3,6 +3,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using CradleOfLight.Core.SaveSystem;
+using UnityEngine.UI;
 
 namespace CradleOfLight.Core
 {
@@ -30,6 +31,15 @@ namespace CradleOfLight.Core
         /// <summary>AudioManager, CameraZoomController, HUDController đăng ký lắng nghe</summary>
         public event Action<GameState> OnStateChanged;
         public event Action<bool> OnBulletTimeChanged;
+
+        [Header("Scene Transition Fade")]
+        [SerializeField] private float defaultFadeDuration = 0.45f;
+        private CanvasGroup screenFaderGroup;
+        private bool isTransitioningScene = false;
+
+        public static bool HasPendingPortalSpawn { get; private set; }
+        public static Vector3 PendingPortalSpawnPosition { get; private set; }
+        public static int PendingPortalFacingDirection { get; private set; } = 1;
 
         private void Awake()
         {
@@ -131,6 +141,130 @@ namespace CradleOfLight.Core
             {
                 saveManager.TriggerAutosave();
             }
+        }
+
+        public static bool TryConsumePendingPortalSpawn(out Vector3 spawnPos, out int facingDir)
+        {
+            if (!HasPendingPortalSpawn)
+            {
+                spawnPos = Vector3.zero;
+                facingDir = 1;
+                return false;
+            }
+
+            spawnPos = PendingPortalSpawnPosition;
+            facingDir = PendingPortalFacingDirection;
+            HasPendingPortalSpawn = false;
+            return true;
+        }
+
+        /// <summary>
+        /// Chuyển cảnh mượt kiểu Hollow Knight: Tối dần (alpha 0->1) -> LoadScene -> Sáng dần (alpha 1->0).
+        /// </summary>
+        public void LoadSceneWithFade(
+            string sceneName,
+            Vector3 spawnPosition,
+            int facingDirection = 1,
+            float fadeDuration = -1f,
+            Action onBeforeFadeIn = null)
+        {
+            if (isTransitioningScene) return;
+            float dur = fadeDuration > 0f ? fadeDuration : defaultFadeDuration;
+            StartCoroutine(LoadSceneWithFadeRoutine(sceneName, spawnPosition, facingDirection, dur, onBeforeFadeIn));
+        }
+
+        private IEnumerator LoadSceneWithFadeRoutine(
+            string sceneName,
+            Vector3 spawnPosition,
+            int facingDirection,
+            float fadeDuration,
+            Action onBeforeFadeIn)
+        {
+            isTransitioningScene = true;
+            EnsureScreenFader();
+
+            // 1. Màn hình tối dần (0 -> 1)
+            yield return FadeScreenRoutine(0f, 1f, fadeDuration);
+
+            // 2. Lưu tọa độ spawn chờ cho Player ở Scene mới
+            HasPendingPortalSpawn = true;
+            PendingPortalSpawnPosition = spawnPosition;
+            PendingPortalFacingDirection = facingDirection >= 0 ? 1 : -1;
+
+            // 3. Khôi phục tốc độ thời gian & Load Scene mới
+            Time.timeScale = 1f;
+            Time.fixedDeltaTime = defaultFixedDeltaTime;
+
+            AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
+            while (op != null && !op.isDone)
+            {
+                yield return null;
+            }
+
+            // Chờ 1 frame để Awake/Start của Player và CameraFollow2D hoàn tất định vị
+            yield return null;
+
+            // Khóa tạm điều khiển trong lúc màn hình sáng dần lại cho mượt
+            var newPlayer = FindAnyObjectByType<CradleOfLight.Player.PlayerController>();
+            if (newPlayer != null) newPlayer.SetControlEnabled(false);
+
+            onBeforeFadeIn?.Invoke();
+
+            // 4. Màn hình sáng dần lại ở Scene đích (1 -> 0)
+            yield return FadeScreenRoutine(1f, 0f, fadeDuration);
+
+            if (newPlayer != null) newPlayer.SetControlEnabled(true);
+            ChangeState(GameState.Gameplay);
+            isTransitioningScene = false;
+        }
+
+        private IEnumerator FadeScreenRoutine(float fromAlpha, float toAlpha, float duration)
+        {
+            if (screenFaderGroup == null) yield break;
+
+            screenFaderGroup.blocksRaycasts = true;
+            float elapsed = 0f;
+            float safeDur = Mathf.Max(0.01f, duration);
+
+            while (elapsed < safeDur)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                screenFaderGroup.alpha = Mathf.Lerp(fromAlpha, toAlpha, Mathf.Clamp01(elapsed / safeDur));
+                yield return null;
+            }
+
+            screenFaderGroup.alpha = toAlpha;
+            screenFaderGroup.blocksRaycasts = toAlpha > 0.01f;
+        }
+
+        private void EnsureScreenFader()
+        {
+            if (screenFaderGroup != null) return;
+
+            GameObject canvasObj = new GameObject("SceneTransitionFader");
+            canvasObj.transform.SetParent(transform, false);
+
+            Canvas canvas = canvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 999;
+
+            screenFaderGroup = canvasObj.AddComponent<CanvasGroup>();
+            screenFaderGroup.alpha = 0f;
+            screenFaderGroup.interactable = false;
+            screenFaderGroup.blocksRaycasts = false;
+
+            GameObject imgObj = new GameObject("BlackOverlay");
+            imgObj.transform.SetParent(canvasObj.transform, false);
+
+            Image img = imgObj.AddComponent<Image>();
+            img.color = Color.black;
+            img.raycastTarget = false;
+
+            RectTransform rt = img.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
         }
     }
 }
