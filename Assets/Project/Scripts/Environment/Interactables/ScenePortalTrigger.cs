@@ -22,7 +22,7 @@ namespace CradleOfLight.Environment.Interactables
         [Header("Activation Mode")]
         [Tooltip("False: đi chạm vào Trigger là chuyển cảnh ngay. True: người chơi bấm [F] mới chuyển cảnh.")]
         [SerializeField] private bool requireInteractKey = false;
-        [SerializeField] private string interactPromptLabel = "Tiến tới Cội Nguồn Ánh Sáng";
+        [SerializeField] private string interactPromptLabel = "Enter"; //"Tiến tới Cội Nguồn Ánh Sáng";
 
         private bool isTransitioning = false;
 

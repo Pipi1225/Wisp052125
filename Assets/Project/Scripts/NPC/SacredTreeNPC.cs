@@ -65,7 +65,7 @@ namespace CradleOfLight.NPC
         [SerializeField] private int radiantDawnRequiredAreas = 1;
         [SerializeField] private int radiantDawnRequiredNPCs = 2;
 
-        public override string InteractionPrompt => $"Lắng nghe ({npcDisplayName})";
+        public override string InteractionPrompt => $"Listen ({npcDisplayName})";
 
         private void Reset()
         {

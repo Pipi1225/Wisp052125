@@ -34,7 +34,7 @@ namespace CradleOfLight.Environment.Puzzles
         private bool isMirrorPulseActive;
         private Coroutine pulseRoutine;
 
-        public string InteractionPrompt => "Vặn bánh xoay";
+        public string InteractionPrompt => "Turn Crank";
         public float HoldDuration => 0f;
 
         private void Awake()

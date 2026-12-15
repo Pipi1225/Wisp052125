@@ -83,12 +83,12 @@ SpriteRenderer:
   m_SortingLayer: 5
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7615479958227746417, guid: fb8153e5704af8847aab25e83843c7b1, type: 3}
+  m_Sprite: {fileID: 5558838152842354101, guid: f4449c783deb40542a6e9c1fb8bff7d4, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.6875, y: 0.65625}
+  m_Size: {x: 0.28125, y: 0.375}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -153,3 +153,5 @@ MonoBehaviour:
   idleColor: {r: 1, g: 0.96, b: 0.75, a: 1}
   aimingColor: {r: 0.5, g: 1, b: 0.95, a: 1}
   dissipateVFX: {fileID: 0}
+  spawnSFX: {fileID: 0}
+  dissipateSFX: {fileID: 0}

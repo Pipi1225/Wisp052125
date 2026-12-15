@@ -123,7 +123,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.CameraSystem.CameraZoomController
   cam: {fileID: 7097378441917592769}
-  baseOrthoSize: 6
+  baseOrthoSize: 5.5
   useCurrentOrthoAsBaseOnAwake: 0
   bulletTimeMultiplier: 0.9
   bossArenaMultiplier: 1.15
