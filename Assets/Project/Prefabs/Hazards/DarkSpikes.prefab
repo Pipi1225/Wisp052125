@@ -139,7 +139,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Environment.Hazards.DarkSpikes
   damageAmount: 1
-  respawnToSafeGround: 1
+  respawnToSafeGround: 0
 --- !u!61 &8727846393339820732
 BoxCollider2D:
   m_ObjectHideFlags: 0

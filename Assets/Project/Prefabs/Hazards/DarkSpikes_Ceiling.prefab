@@ -85,7 +85,7 @@ SpriteRenderer:
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
-  m_DrawMode: 2
+  m_DrawMode: 0
   m_Size: {x: 2, y: 2}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
@@ -121,7 +121,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 101.74652, y: 0.08317, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 8751004954294535765}
   m_Father: {fileID: 0}
@@ -187,6 +187,10 @@ PolygonCollider2D:
   m_Points:
     m_Paths:
     - - {x: 1.0157242, y: 0.00014412403}
-      - {x: -0.17339236, y: -2.1192057}
+      - {x: 0.64884186, y: -0.47451925}
+      - {x: 0.31388855, y: -1.4452868}
+      - {x: -0.12367922, y: -1.9132195}
+      - {x: -0.43293762, y: -1.573977}
+      - {x: -0.6415024, y: -0.63159543}
       - {x: -1.0639129, y: 0.03213191}
   m_UseDelaunayMesh: 1
