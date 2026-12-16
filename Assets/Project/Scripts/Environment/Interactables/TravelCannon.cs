@@ -115,12 +115,21 @@ namespace CradleOfLight.Environment.Interactables
 
         private void SyncStateFromNetwork()
         {
-            if (CannonNetworkManager.Instance != null && CannonNetworkManager.Instance.IsCannonUnlocked(StationID))
+            if (CannonNetworkManager.Instance == null || stationData == null) return;
+
+            CannonNetworkManager.Instance.RegisterStation(stationData);
+
+            if (CannonNetworkManager.Instance.IsCannonUnlocked(StationID))
             {
                 if (currentState == CannonState.Locked)
                 {
                     currentState = CannonState.Unlocked_Active;
                 }
+            }
+            else if (currentState == CannonState.Unlocked_Active)
+            {
+                // Đồng bộ ngược lên mạng lưới nếu khẩu pháo được đặt sẵn Unlocked_Active trong Inspector
+                CannonNetworkManager.Instance.UnlockCannon(StationID, triggerAutosave: false);
             }
         }
 
@@ -135,6 +144,7 @@ namespace CradleOfLight.Environment.Interactables
             }
 
             currentState = CannonState.Unlocked_Active;
+            CannonNetworkManager.Instance?.RegisterStation(stationData);
             CannonNetworkManager.Instance?.UnlockCannon(stationData.cannonID);
             ApplyVisualState();
         }

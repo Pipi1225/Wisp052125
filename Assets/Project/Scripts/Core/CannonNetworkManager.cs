@@ -55,10 +55,22 @@ namespace CradleOfLight.Core
         }
 
         /// <summary>
+        /// Đảm bảo trạm Đại Bác có mặt trong allStations (hỗ trợ cả khi GameManager đi từ Scene khác sang).
+        /// </summary>
+        public void RegisterStation(CannonStationSO station)
+        {
+            if (station == null || string.IsNullOrEmpty(station.cannonID)) return;
+            if (FindStationByID(station.cannonID) == null)
+            {
+                allStations.Add(station);
+            }
+        }
+
+        /// <summary>
         /// Mở khóa khẩu Đại Bác theo ID.
         /// Luật Base (schema_design 2.1.3): Khi mở ít nhất 1 khẩu ngoài -> tự mở luôn khẩu có isHubBaseCannon == true.
         /// </summary>
-        public void UnlockCannon(string cannonID)
+        public void UnlockCannon(string cannonID, bool triggerAutosave = true)
         {
             if (string.IsNullOrEmpty(cannonID)) return;
 
@@ -82,7 +94,10 @@ namespace CradleOfLight.Core
 
             if (!alreadyUnlocked)
             {
-                SaveManager.Instance?.TriggerAutosave();
+                if (triggerAutosave)
+                {
+                    SaveManager.Instance?.TriggerAutosave();
+                }
                 OnCannonUnlocked?.Invoke(cannonID);
                 Debug.Log($"[CannonNetworkManager] Đã mở khóa trạm Đại Bác: {cannonID}");
             }

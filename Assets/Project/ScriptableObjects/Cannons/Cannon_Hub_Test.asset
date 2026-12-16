@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69ad644d3a20b1d4386a61775c29ceb9, type: 3}
+  m_Name: Cannon_Hub_Test
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Environment.Interactables.CannonStationSO
+  cannonID: CANNON_Hub_Test
+  displayName: Testing Area (Main Base)
+  sceneName: AREA02_TheCradle_Hub
+  isHubBaseCannon: 0
+  lockedHintMessage: "T\u1EA1m ch\u01B0a m\u1EDF kh\xF3a"
