@@ -65,6 +65,7 @@ GameObject:
   - component: {fileID: 5736557407071377715}
   - component: {fileID: 4055657617480797439}
   - component: {fileID: 6088868766313775713}
+  - component: {fileID: 237813218956704129}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -105,6 +106,7 @@ MonoBehaviour:
   bulletTimeScale: 0.1
   hubSceneName: AREA02_TheCradle_Hub
   hubSpawnPosition: {x: 0, y: 0, z: 0}
+  defaultFadeDuration: 0.45
 --- !u!114 &5736557407071377715
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -173,4 +175,20 @@ MonoBehaviour:
   allStations:
   - {fileID: 11400000, guid: 44f1bf03c38447b4c86f8eced1381c7c, type: 2}
   - {fileID: 11400000, guid: ed70bb1de2a22194f86172f17562e0d0, type: 2}
+  - {fileID: 11400000, guid: c0aa8560f51005d42822c65c3d78411f, type: 2}
   pendingArrivalCannonID: 
+--- !u!114 &237813218956704129
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5341071242978274194}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8560289dfb773fc4daba60a43a09c37c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Upgrades.CodexManager
+  allFragments:
+  - {fileID: 11400000, guid: 3bd3cf79b61480a4da5d2b0a301c8cca, type: 2}
+  - {fileID: 11400000, guid: a4293cf02afe03149abfb43806752d5a, type: 2}
