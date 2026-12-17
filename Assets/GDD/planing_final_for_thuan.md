@@ -2,7 +2,7 @@
 ## DỰ ÁN: *THE CRADLE OF LIGHT* — VERTICAL SLICE (VÙNG GIÓ)
 
 > **Người phụ trách:** Nguyễn Hiếu Thuận (`23127125` — nhánh `ruby`)  
-> **Ngày lập kế hoạch:** `17/12/2026` *(dựa trên kiểm kê thực tế commit `fbb611d`)*  
+> **Ngày lập kế hoạch:** `17/12/2026` | **Cập nhật tiến độ cuối ngày:** `17/12/2026 17:15` *(sau commit `35d27cf` + hoàn thiện Phòng 1 `LVL02`)*  
 > **Mốc chốt cuối:** **Vấn đáp chính thức `25/12/2026`** *(còn 8 ngày làm việc)*  
 > **Phạm vi tài liệu:** Toàn bộ phần việc còn lại của Thuận (từ `17/12` → `25/12`), bao gồm **mã nguồn C# chuẩn Unity 6.6 copy-paste chạy ngay**, đường dẫn tạo file, cấu trúc Prefab, thông số Inspector, bố cục Grey-box Scene, Audio, dọn cờ Demo và quy trình nghiệm thu QA + Build `.exe`.  
 > **Lưu ý về phân công & phạm vi:**
@@ -19,19 +19,20 @@
 5. [GIAI ĐOẠN 3 — `MainMenuUI`, SCENE `MainMenu.unity` & HOÀN THIỆN AUDIO (21/12 – 22/12)](#5-giai-đoạn-3--mainmenuui-scene-mainmenuunity--hoàn-thiện-audio-2112--2212)
 6. [GIAI ĐOẠN 4 — DỌN CỜ DEMO 16/12, NGHIỆM THU 7 TEST CASE QA & BUILD `.exe` (23/12 – 24/12)](#6-giai-đoạn-4--dọn-cờ-demo-1612-nghiệm-thu-7-test-case-qa--build-exe-2312--2412)
 7. [PHỤ LỤC (LÀM SAU CÙNG) — BẢN ĐỒ TỔNG METROIDVANIA (`MapUI`)](#7-phụ-lục-làm-sau-cùng--bản-đồ-tổng-metroidvania-mapui)
+8. [CONVERSATION HANDOFF — `conversation_in_17122026`](#8-conversation-handoff--conversation_in_17122026)
 
 ---
 
 # 1. TỔNG QUAN LỘ TRÌNH 8 NGÀY (17/12 – 25/12/2026)
 
-| Giai đoạn | Thời gian | Đầu ra bắt buộc (Deliverables) | Mốc đồng bộ với Huy |
-| :--- | :---: | :--- | :--- |
-| **GĐ 0** | `17/12` *(30 phút)* | Fix `WindZone` lệch đạn (`Rigidbody2D` Kinematic + `projectileDeflectForce`) & tạo Prefab Variant `WindZone_Updraft.prefab`. | Không đụng file Huy. |
-| **GĐ 1** | `17/12 – 18/12` | Code + Prefab `ShadowCrawler`, `ShadowSlime`, `ShadowWeaver`; Code cụm Lore/Codex (`MemoryFragmentSO`, `CodexManager`, `LoreStele`, `Fragment_01/02`); Dựng Grey-box `LVL02_WhisperingCaverns.unity`. | **Bàn giao Scene `LVL02` cho Huy làm Art Pass tối `18/12`.** |
-| **GĐ 2** | `19/12 – 20/12` | Dựng Grey-box `LVL03_EyeOfTheTempest.unity` (cột gió, gió đổi chiều 4s, gương tự động xoay mở Đại Bác, `[SLOT_HUY]_WindCoreBoss`, lối vòng về Hub); Nâng cấp `SaveManager.cs` 3 Slots + mã hóa JSON; Cập nhật `EditorBuildSettings`. | **Bàn giao Scene `LVL03` cho Huy làm Art Pass + thả `WindCoreBoss` tối `20/12`.** |
-| **GĐ 3** | `21/12 – 22/12` | Code `MainMenuUI.cs` + dựng `MainMenu.unity` (Continue, New Game 3 Slots, Settings, Codex, Credits, Quit); Hoàn thiện BGM/SFX còn thiếu (`M09.06`). | Không đụng Scene Huy đang làm Art Pass. |
-| **GĐ 4** | `23/12 – 24/12` | Tắt `demoUnlockForge = false`, gỡ `Cannon_Hub_Test`, dọn debug; Chạy ký đủ **7 test case QA**; Build `.exe` Windows 60FPS; Merge `main` gắn tag `v1.0-defense`. | **Cùng Huy playtest toàn tuyến & chốt kịch bản Demo `25/12`.** |
-| **Phụ lục** | *Nếu dư giờ `23–24/12`* | `MapUI.cs` + `MapRoomNode.cs` + `MapCanvas.prefab` (Bản đồ toàn map bấm `Tab`/`M`). | Độc lập hoàn toàn. |
+| Giai đoạn | Thời gian | Trạng thái | Đầu ra bắt buộc (Deliverables) | Mốc đồng bộ với Huy |
+| :--- | :---: | :---: | :--- | :--- |
+| **GĐ 0** | `17/12` | ✅ **XONG** (`a07c71c`) | Fix `WindZone` lệch đạn (`Rigidbody2D` Kinematic + `projectileDeflectForce`) & tạo Prefab Variant `WindZone_Updraft.prefab`. | Không đụng file Huy. |
+| **GĐ 1** | `17/12 – 18/12` | 🟡 **~70%** | ✅ `ShadowCrawler`, `ShadowSlime`, `ShadowWeaver` (có thu dây 5s) + Prefabs (`35d27cf`)<br>✅ Cụm Lore/Codex (`MemoryFragmentSO`, `CodexManager`, `LoreStele`, `Fragment_01/02`) (`35d27cf`)<br>✅ `LVL02` Phòng 1 (`Room_LVL02_01_WindIntro`) + Build Settings<br>⬜ Còn lại: `LVL02` Phòng 2, 3 (Boran + Lore #01), 4 + chỉnh spawn `Portal_To_LVL02` trên Hub. | **Bàn giao Scene `LVL02` cho Huy làm Art Pass tối `18/12`.** |
+| **GĐ 2** | `19/12 – 20/12` | ⬜ Chưa làm | Dựng `LVL03_EyeOfTheTempest.unity` bằng Tilemap chuẩn (cột gió `WindZone_Updraft`, gió đổi chiều 4s, gương tự động xoay mở Đại Bác, `[SLOT_HUY]_WindCoreBoss`, lối vòng về Hub); Nâng cấp `SaveManager.cs` 3 Slots + mã hóa JSON; Cập nhật `EditorBuildSettings`. | **Bàn giao Scene `LVL03` cho Huy làm Art Pass + thả `WindCoreBoss` tối `20/12`.** |
+| **GĐ 3** | `21/12 – 22/12` | ⬜ Chưa làm | Code `MainMenuUI.cs` + dựng `MainMenu.unity` (Continue, New Game 3 Slots, Settings, Codex, Credits, Quit); Hoàn thiện BGM/SFX còn thiếu (`M09.06`). | Không đụng Scene Huy đang làm Art Pass. |
+| **GĐ 4** | `23/12 – 24/12` | ⬜ Chưa làm | Tắt `demoUnlockForge = false`, gỡ `Cannon_Hub_Test`, dọn debug; Chạy ký đủ **7 test case QA**; Build `.exe` Windows 60FPS; Merge `main` gắn tag `v1.0-defense`. | **Cùng Huy playtest toàn tuyến & chốt kịch bản Demo `25/12`.** |
+| **Phụ lục** | *Nếu dư giờ `23–24/12`* | ⬜ Làm sau | `MapUI.cs` + `MapRoomNode.cs` + `MapCanvas.prefab` (Bản đồ toàn map bấm `Tab`/`M`). | Độc lập hoàn toàn. |
 
 ### Quy tắc kỹ thuật bắt buộc (Unity `6000.6.6f1`)
 - Luôn dùng `FindAnyObjectByType<T>()` (không dùng `FindFirstObjectByType<T>()` bị cảnh báo `CS0618`).
@@ -42,7 +43,7 @@
 
 ---
 
-# 2. GIAI ĐOẠN 0 — VÁ LỖI NGẦM `WindZone` & TẠO PREFAB CỘT GIÓ NÂNG (30 PHÚT)
+# 2. GIAI ĐOẠN 0 — VÁ LỖI NGẦM `WindZone` & TẠO PREFAB CỘT GIÓ NÂNG ✅ HOÀN THÀNH (`a07c71c`)
 
 ## 2.1 Tại sao phải vá `WindZone` trước khi dựng `LVL-02` & `LVL-03`?
 1. **Lỗi ngầm không lệch đạn:** Cả `WindZone.prefab` và `LightProjectile.prefab` hiện đều không có `Rigidbody2D`, nên Unity Physics 2D **không bao giờ gọi `OnTriggerStay2D`** giữa gió và đạn.
@@ -108,9 +109,9 @@ Mở `Assets/Project/Scripts/Environment/Puzzles/WindZone.cs` và cập nhật *
 
 ---
 
-# 3. GIAI ĐOẠN 1 — 3 QUÁI MỚI, CỤM LORE/CODEX & GREY-BOX `LVL-02` (17/12 – 18/12)
+# 3. GIAI ĐOẠN 1 — 3 QUÁI MỚI, CỤM LORE/CODEX & DỰNG `LVL-02` (17/12 – 18/12) 🟡 ĐANG LÀM (~70%)
 
-## 3.1 Code + Prefab 3 loại Quái mới (`M06.03`)
+## 3.1 Code + Prefab 3 loại Quái mới (`M06.03`) ✅ HOÀN THÀNH (`35d27cf`)
 
 > **Quy tắc chung cho cả 3 Prefab Quái:**
 > - **Root Layer:** `Enemy` (Layer `9`)
@@ -945,7 +946,7 @@ namespace CradleOfLight.Enemies.AI
 
 ---
 
-## 3.2 Code cụm Lore & Thư viện Codex (`M05.05`, `M07.04`)
+## 3.2 Code cụm Lore & Thư viện Codex (`M05.05`, `M07.04`) ✅ HOÀN THÀNH (`35d27cf`)
 
 ### A. `MemoryFragmentSO.cs`
 - **Tạo file:** `Assets/Project/Scripts/Upgrades/MemoryFragmentSO.cs`
@@ -1250,119 +1251,129 @@ LVL02_WhisperingCaverns
 
 ---
 
-### Bảng tọa độ chi tiết từng phòng (`X: -4 → 120`, `Y: -5 → 22`)
+### Bảng tọa độ chi tiết từng phòng (đã chuẩn hóa theo Phòng 1 thực tế trên `LVL02_WhisperingCaverns.unity`)
 
-#### Phòng 1 — `Room_LVL02_01_WindIntro` (`X: 0 → 34`, `Y: 0 → 11`) — *Nhập môn gió ngang lệch đạn*
-- **Vẽ Tile (`Tilemap_Ground`):**
-  - Tường chắn trái: `X: -4..-1`, `Y: -4..13`
-  - Sàn chính: `X: 0..33`, `Y: -4..-1` *(mặt sàn `Y = 0`)*
-  - Trần phòng: `X: 0..33`, `Y: 11..13`
-  - Bục đá thấp giữa phòng (tạo điểm nhấn địa hình): `X: 14..16`, `Y: 0..1`
-  - Vách đá phía trên cửa `SealGate` (chừa khe đi cao `3u` từ `Y = 0..2`): `X: 31..33`, `Y: 3..10`
-- **Vẽ Tile (`Tilemap_OneWayPlatform`):** `X: 6..9`, `Y: 2` *(bậc phụ tùy chọn)*.
-- **Vẽ nền tối (`Tilemap_Background`):** Phủ kín nền hang `X: 0..33`, `Y: 0..10`.
-- **Đặt Objects (con của `Room_LVL02_01_WindIntro`):**
+> **Quy ước chung của toàn Scene `LVL02` (đã áp dụng thực tế ở Phòng 1):**
+> - Mọi object `Room_LVL02_0X_*` đặt **`Transform Position = (0, 0, 0)`**, căn vùng Trigger bằng `BoxCollider2D.Offset` và `Size` để Local Position của mọi object con trùng 100% World Position.
+> - Sàn tầng trệt vẽ tại `Y = -6..-1` → bề mặt đứng của Player là **`Y = 0.0`**.
+> - Trần tầng trệt vẽ tại `Y = 10..12` → mặt dưới trần là **`Y = 10.0`** *(chừa độ cao lòng hang `10 units`)*.
+> - Do pivot prefab: `CheckpointAltar` và `RemotePedestal` đặt ở **`Y = mặt_sàn + 0.5`**; `SealGate` đặt ở **`Y = mặt_sàn`**.
 
-| Object / Prefab | Position `(X, Y, Z)` | Thông số Inspector quan trọng |
+#### Phòng 1 — `Room_LVL02_01_WindIntro` (`X: -2 → 32`, `Y: 0 → 10`) — ✅ HOÀN THÀNH *(đã test & chặn cheese bắn thẳng)*
+- **Tile thực tế đã vẽ (`Tilemap_Ground` — 415 tiles):**
+  - Tường trái: `X: -5..-2`, `Y: -6..12`
+  - Sàn chính: `X: -2..32`, `Y: -6..-1` *(mặt sàn `Y = 0`)*
+  - Trần phòng: `X: -2..32`, `Y: 10..12` *(mặt dưới trần `Y = 10`)*
+  - Bục đá giữa phòng: `X: 13..15`, `Y: 0` *(mặt bục `Y = 1.0`, dùng đứng ngắm bù gió)*
+  - Tường chắn & gờ đá chống bắn thẳng bên dưới `EnergyPylon`:
+    - `X: 27..32`, `Y: 6..7` *(gờ đá nhô ra chặn đường bắn thẳng từ sàn dưới!)*
+    - `X: 29..32`, `Y: 5` và `Y: 8..9`
+    - `X: 30..32`, `Y: 3..4` *(chừa khe cửa cao `3u` từ `Y = 0..2` cho `SealGate`)*
+- **Tile thực tế (`Tilemap_OneWayPlatform`):** `X: 6..8`, `Y: 2` *(3 tiles)*.
+- **Objects thực tế trong `Room_LVL02_01_WindIntro` (Transform `(0, 0, 0)`):**
+
+| Object / Prefab | Position `(X, Y, Z)` | Thông số Inspector thực tế |
 | :--- | :---: | :--- |
-| `Room_LVL02_01_WindIntro` (`RoomController`) | `(17, 5.5, 0)` | `BoxCollider2D` (`Is Trigger = true`, `Size = (34, 11)`) \| `Room ID = "LVL02_Room1"` |
-| `Portal_BackToHub` (`ScenePortalTrigger`) | `(0.5, 1.5, 0)` | `Scale = (1.5, 4, 1)` \| `Target Scene = "AREA02_TheCradle_Hub"`, `Target Spawn = (91, -3, 0)`, `Facing = -1`, `Require Interact = false` |
-| `CheckpointAltar` | `(5, 0, 0)` | `Checkpoint ID = "CP_LVL02_01"` \| `Hint Text = "Gió ngang làm cong tia sáng — hãy ngắm lệch sang phải để bù gió rồi dội qua gương!"` |
-| `WindZone` | `(19, 5, 0)` | `BoxCollider2D Size = (18, 6)` *(phủ `X: 10..28, Y: 2..8`, chừa sát sàn đứng ngắm)* \| `Zone Type = Gust_Horizontal`, `Wind Vector = (-1, 0)`, `Is Periodic = false`, `Player Push Speed = 3.5`, **`Projectile Deflect Force = 1.6`** |
-| `RemotePedestal` | `(11, 0, 0)` | Kéo `ReflectionMirror` bên dưới vào `Linked Mirror` |
-| `ReflectionMirror` | `(19, 9.2, 0)` | `Type = Steerable_Pedestal`, `Current Angle = 90` *(bấm `[F]` 1 lần thành `135°` → đạn từ dưới ngắm bù gió sang phải bay lên gương sẽ nảy ngang sang phải trúng Pylon!)* |
-| `EnergyPylon` | `(29, 9.2, 0)` | `Is Timed = false` \| `Target Behaviours`: kéo `SealGate_LVL02_01` + `Room_LVL02_01_WindIntro` |
-| `SealGate` (`SealGate_LVL02_01`) | `(32, 0, 0)` | `Gate ID = "GATE_LVL02_01"` |
-| `LightShardPickup` (×2) | `(15, 2.8, 0)` & `(23, 1, 0)` | Mảnh sáng thưởng dẫn hướng |
+| `Room_LVL02_01_WindIntro` (`RoomController`) | `(0, 0, 0)` | `BoxCollider2D`: `Offset = (16, 5.5)`, `Size = (34, 11)` \| `Room ID = "LVL02_Room1"` |
+| `PlayerSpawnPoint` & `Player` (`PLAYER_SPAWN`) | `(0, 1, 0)` | *(Có thể nhích sang `(2, 1, 0)` nếu muốn cách xa Portal hơn)* |
+| `Portal_BackToHu` (`ScenePortalTrigger`) | `(-1.5, 1.5, 0)` | `Scale = (1.5, 4, 1)` \| `Target Scene = "AREA02_TheCradle_Hub"`, `Target Spawn = (91, -2, 0)`, `Facing = -1` |
+| `CheckpointAltar` | `(5, 0.5, 0)` | `Checkpoint ID = "CP_LVL02_01"` \| `Hint Text = "Gió ngang làm cong tia sáng — hãy ngắm lệch sang phải để bù gió rồi dội qua gương!"` |
+| `WindZone` | `(19, 5, 0)` | `BoxCollider2D Size = (18, 6)` \| `Wind Vector = (-1, 0)`, `Is Periodic = false`, `Player Push Speed = 3.5`, **`Projectile Deflect Force = 1.6`** |
+| `RemotePedestal` | `(11, 0.5, 0)` | `Linked Mirror` = `ReflectionMirror` |
+| `ReflectionMirror` + `Mirror_Chain` | `(19, 8.8, 0)` & `(19, 9.74, 0)` | `Type = Steerable_Pedestal`, `Current Angle = 90` *(xoay 1 lần thành `135°`)*; `Mirror_Chain` `Size.y = 1.78` |
+| `EnergyPylon` | `(29.3, 9.7, 0)` | **`Rotation Z = 90°`** *(hitbox nằm gọn ngoài tường tại `(28.5, 9.7)`)* \| `Target Behaviours`: `SealGate_LVL02_01`, `Room_LVL02_01_WindIntro` |
+| `SealGate_LVL02_01` (`SealGate`) | `(31.5, 0, 0)` | `Gate ID = "GATE_LVL02_01"` |
+| `LightShardPickup` (×2) | `(15, 1.1, 0)` & `(23, 0.1, 0)` | — |
 
 ---
 
-#### Phòng 2 — `Room_LVL02_02_LaunchChasm` (`X: 34 → 76`, `Y: 0 → 11`) — *Vực Launch, `ShadowCrawler`, `ShadowSlime` & Ngã rẽ Boran*
+#### Phòng 2 — `Room_LVL02_02_LaunchChasm` (`X: 33 → 75`, `Y: 0 → 10`) — ⬜ LÀM TIẾP NGÀY `18/12`
+*(Nối liền sát mép phải Phòng 1 tại **`X = 33`**, đồng bộ trần `Y = 10..12`!)*
 - **Vẽ Tile (`Tilemap_Ground`):**
-  - Bờ 1: `X: 34..40`, `Y: -4..-1`
-  - **Vực 1 rộng `6 tile`:** để trống `X: 41..46`
-  - Đảo giữa (bờ 2 — dài `10u` cho `ShadowCrawler` tuần tra): `X: 47..56`, `Y: -4..-1`
-  - **Vực 2 rộng `6 tile`:** để trống `X: 57..62`
-  - Bờ 3: `X: 63..75`, `Y: -4..-1`
-  - Bục đá cao để Launch rẽ lên Phòng 3 (Boran): `X: 65..69`, `Y: 4..4` *(mặt bục `Y = 5`, cao `5u` vừa tầm Launch)*
-  - Trần phòng: `X: 34..58`, `Y: 10..12` và `X: 65..75`, `Y: 10..12` *(**CHỪA LỖI LÊN PHÒNG 3** ở `X: 59..64`!)*
+  - Bờ 1 (nối liền Phòng 1): `X: 33..39`, `Y: -6..-1`
+  - **Vực 1 rộng `6 tile`:** để trống `X: 40..45`
+  - Đảo giữa (bờ 2 — dài `10u` cho `ShadowCrawler` tuần tra): `X: 46..55`, `Y: -6..-1`
+  - **Vực 2 rộng `6 tile`:** để trống `X: 56..61`
+  - Bờ 3: `X: 62..74`, `Y: -6..-1`
+  - Bục đá cao để Launch rẽ lên Phòng 3 (Boran): `X: 64..68`, `Y: 4` *(mặt bục `Y = 5`, cao `5u` vừa tầm Launch)*
+  - Trần phòng: `X: 33..57`, `Y: 10..12` và `X: 64..74`, `Y: 10..12` *(**CHỪA LỖI LÊN PHÒNG 3** ở `X: 58..63`!)*
 - **Vẽ Tile (`Tilemap_OneWayPlatform`):**
-  - Bậc lên Phòng 3: `X: 60..64`, `Y: 7` *(nhảy thường từ bục `Y = 5` lên `Y = 8` → nhảy lên sàn Phòng 3 ở `Y = 11`!)*.
-- **Đặt Objects (con của `Room_LVL02_02_LaunchChasm`):**
+  - Bậc lên Phòng 3: `X: 59..63`, `Y: 7` *(nhảy thường từ bục `Y = 5` lên `Y = 8` → nhảy lên sàn Phòng 3 ở `Y = 11`!)*.
+- **Đặt Objects (con của `Room_LVL02_02_LaunchChasm` — Transform `(0, 0, 0)`):**
 
 | Object / Prefab | Position `(X, Y, Z)` | Thông số Inspector quan trọng |
 | :--- | :---: | :--- |
-| `Room_LVL02_02_LaunchChasm` (`RoomController`) | `(55, 5.5, 0)` | `BoxCollider2D` (`Size = (42, 11)`) \| `Room ID = "LVL02_Room2"` |
-| `CheckpointAltar` | `(36, 0, 0)` | `Checkpoint ID = "CP_LVL02_02"` |
-| `DarkAbyss` (×2) | `(44, -4.5, 0)` & `(60, -4.5, 0)` | `BoxCollider2D Size = (10, 2)` mỗi hố |
-| `DarkSpikes` (×2) | `(40, 0.2, 0)` & `(74, 0.2, 0)` | Đặt gọn sát mép/góc để không vướng đường tuần tra của Crawler |
-| `RespawnPoint` (`SafeRespawnTrigger` ×3) | `(38.5, 0.5, 0)`, `(49, 0.5, 0)`, `(65, 0.5, 0)` | Lưu điểm đứng an toàn ở đầu mỗi bờ |
-| **`ShadowCrawler`** | `(52, 0.6, 0)` | Tuần tra trên đảo giữa `X: 47..56` (`Patrol Speed = 2`, `Charge Speed = 5.5`, `Detect Range = 4`) |
-| **`ShadowSlime`** | `(71, 0.6, 0)` | Đón đầu trên bờ 3 (`Attack Range = 6`, `Telegraph = 0.5s`, `Projectile Speed = 6`) |
-| `LightShardPickup` (×2) | `(67, 6.2, 0)` & `(62, 9.2, 0)` | Dẫn mắt người chơi nhìn thấy lối rẽ lên nhánh Boran |
+| `Room_LVL02_02_LaunchChasm` (`RoomController`) | `(0, 0, 0)` | `BoxCollider2D`: `Offset = (54, 5.0)`, `Size = (42, 10)` \| `Room ID = "LVL02_Room2"` |
+| `CheckpointAltar` | `(35, 0.5, 0)` | `Checkpoint ID = "CP_LVL02_02"` |
+| `DarkAbyss` (×2) | `(43, -4.5, 0)` & `(59, -4.5, 0)` | `BoxCollider2D Size = (10, 2)` mỗi hố |
+| `DarkSpikes` (×2) | `(39, 0.2, 0)` & `(73, 0.2, 0)` | Đặt gọn sát mép/góc để không vướng đường tuần tra của Crawler |
+| `RespawnPoint` (`SafeRespawnTrigger` ×3) | `(37.5, 0.5, 0)`, `(48, 0.5, 0)`, `(64, 0.5, 0)` | Lưu điểm đứng an toàn ở đầu mỗi bờ |
+| **`ShadowCrawler`** | `(51, 0.6, 0)` | Tuần tra trên đảo giữa `X: 46..55` (`Patrol Speed = 2`, `Charge Speed = 5.5`, `Detect Range = 4`) |
+| **`ShadowSlime`** | `(70, 0.6, 0)` | Đón đầu trên bờ 3 (`Attack Range = 6`, `Telegraph = 0.5s`, `Projectile Speed = 6`) |
+| `LightShardPickup` (×2) | `(66, 6.2, 0)` & `(61, 9.2, 0)` | Dẫn mắt người chơi nhìn thấy lối rẽ lên nhánh Boran |
 
 ---
 
-#### Phòng 3 — `Room_LVL02_03_BoranBranch` (`X: 54 → 96`, `Y: 11 → 21`) — *Nhánh phụ `SQ-01` Giải cứu Boran & Mảnh Ký Ức `#01`*
+#### Phòng 3 — `Room_LVL02_03_BoranBranch` (`X: 53 → 95`, `Y: 11 → 21`) — ⬜ LÀM TIẾP NGÀY `18/12` (*Giải cứu Boran `SQ-01` & Mảnh `#01`*)
 - **Vẽ Tile (`Tilemap_Ground`):**
-  - Tường trái: `X: 52..53`, `Y: 10..22` | Tường phải: `X: 96..97`, `Y: 10..22`
-  - Trần phòng: `X: 54..95`, `Y: 21..22`
-  - Sàn bờ trái (vào từ Phòng 2): `X: 54..58`, `Y: 10..10` và `X: 65..66`, `Y: 10..10` *(mặt sàn `Y = 11`)*
-  - **Vực gió rộng `6 tile`:** để trống `X: 67..72`, `Y: 10` *(rớt xuống sẽ đáp an toàn xuống bờ 3 Phòng 2)*
-  - Bệ giam Boran + Bia Ký Ức: `X: 73..90`, `Y: 10..10` và `X: 94..95`, `Y: 10..10` *(**CHỪA KHE LỐI TẮT** rộng `3 tile` tại `X: 91..93, Y: 10` thông xuống Phòng 4!)*
-  - Vách trên cửa tắt: `X: 88..90`, `Y: 14..20` *(chừa khe cửa `Y = 11..13` cho `SealGate`)*
+  - Tường trái: `X: 51..52`, `Y: 10..22` | Tường phải: `X: 95..96`, `Y: 10..22`
+  - Trần phòng: `X: 53..94`, `Y: 21..22`
+  - Sàn bờ trái (vào từ Phòng 2): `X: 53..57`, `Y: 10` và `X: 64..65`, `Y: 10` *(mặt sàn `Y = 11`)*
+  - **Vực gió rộng `6 tile`:** để trống `X: 66..71`, `Y: 10` *(rớt xuống sẽ đáp an toàn xuống bờ 3 Phòng 2)*
+  - Bệ giam Boran + Bia Ký Ức: `X: 72..89`, `Y: 10` và `X: 93..94`, `Y: 10` *(**CHỪA KHE LỐI TẮT** rộng `3 tile` tại `X: 90..92, Y: 10` thông xuống Phòng 4!)*
+  - Vách trên cửa tắt: `X: 87..89`, `Y: 14..20` *(chừa khe cửa `Y = 11..13` cho `SealGate`)*
 - **Vẽ Tile (`Tilemap_OneWayPlatform`):**
-  - Nắp lỗ leo lên từ Phòng 2: `X: 59..64`, `Y: 10`
-  - Nắp khe lối tắt xuống Phòng 4: `X: 91..93`, `Y: 10` *(đi được 2 chiều sau khi mở cửa!)*
-- **Đặt Objects (con của `Room_LVL02_03_BoranBranch`):**
+  - Nắp lỗ leo lên từ Phòng 2: `X: 58..63`, `Y: 10`
+  - Nắp khe lối tắt xuống Phòng 4: `X: 90..92`, `Y: 10` *(đi được 2 chiều sau khi mở cửa!)*
+- **Đặt Objects (con của `Room_LVL02_03_BoranBranch` — Transform `(0, 0, 0)`):**
 
 | Object / Prefab | Position `(X, Y, Z)` | Thông số Inspector quan trọng |
 | :--- | :---: | :--- |
-| `Room_LVL02_03_BoranBranch` (`RoomController`) | `(75, 16, 0)` | `BoxCollider2D` (`Size = (42, 10)`) \| `Room ID = "LVL02_Room3_Boran"` |
-| `CheckpointAltar` | `(56.5, 11, 0)` | `Checkpoint ID = "CP_LVL02_Boran"` \| `Hint Text = "Bắn dội gương bù gió phá lồng hắc thạch, hoặc Phóng Thân qua vực rồi giữ [F] giải cứu Boran!"` |
-| `WindZone` | `(70, 15.5, 0)` | `BoxCollider2D Size = (10, 8)` \| `Wind Vector = (-1, 0)`, `Is Periodic = false`, `Player Push Speed = 3.0`, **`Projectile Deflect Force = 1.6`** |
-| `RemotePedestal` | `(65.5, 11, 0)` | Kéo `ReflectionMirror` bên dưới vào `Linked Mirror` |
-| `ReflectionMirror` | `(78, 18.8, 0)` | `Type = Steerable_Pedestal`, `Current Angle = 180` *(xoay 1 lần thành `225°` pháp tuyến xuống-trái → đạn bắn chéo từ bờ trái xuyên gió lên gương sẽ nảy thẳng xuống `ShadowCage` tại `(78, 11.5)`!)* |
-| **`ShadowCage`** | `(78, 11.5, 0)` | `Durability = 2` \| Kéo `BoranNPC` vào ô `Jailed NPC` |
-| **`BoranNPC`** | `(78, 11.3, 0)` | **CỰC QUAN TRỌNG:** `Is Forge Station = false`, `Demo Unlock Forge = false`, `State = Trapped`, `Npc ID = "NPC_Boran"` |
-| **`LoreStele`** | `(83.5, 11.5, 0)` | `Fragment ID = 1`, `Fallback Fragment = Fragment_01` |
-| `EnergyPylon` | `(86.5, 14.5, 0)` | Nối `Target Behaviours` tới `SealGate_LVL02_BORAN_SHORTCUT` + `Room_LVL02_03_BoranBranch` |
-| `SealGate` (`SealGate_LVL02_BORAN_SHORTCUT`) | `(89, 11, 0)` | `Gate ID = "GATE_LVL02_BORAN_SHORTCUT"` *(mở 2 chiều sang khe lối tắt `X: 91..93`)* |
+| `Room_LVL02_03_BoranBranch` (`RoomController`) | `(0, 0, 0)` | `BoxCollider2D`: `Offset = (74, 16)`, `Size = (42, 10)` \| `Room ID = "LVL02_Room3_Boran"` |
+| `CheckpointAltar` | `(55.5, 11.5, 0)` | `Checkpoint ID = "CP_LVL02_Boran"` \| `Hint Text = "Bắn dội gương bù gió phá lồng hắc thạch, hoặc Phóng Thân qua vực rồi giữ [F] giải cứu Boran!"` |
+| `WindZone` | `(69, 15.5, 0)` | `BoxCollider2D Size = (10, 8)` \| `Wind Vector = (-1, 0)`, `Is Periodic = false`, `Player Push Speed = 3.0`, **`Projectile Deflect Force = 1.6`** |
+| `RemotePedestal` | `(64.5, 11.5, 0)` | Kéo `ReflectionMirror` bên dưới vào `Linked Mirror` |
+| `ReflectionMirror` | `(77, 18.8, 0)` | `Type = Steerable_Pedestal`, `Current Angle = 180` *(xoay 1 lần thành `225°` pháp tuyến xuống-trái → bắn chéo từ bờ trái xuyên gió lên gương sẽ nảy thẳng xuống `ShadowCage` tại `(77, 11.5)`!)* |
+| **`ShadowCage`** | `(77, 11.5, 0)` | `Durability = 2` \| Kéo `BoranNPC` vào ô `Jailed NPC` |
+| **`BoranNPC`** | `(77, 11.3, 0)` | **CỰC QUAN TRỌNG:** `Is Forge Station = false`, `Demo Unlock Forge = false`, `State = Trapped`, `Npc ID = "NPC_Boran"` |
+| **`LoreStele`** | `(82.5, 11.5, 0)` | `Fragment ID = 1`, `Fallback Fragment = Fragment_01` |
+| `EnergyPylon` | `(85.5, 14.5, 0)` | Nối `Target Behaviours` tới `SealGate_LVL02_BORAN_SHORTCUT` + `Room_LVL02_03_BoranBranch` |
+| `SealGate` (`SealGate_LVL02_BORAN_SHORTCUT`) | `(88, 11, 0)` | `Gate ID = "GATE_LVL02_BORAN_SHORTCUT"` *(mở 2 chiều sang khe lối tắt `X: 90..92`)* |
 
 ---
 
-#### Phòng 4 — `Room_LVL02_04_ExitTempest` (`X: 76 → 116`, `Y: 0 → 10`) — *Phòng tối Hoa Soi Sáng + Gương vượt vách che → Cổng sang `LVL-03`*
+#### Phòng 4 — `Room_LVL02_04_ExitTempest` (`X: 75 → 115`, `Y: 0 → 10`) — ⬜ LÀM TIẾP NGÀY `18/12` (*Hoa Soi Sáng + Gương vượt vách che → Cổng `LVL-03`*)
 - **Vẽ Tile (`Tilemap_Ground`):**
-  - Sàn chính: `X: 76..115`, `Y: -4..-1` *(mặt sàn `Y = 0`)*
-  - Trần phòng: `X: 76..90`, `Y: 10..10` và `X: 94..115`, `Y: 10..13` *(khớp khe `X: 91..93` nối Phòng 3!)*
-  - Tường chắn phải: `X: 116..119`, `Y: -4..13`
-  - Bục cao bên phải (đặt `ShadowSlime` & `EnergyPylon`): `X: 98..106`, `Y: 4..4` *(mặt bục `Y = 5`)*
-  - Vách đá che phía trước bục (chặn bắn thẳng từ sàn dưới): `X: 97..97`, `Y: 4..7` *(đỉnh vách `Y = 8`)*
-  - Vách trên cửa cuối: `X: 109..111`, `Y: 3..9`
+  - Sàn chính: `X: 75..114`, `Y: -6..-1` *(mặt sàn `Y = 0`)*
+  - Trần phòng: `X: 75..89`, `Y: 10..10` và `X: 93..114`, `Y: 10..12` *(khớp khe `X: 90..92` nối Phòng 3!)*
+  - Tường chắn phải: `X: 115..118`, `Y: -6..12`
+  - Bục cao bên phải (đặt `ShadowSlime` & `EnergyPylon`): `X: 97..105`, `Y: 4` *(mặt bục `Y = 5`)*
+  - Vách đá che phía trước bục (chặn bắn thẳng từ sàn dưới): `X: 96`, `Y: 4..7` *(đỉnh vách `Y = 8`)*
+  - Vách trên cửa cuối: `X: 108..110`, `Y: 3..9`
 - **Vẽ Tile (`Tilemap_OneWayPlatform`):**
-  - Bậc thang lối tắt lên/xuống Phòng 3: `X: 91..93`, `Y: 4` và `Y: 7`.
-- **Đặt Objects (con của `Room_LVL02_04_ExitTempest`):**
+  - Bậc thang lối tắt lên/xuống Phòng 3: `X: 90..92`, `Y: 4` và `Y: 7`.
+- **Đặt Objects (con của `Room_LVL02_04_ExitTempest` — Transform `(0, 0, 0)`):**
 
 | Object / Prefab | Position `(X, Y, Z)` | Thông số Inspector quan trọng |
 | :--- | :---: | :--- |
-| `Room_LVL02_04_ExitTempest` (`RoomController`) | `(96, 5, 0)` | `BoxCollider2D` (`Size = (40, 10)`) \| `Room ID = "LVL02_Room4"` \| Kéo `Room4_AmbientLight`, `EnergyPylon`, `CheckpointAltar` vào Inspector |
-| `Room4_AmbientLight` (`Spot Light 2D` / `Freeform Light 2D`) | `(96, 5, 0)` | `Intensity = 0.2`, phủ trọn Phòng 4 để `RadiantBloom` nâng sáng lên `1.0` |
-| `CheckpointAltar` | `(78, 0, 0)` | `Checkpoint ID = "CP_LVL02_04"` \| `Hint Text = "Thắp sáng Hoa Soi Sáng, vặn bệ xoay gương rồi bắn vượt qua vách đá!"` |
-| `RadiantBloom` | `(82, 2.2, 0)` | Kéo `Room4_AmbientLight` vào `Ambient Room Light` |
-| **`ShadowCrawler`** | `(88, 0.6, 0)` | Tuần tra sàn dưới |
-| **`ShadowSlime`** | `(101, 5.6, 0)` | Đứng trên bục cao `Y = 5` bắn gai xuống |
-| `RemotePedestal` | `(85, 0, 0)` | Kéo `ReflectionMirror` bên dưới vào `Linked Mirror` |
-| `ReflectionMirror` | `(92, 9.0, 0)` | `Type = Steerable_Pedestal`, `Current Angle = 90` *(xoay 1 lần thành `135°` → đứng ở `(92, 0)` bắn thẳng lên sẽ nảy ngang qua trên đỉnh vách che `Y = 8` trúng thẳng `EnergyPylon`!)* |
-| `EnergyPylon` | `(104.5, 9.0, 0)` | Nối `Target Behaviours` tới `SealGate_LVL02_EXIT` + `Room_LVL02_04_ExitTempest` |
-| `SealGate` (`SealGate_LVL02_EXIT`) | `(110, 0, 0)` | `Gate ID = "GATE_LVL02_EXIT"` |
-| `Portal_ToLVL03` (`ScenePortalTrigger`) | `(114.5, 1.5, 0)` | `Scale = (1.5, 4, 1)` \| `Target Scene = "LVL03_EyeOfTheTempest"`, `Target Spawn = (3, 1, 0)`, `Facing = 1` |
+| `Room_LVL02_04_ExitTempest` (`RoomController`) | `(0, 0, 0)` | `BoxCollider2D`: `Offset = (95, 5)`, `Size = (40, 10)` \| `Room ID = "LVL02_Room4"` \| Kéo `Room4_AmbientLight`, `EnergyPylon`, `CheckpointAltar` vào Inspector |
+| `Room4_AmbientLight` (`Spot Light 2D` / `Freeform Light 2D`) | `(95, 5, 0)` | `Intensity = 0.2`, phủ trọn Phòng 4 để `RadiantBloom` nâng sáng lên `1.0` |
+| `CheckpointAltar` | `(77, 0.5, 0)` | `Checkpoint ID = "CP_LVL02_04"` \| `Hint Text = "Thắp sáng Hoa Soi Sáng, vặn bệ xoay gương rồi bắn vượt qua vách đá!"` |
+| `RadiantBloom` | `(81, 2.2, 0)` | Kéo `Room4_AmbientLight` vào `Ambient Room Light` |
+| **`ShadowCrawler`** | `(87, 0.6, 0)` | Tuần tra sàn dưới |
+| **`ShadowSlime`** | `(100, 5.6, 0)` | Đứng trên bục cao `Y = 5` bắn gai xuống |
+| `RemotePedestal` | `(84, 0.5, 0)` | Kéo `ReflectionMirror` bên dưới vào `Linked Mirror` |
+| `ReflectionMirror` | `(91, 8.8, 0)` | `Type = Steerable_Pedestal`, `Current Angle = 90` *(xoay 1 lần thành `135°` → bắn thẳng lên nảy ngang qua đỉnh vách `Y = 8` trúng `EnergyPylon`!)* |
+| `EnergyPylon` | `(104.3, 8.8, 0)` | **`Rotation Z = 90°`** \| Nối `Target Behaviours` tới `SealGate_LVL02_EXIT` + `Room_LVL02_04_ExitTempest` |
+| `SealGate` (`SealGate_LVL02_EXIT`) | `(109, 0, 0)` | `Gate ID = "GATE_LVL02_EXIT"` |
+| `Portal_ToLVL03` (`ScenePortalTrigger`) | `(113.5, 1.5, 0)` | `Scale = (1.5, 4, 1)` \| `Target Scene = "LVL03_EyeOfTheTempest"`, `Target Spawn = (2, 1, 0)`, `Facing = 1` |
 
 ---
 
-### Đồng bộ cổng 2 chiều trên `AREA02_TheCradle_Hub.unity`
-- Trong `AREA02_TheCradle_Hub.unity`, bạn **đã đặt sẵn** `Portal_To_LVL02` tại `(94, -2, 0)`. Chỉ cần kiểm tra/chỉnh 2 thông số trên Inspector của nó:
+### Đồng bộ cổng 2 chiều trên `AREA02_TheCradle_Hub.unity` *(làm sau khi xong LVL-02)*
+- Trong `AREA02_TheCradle_Hub.unity`, bạn **đã đặt sẵn** `Portal_To_LVL02` tại `(94, -2, 0)`. Kiểm tra/chỉnh 2 thông số:
   - `Target Scene Name`: **`LVL02_WhisperingCaverns`** *(đã đúng sẵn)*
-  - `Target Spawn Position`: **`(3, 1, 0)`**
+  - `Target Spawn Position`: **`(0, 1, 0)`** *(hoặc `(2, 1, 0)` khớp `PlayerSpawnPoint` của `LVL02`)*
   - `Spawn Facing Direction`: **`1`**
 - Commit & bàn giao Scene `LVL02_WhisperingCaverns.unity` cho Huy làm Art Pass tối `18/12`!
 
@@ -2403,3 +2414,36 @@ namespace CradleOfLight.UI
 ```csharp
 if (MapUI.Instance != null && MapUI.Instance.IsOpen) return;
 ```
+
+
+---
+
+# 8. CONVERSATION HANDOFF — `conversation_in_17122026`
+
+> **Mục đích:** Tóm tắt ngữ cảnh phiên làm việc ngày `17/12/2026` (Thuận làm việc trên máy net, nhánh `ruby`) để phiên chat ngày mai (`18/12/2026`) nắm bắt ngay 100% hiện trạng mà không cần rà soát lại từ đầu.
+
+## 8.1 Những gì đã hoàn thành trong ngày `17/12/2026`
+1. **Kiểm kê toàn bộ repo & lập kế hoạch chốt cuối (`planing_final_for_thuan.md`):**
+   - Xác nhận phân công: `MainMenuUI.cs` + `MainMenu.unity` là của Thuận (đưa vào GĐ 3); `MapUI` (bản đồ toàn map bấm `Tab`/`M`, bỏ minimap theo ý kiến thầy) để ở Phụ lục làm sau cùng.
+   - Bỏ cách dựng Greybox rời, chuẩn hóa dựng `LVL02` & `LVL03` trực tiếp bằng cách Duplicate `AREA02_TheCradle_Hub.unity` (`CORE_and_UI`, `PLAYER_SPAWN`, `ROOMS_and_PUZZLES`, `ParallaxBackground`, `Grid` với 3 Tilemap).
+2. **Hoàn tất 100% Giai đoạn 0 — Commit `a07c71c`:**
+   - Phát hiện và vá lỗi ngầm Unity 2D khiến `WindZone` không làm lệch đạn (gắn `Rigidbody2D` `Body Type = Kinematic` vào `WindZone.prefab`), tách biến `projectileDeflectForce` độc lập trong `WindZone.cs`, thêm `windParticles.Clear()` khi đảo chiều.
+   - Tạo Prefab Variant `Assets/Project/Prefabs/Environment/WindZone_Updraft.prefab` (`Updraft_Vertical`, `Wind Vector = (0, 1)`, `Wind Force = 12`, particle xanh ngọc).
+3. **Hoàn tất 100% Giai đoạn 1.1 & 1.2 — Commit `35d27cf`:**
+   - Code + Prefab 3 quái mới: `ShadowCrawler`, `ShadowSlime`, `ShadowWeaver` (`Assets/Project/Scripts/Enemies/AI/` & `Assets/Project/Prefabs/Enemies/`).
+   - Fix lỗi **Compound Collider** trên `ShadowWeaver` (kiểm tra `bodyCollider.IsTouching(other)` để không bị trừ máu khi chạm `CeilingSensor`, tắt `ceilingSensor` khi rơi) và bổ sung trạng thái `Retracting` (**tự thu dây leo lên trần sau `5.0s` không detect thấy Player**).
+   - Code + Asset + Prefab cụm Lore/Codex: `MemoryFragmentSO.cs`, `CodexManager.cs` (gắn vào `GameManager.prefab`), `LoreStele.cs`, `Fragment_01.asset`, `Fragment_02.asset`, `LoreStele.prefab`.
+4. **Hoàn tất Phòng 1 của `LVL02_WhisperingCaverns.unity` (`Room_LVL02_01_WindIntro`) + thêm vào `EditorBuildSettings.asset`:**
+   - Đã chạy mô phỏng quỹ đạo đạn qua `WindZone` & `ReflectionMirror` thực tế: hạ `ReflectionMirror` xuống `(19, 8.8)`, `EnergyPylon` tại `(29.3, 9.7)` xoay `Z = 90°` (hitbox `(28.5, 9.7)`), và xây thêm gờ đá nhô ra `X: 27..32, Y: 6..7` để chặn hoàn toàn việc bắn thẳng bỏ qua gương.
+   - Toàn bộ thông số Phòng 1 thực tế đã được ghi lại ở mục `3.3` và các Phòng 2, 3, 4 đã được căn chỉnh nối tiếp sát từ **`X = 33`** (cùng quy ước `Room_*` Transform `(0, 0, 0)` + `BoxCollider2D.Offset`, trần `Y = 10..12`, sàn `Y = -6..-1`).
+
+## 8.2 Việc cần làm ngay đầu buổi ngày mai (`18/12/2026`)
+1. Tiếp tục mở `Assets/Project/Scenes/LVL02_WhisperingCaverns.unity` và dựng nốt **Phòng 2 (`X: 33..74`), Phòng 3 — Nhánh Boran + Lore `#01` (`X: 53..94, Y: 11..21`), và Phòng 4 (`X: 75..114`)** theo đúng bảng tọa độ đã đồng bộ ở mục `3.3`.
+2. Trên `AREA02_TheCradle_Hub.unity`, cập nhật `Portal_To_LVL02` → `Target Spawn Position = (0, 1, 0)` *(hoặc `(2, 1, 0)` khớp `PlayerSpawnPoint` của `LVL02`)* và test đi qua lại 2 chiều Hub ↔ LVL-02.
+3. Playtest trọn vẹn 4 phòng `LVL-02` (đạn cong gió, Launch qua vực 6 tile, `ShadowCrawler`, `ShadowSlime`, giải cứu `BoranNPC` trong `ShadowCage`, đọc `LoreStele #01`, mở cửa tắt 2 chiều), commit và **bàn giao Scene `LVL02_WhisperingCaverns.unity` cho Huy làm Art Pass tối `18/12`**.
+4. Nếu còn thời gian trong ngày `18/12` → chuyển sang **Giai đoạn 2** (dựng `LVL03_EyeOfTheTempest.unity` & nâng cấp `SaveManager.cs` 3 Slots).
+
+## 8.3 Prompt mẫu để mở phiên chat mới ngày mai (`18/12/2026`)
+Copy-paste đoạn này vào đầu cuộc trò chuyện mới để AI nắm ngữ cảnh ngay lập tức:
+
+> Hãy đọc mục `8. CONVERSATION HANDOFF — conversation_in_17122026` và mục `3.3` trong `@[Assets/GDD/planing_final_for_thuan.md]` để nắm toàn bộ hiện trạng nhánh `ruby` của Thuận sau ngày `17/12/2026`. Hôm nay (`18/12`) tôi muốn tiếp tục dựng nốt Phòng 2, 3, 4 của `LVL02_WhisperingCaverns.unity` (và chuyển tiếp Giai đoạn 2 nếu kịp). Hãy hỗ trợ tôi từng bước nhé!
