@@ -16,6 +16,8 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private WindZoneType zoneType = WindZoneType.Gust_Horizontal;
         [SerializeField] private Vector2 windVector = Vector2.left; // VD: (-1, 0) thổi ngược từ phải sang trái
         [SerializeField] private float windForce = 8.0f;
+        [Tooltip("Lực uốn cong đạn ánh sáng (nên để 1.5 - 2.5 ở LVL-02 để tạo đường cong parabol dễ ngắm bù).")]
+        [SerializeField] private float projectileDeflectForce = 2.0f;
         [SerializeField] private float playerPushSpeed = 4.0f; // Vận tốc đẩy lùi liên tục khi đứng trong luồng gió ngang
         [SerializeField] private float tailwindMultiplier = 1.3f;
         [SerializeField] private float headwindMultiplier = 0.5f;
@@ -100,6 +102,7 @@ namespace CradleOfLight.Environment.Puzzles
                 {
                     cycleTimer = 0f;
                     currentWindDir = -currentWindDir;
+                    if (windParticles != null) windParticles.Clear();
                     UpdateVisuals();
                     if (isPlayerInside && cachedHud != null) cachedHud.SetWindIndicator(isBlowing, currentWindDir);
                 }
@@ -161,7 +164,7 @@ namespace CradleOfLight.Environment.Puzzles
             }
             else if (isBlowing && other.gameObject.layer == LayerMask.NameToLayer("LightProjectile"))
             {
-                Vector2 windDelta = currentWindDir * (windForce * Time.fixedDeltaTime);
+                Vector2 windDelta = currentWindDir * (projectileDeflectForce * Time.fixedDeltaTime);
                 OnProjectileWindDeflect?.Invoke(other.gameObject, windDelta);
             }
         }
