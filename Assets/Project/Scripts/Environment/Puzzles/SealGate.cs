@@ -20,6 +20,8 @@ namespace CradleOfLight.Environment.Puzzles
         [Header("Movement & Colliders")]
         [SerializeField] private Transform gateDoorTransform;
         [SerializeField] private Collider2D barrierCollider;
+        [Tooltip("False = tắt collider khi mở (cửa bình thường). True = giữ nguyên collider Ground để dùng cửa làm cầu/bệ đứng sau khi nâng lên.")]
+        [SerializeField] private bool keepColliderWhenOpen = false;
         [SerializeField] private Vector3 openOffset = new Vector3(0f, 3.0f, 0f);
         [SerializeField] private float slideSpeed = 4.0f;
 
@@ -83,7 +85,7 @@ namespace CradleOfLight.Environment.Puzzles
             if (isOpen && !instant) return;
             isOpen = true;
 
-            if (barrierCollider != null) barrierCollider.enabled = false;
+            if (barrierCollider != null && !keepColliderWhenOpen) barrierCollider.enabled = false;
             if (gateAnimator != null) gateAnimator.SetBool(IsOpenHash, true);
 
             if (SaveManager.Instance != null && !string.IsNullOrEmpty(gateID))

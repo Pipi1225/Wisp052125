@@ -284,6 +284,68 @@ namespace CradleOfLight.Upgrades
             }
         }
 
+        [ContextMenu("Debug: Unlock FULL Player (All Abilities + All 8 Upgrades)")]
+        public void DebugUnlockFullPlayer()
+        {
+            if (!Application.isPlaying)
+            {
+                Debug.LogWarning("[UpgradeManager] Hãy bấm Play trước khi chạy Debug Unlock!");
+                return;
+            }
+
+            // 1. Mở toàn bộ kỹ năng cơ động (Launch, Air Dash, Kháng Gió)
+            PlayerAbilities abilities = FindAnyObjectByType<PlayerAbilities>();
+            if (abilities != null)
+            {
+                abilities.UnlockAbility(PlayerAbilities.AbilityLaunch);
+                abilities.UnlockAbility(PlayerAbilities.AbilityAirDash);
+                abilities.UnlockAbility(PlayerAbilities.AbilityZephyrResistance);
+            }
+
+            // 2. Mở toàn bộ 8 gói nâng cấp Lò rèn trong catalog (chỉ lưu trong RAM, không ghi đè file save)
+            for (int i = 0; i < catalog.Count; i++)
+            {
+                UpgradeItemSO item = catalog[i];
+                if (item == null || string.IsNullOrEmpty(item.upgradeID)) continue;
+
+                purchasedIDs.Add(item.upgradeID);
+                if (SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
+                {
+                    var savedList = SaveManager.Instance.CurrentData.purchasedUpgradeIDs;
+                    if (!savedList.Contains(item.upgradeID))
+                    {
+                        savedList.Add(item.upgradeID);
+                    }
+                }
+            }
+
+            // 3. Áp toàn bộ chỉ số lên Player & hồi đầy HP/Mana
+            ApplyAllPurchasedUpgradesToPlayer();
+
+            PlayerStats stats = FindAnyObjectByType<PlayerStats>();
+            stats?.RestoreFullStats();
+
+            Debug.Log($"[UpgradeManager] Debug: Đã mở FULL kỹ năng + {purchasedIDs.Count} nâng cấp Lò rèn cho Player!");
+        }
+
+        [ContextMenu("Debug: Unlock Launch + AirDash Only (Test LVL-02/03)")]
+        public void DebugUnlockMobilityOnly()
+        {
+            if (!Application.isPlaying)
+            {
+                Debug.LogWarning("[UpgradeManager] Hãy bấm Play trước khi chạy Debug Unlock!");
+                return;
+            }
+
+            PlayerAbilities abilities = FindAnyObjectByType<PlayerAbilities>();
+            if (abilities != null)
+            {
+                abilities.UnlockAbility(PlayerAbilities.AbilityLaunch);
+                abilities.UnlockAbility(PlayerAbilities.AbilityAirDash);
+                Debug.Log("[UpgradeManager] Debug: Đã mở Launch + AirDash (giữ nguyên sát thương/gió gốc để test chuẩn).");
+            }
+        }
+
         [ContextMenu("Debug: Reset All Purchased Upgrades")]
         public void DebugResetUpgrades()
         {
