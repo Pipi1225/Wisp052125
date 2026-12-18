@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using CradleOfLight.Core.Audio;
+using CradleOfLight.Environment.Interfaces;
 using CradleOfLight.UI;
 
 namespace CradleOfLight.Environment.Puzzles
@@ -8,9 +9,10 @@ namespace CradleOfLight.Environment.Puzzles
     /// <summary>
     /// Luồng gió đa năng: Gió ngang (chu kỳ 3s/2s ở LVL-01 Phòng 3, đổi chiều 4s ở LVL-03)
     /// và Gió nâng thẳng đứng (Updraft). Tự cập nhật icon gió trên HUD.
+    /// Implement IActivatable để có thể bật/tắt gió qua EnergyPylon hoặc ShadowCage.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
-    public class WindZone : MonoBehaviour
+    public class WindZone : MonoBehaviour, IActivatable
     {
         [Header("Wind Configuration")]
         [SerializeField] private WindZoneType zoneType = WindZoneType.Gust_Horizontal;
@@ -27,6 +29,12 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private float blowTime = 3.0f;
         [SerializeField] private float pauseTime = 2.0f;
         [SerializeField] private bool reverseInsteadOfPause = false; // Dùng cho bão đổi chiều LVL-03
+
+        [Header("Activation Control (IActivatable)")]
+        [Tooltip("True = gió bật sẵn lúc vào scene. False = gió tắt sẵn cho tới khi được kích hoạt.")]
+        [SerializeField] private bool startEnabled = true;
+        [Tooltip("True = khi nhận Activate() (từ EnergyPylon/ShadowCage) thì TẮT gió; False = BẬT gió.")]
+        [SerializeField] private bool deactivateOnActivate = false;
 
         [Header("Visuals & VFX")]
         [SerializeField] private ParticleSystem windParticles;
@@ -45,14 +53,17 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private float audibleRange = 14f;
         [SerializeField] private float audioFadeSpeed = 4.0f;
 
+        private bool isZoneEnabled = true;
         private bool isBlowing = true;
         private bool isPlayerInside = false;
+        private GameObject insidePlayerObj;
         private float cycleTimer = 0f;
         private Vector2 currentWindDir;
         private HUDController cachedHud;
         private Collider2D zoneCollider;
 
-        public bool IsBlowing => isBlowing;
+        public bool IsZoneEnabled => isZoneEnabled;
+        public bool IsBlowing => isZoneEnabled && isBlowing;
         public WindZoneType ZoneType => zoneType;
         public Vector2 CurrentWindDirection => isBlowing ? currentWindDir : Vector2.zero;
         public float WindForce => windForce;
@@ -73,6 +84,8 @@ namespace CradleOfLight.Environment.Puzzles
             zoneCollider = GetComponent<Collider2D>();
             zoneCollider.isTrigger = true;
             currentWindDir = windVector.sqrMagnitude > 0.001f ? windVector.normalized : Vector2.right;
+            isZoneEnabled = startEnabled;
+            isBlowing = startEnabled;
             SetupWindAudio();
 
             if (windParticles != null && autoSyncParticlesToBounds)
@@ -88,11 +101,44 @@ namespace CradleOfLight.Environment.Puzzles
             cachedHud = FindAnyObjectByType<HUDController>();
         }
 
+        public void Activate()
+        {
+            SetZoneEnabled(!deactivateOnActivate);
+        }
+
+        public void Deactivate()
+        {
+            SetZoneEnabled(deactivateOnActivate);
+        }
+
+        public void SetZoneEnabled(bool enabled)
+        {
+            if (isZoneEnabled == enabled) return;
+
+            isZoneEnabled = enabled;
+            isBlowing = enabled;
+            cycleTimer = 0f;
+            UpdateVisuals();
+
+            if (isPlayerInside)
+            {
+                if (cachedHud != null)
+                {
+                    cachedHud.SetWindIndicator(isBlowing, isBlowing ? currentWindDir : Vector2.zero);
+                }
+
+                if (insidePlayerObj != null)
+                {
+                    OnPlayerWindZoneStateChanged?.Invoke(insidePlayerObj, this, isZoneEnabled);
+                }
+            }
+        }
+
         private void Update()
         {
             UpdateWindAudio();
 
-            if (!isPeriodic) return;
+            if (!isZoneEnabled || !isPeriodic) return;
 
             cycleTimer += Time.deltaTime;
 
@@ -124,13 +170,19 @@ namespace CradleOfLight.Environment.Puzzles
             if (other.CompareTag("Player"))
             {
                 isPlayerInside = true;
-                OnPlayerWindZoneStateChanged?.Invoke(other.gameObject, this, true);
-                if (cachedHud != null) cachedHud.SetWindIndicator(isBlowing, currentWindDir);
+                insidePlayerObj = other.gameObject;
+                if (isZoneEnabled)
+                {
+                    OnPlayerWindZoneStateChanged?.Invoke(other.gameObject, this, true);
+                    if (cachedHud != null) cachedHud.SetWindIndicator(isBlowing, currentWindDir);
+                }
             }
         }
 
         private void OnTriggerStay2D(Collider2D other)
         {
+            if (!isZoneEnabled) return;
+
             if (other.CompareTag("Player"))
             {
                 if (cachedHud != null) cachedHud.SetWindIndicator(isBlowing, currentWindDir);
@@ -174,6 +226,7 @@ namespace CradleOfLight.Environment.Puzzles
             if (other.CompareTag("Player"))
             {
                 isPlayerInside = false;
+                insidePlayerObj = null;
                 OnPlayerWindZoneStateChanged?.Invoke(other.gameObject, this, false);
                 if (cachedHud != null) cachedHud.SetWindIndicator(false, Vector2.zero);
             }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using CradleOfLight.Core.Audio;
 using CradleOfLight.Environment.Interfaces;
@@ -20,6 +21,8 @@ namespace CradleOfLight.Environment.Interactables
         [SerializeField] private int durability = 2;
         [SerializeField] private float holdToBreakDuration = 2.0f;
         [SerializeField] private NPCBase jailedNPC;
+        [Tooltip("Các đối tượng IActivatable sẽ tự động kích hoạt khi lồng vỡ (VD: WindZone để ngắt gió, SealGate...).")]
+        [SerializeField] private List<MonoBehaviour> onBreakTargets = new List<MonoBehaviour>();
 
         [Header("Animation & Materials (Chuẩn Unity Animator - Int 'CageState': 0/1/2)")]
         [SerializeField] private Animator cageAnimator;
@@ -66,6 +69,11 @@ namespace CradleOfLight.Environment.Interactables
             {
                 isBroken = true;
                 if (cageCollider != null) cageCollider.enabled = false;
+
+                if (jailedNPC.State == NPCState.Rescued)
+                {
+                    TriggerBreakTargets();
+                }
 
                 if (jailedNPC.State == NPCState.Rescued && cageAnimator != null)
                 {
@@ -147,6 +155,8 @@ namespace CradleOfLight.Environment.Interactables
                 jailedNPC.OnRescued();
             }
 
+            TriggerBreakTargets();
+
             if (cageAnimator != null)
             {
                 cageAnimator.SetInteger(CageStateHash, 2);
@@ -154,6 +164,19 @@ namespace CradleOfLight.Environment.Interactables
             else
             {
                 gameObject.SetActive(false);
+            }
+        }
+
+        private void TriggerBreakTargets()
+        {
+            if (onBreakTargets == null) return;
+
+            for (int i = 0; i < onBreakTargets.Count; i++)
+            {
+                if (onBreakTargets[i] is IActivatable activatable)
+                {
+                    activatable.Activate();
+                }
             }
         }
 

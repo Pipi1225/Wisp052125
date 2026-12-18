@@ -2,8 +2,8 @@
 ## DỰ ÁN: *THE CRADLE OF LIGHT* — VERTICAL SLICE (VÙNG GIÓ)
 
 > **Người phụ trách:** Nguyễn Hiếu Thuận (`23127125` — nhánh `ruby`)  
-> **Ngày lập kế hoạch:** `17/12/2026` | **Cập nhật tiến độ cuối ngày:** `17/12/2026 17:15` *(sau commit `35d27cf` + hoàn thiện Phòng 1 `LVL02`)*  
-> **Mốc chốt cuối:** **Vấn đáp chính thức `25/12/2026`** *(còn 8 ngày làm việc)*  
+> **Ngày lập kế hoạch:** `17/12/2026` | **Cập nhật tiến độ cuối ngày:** `18/12/2026 15:40` *(Hoàn thành 100% GĐ 1 — đủ 4 phòng `LVL02`, đồng bộ Hub Portal & vá `WindZone`/`ShadowCage`/`SealGate`/`DarkSpikes`)*  
+> **Mốc chốt cuối:** **Vấn đáp chính thức `25/12/2026`** *(còn 7 ngày làm việc)*  
 > **Phạm vi tài liệu:** Toàn bộ phần việc còn lại của Thuận (từ `17/12` → `25/12`), bao gồm **mã nguồn C# chuẩn Unity 6.6 copy-paste chạy ngay**, đường dẫn tạo file, cấu trúc Prefab, thông số Inspector, bố cục Grey-box Scene, Audio, dọn cờ Demo và quy trình nghiệm thu QA + Build `.exe`.  
 > **Lưu ý về phân công & phạm vi:**
 > - **Main Menu (`MainMenuUI.cs` + `MainMenu.unity`)** theo `planing.md` (`M08.04`, `M10.05`) và `phan_cong_cong_viec.md` là **do Thuận phụ trách** → đã tích hợp đầy đủ ở **Giai đoạn 3**.
@@ -20,6 +20,7 @@
 6. [GIAI ĐOẠN 4 — DỌN CỜ DEMO 16/12, NGHIỆM THU 7 TEST CASE QA & BUILD `.exe` (23/12 – 24/12)](#6-giai-đoạn-4--dọn-cờ-demo-1612-nghiệm-thu-7-test-case-qa--build-exe-2312--2412)
 7. [PHỤ LỤC (LÀM SAU CÙNG) — BẢN ĐỒ TỔNG METROIDVANIA (`MapUI`)](#7-phụ-lục-làm-sau-cùng--bản-đồ-tổng-metroidvania-mapui)
 8. [CONVERSATION HANDOFF — `conversation_in_17122026`](#8-conversation-handoff--conversation_in_17122026)
+9. [CONVERSATION HANDOFF — `conversation_in_18122026`](#9-conversation-handoff--conversation_in_18122026)
 
 ---
 
@@ -27,8 +28,8 @@
 
 | Giai đoạn | Thời gian | Trạng thái | Đầu ra bắt buộc (Deliverables) | Mốc đồng bộ với Huy |
 | :--- | :---: | :---: | :--- | :--- |
-| **GĐ 0** | `17/12` | ✅ **XONG** (`a07c71c`) | Fix `WindZone` lệch đạn (`Rigidbody2D` Kinematic + `projectileDeflectForce`) & tạo Prefab Variant `WindZone_Updraft.prefab`. | Không đụng file Huy. |
-| **GĐ 1** | `17/12 – 18/12` | 🟡 **~70%** | ✅ `ShadowCrawler`, `ShadowSlime`, `ShadowWeaver` (có thu dây 5s) + Prefabs (`35d27cf`)<br>✅ Cụm Lore/Codex (`MemoryFragmentSO`, `CodexManager`, `LoreStele`, `Fragment_01/02`) (`35d27cf`)<br>✅ `LVL02` Phòng 1 (`Room_LVL02_01_WindIntro`) + Build Settings<br>⬜ Còn lại: `LVL02` Phòng 2, 3 (Boran + Lore #01), 4 + chỉnh spawn `Portal_To_LVL02` trên Hub. | **Bàn giao Scene `LVL02` cho Huy làm Art Pass tối `18/12`.** |
+| **GĐ 0** | `17/12` | ✅ **XONG** (`176addf`) | Fix `WindZone` lệch đạn (`Rigidbody2D` Kinematic + `projectileDeflectForce`) & tạo Prefab Variant `WindZone_Updraft.prefab`. | Không đụng file Huy. |
+| **GĐ 1** | `17/12 – 18/12` | ✅ **XONG 100%** | ✅ `ShadowCrawler`, `ShadowSlime`, `ShadowWeaver` (có thu dây 5s) + Prefabs (`110b667`)<br>✅ Cụm Lore/Codex (`MemoryFragmentSO`, `CodexManager`, `LoreStele`, `Fragment_01/02`) (`110b667`)<br>✅ Trọn vẹn 4 phòng `LVL02_WhisperingCaverns.unity` + Build Settings + đồng bộ `Portal_To_LVL02` `(0, 1, 0)` trên Hub<br>✅ Nâng cấp cơ chế môi trường (`WindZone` `IActivatable`, `ShadowCage.onBreakTargets`, `SealGate.keepColliderWhenOpen`, `DarkSpikes` trừ máu liên tục sau i-frames) & thêm Debug ContextMenu trên `UpgradeManager`. | **Sẵn sàng commit & bàn giao Scene `LVL02` cho Huy làm Art Pass tối `18/12`.** |
 | **GĐ 2** | `19/12 – 20/12` | ⬜ Chưa làm | Dựng `LVL03_EyeOfTheTempest.unity` bằng Tilemap chuẩn (cột gió `WindZone_Updraft`, gió đổi chiều 4s, gương tự động xoay mở Đại Bác, `[SLOT_HUY]_WindCoreBoss`, lối vòng về Hub); Nâng cấp `SaveManager.cs` 3 Slots + mã hóa JSON; Cập nhật `EditorBuildSettings`. | **Bàn giao Scene `LVL03` cho Huy làm Art Pass + thả `WindCoreBoss` tối `20/12`.** |
 | **GĐ 3** | `21/12 – 22/12` | ⬜ Chưa làm | Code `MainMenuUI.cs` + dựng `MainMenu.unity` (Continue, New Game 3 Slots, Settings, Codex, Credits, Quit); Hoàn thiện BGM/SFX còn thiếu (`M09.06`). | Không đụng Scene Huy đang làm Art Pass. |
 | **GĐ 4** | `23/12 – 24/12` | ⬜ Chưa làm | Tắt `demoUnlockForge = false`, gỡ `Cannon_Hub_Test`, dọn debug; Chạy ký đủ **7 test case QA**; Build `.exe` Windows 60FPS; Merge `main` gắn tag `v1.0-defense`. | **Cùng Huy playtest toàn tuyến & chốt kịch bản Demo `25/12`.** |
@@ -109,7 +110,7 @@ Mở `Assets/Project/Scripts/Environment/Puzzles/WindZone.cs` và cập nhật *
 
 ---
 
-# 3. GIAI ĐOẠN 1 — 3 QUÁI MỚI, CỤM LORE/CODEX & DỰNG `LVL-02` (17/12 – 18/12) 🟡 ĐANG LÀM (~70%)
+# 3. GIAI ĐOẠN 1 — 3 QUÁI MỚI, CỤM LORE/CODEX & DỰNG `LVL-02` (17/12 – 18/12) ✅ HOÀN THÀNH 100%
 
 ## 3.1 Code + Prefab 3 loại Quái mới (`M06.03`) ✅ HOÀN THÀNH (`35d27cf`)
 
@@ -1203,7 +1204,7 @@ namespace CradleOfLight.Environment.Interactables
 
 ---
 
-## 3.3 Dựng Scene `Assets/Project/Scenes/LVL02_WhisperingCaverns.unity` bằng Tilemap chuẩn (`M10.03`)
+## 3.3 Dựng Scene `Assets/Project/Scenes/LVL02_WhisperingCaverns.unity` bằng Tilemap chuẩn (`M10.03`) ✅ HOÀN THÀNH
 
 ### Cách tạo Scene mới chuẩn & nhanh nhất (không dựng Greybox rời nữa!)
 1. Trong cửa sổ **Project** của Unity, chọn `Assets/Project/Scenes/AREA02_TheCradle_Hub.unity` → bấm **`Ctrl + D`** (Duplicate) → đổi tên thành **`LVL02_WhisperingCaverns.unity`**.
@@ -1287,7 +1288,7 @@ LVL02_WhisperingCaverns
 
 ---
 
-#### Phòng 2 — `Room_LVL02_02_LaunchChasm` (`X: 33 → 75`, `Y: 0 → 10`) — ⬜ LÀM TIẾP NGÀY `18/12`
+#### Phòng 2 — `Room_LVL02_02_LaunchChasm` (`X: 33 → 75`, `Y: 0 → 10`) — ✅ HOÀN THÀNH (`18/12`)
 *(Nối liền sát mép phải Phòng 1 tại **`X = 33`**, đồng bộ trần `Y = 10..12`!)*
 - **Vẽ Tile (`Tilemap_Ground`):**
   - Bờ 1 (nối liền Phòng 1): `X: 33..39`, `Y: -6..-1`
@@ -1314,7 +1315,11 @@ LVL02_WhisperingCaverns
 
 ---
 
-#### Phòng 3 — `Room_LVL02_03_BoranBranch` (`X: 53 → 95`, `Y: 11 → 21`) — ⬜ LÀM TIẾP NGÀY `18/12` (*Giải cứu Boran `SQ-01` & Mảnh `#01`*)
+#### Phòng 3 — `Room_LVL02_03_BoranBranch` (`X: 53 → 95`, `Y: 11 → 21`) — ✅ HOÀN THÀNH (`18/12`) (*Giải cứu Boran `SQ-01` & Mảnh `#01`*)
+> **Cập nhật thực tế đã nâng cấp (`18/12`):**
+> - Xây tường chặn chống cheese Launch ở `X: 65..66, Y: 15..22`; dời `ReflectionMirror` về **`(73.0, 16.5)`** (`Current Angle = 135°` → vặn 1 lần sang `180°` bắn từ `RemotePedestal` góc `18.5°–23°` với `Projectile Deflect Force = 1.2` trúng `ShadowCage`).
+> - `WindZone` implement `IActivatable` (`Deactivate On Activate = true`, `Player Push Speed = 10`) chặn cứng lối sang Boran; `ShadowCage` thêm `onBreakTargets` nối tới `WindZone` → phá lồng là **ngắt gió ngay** (và tự tắt sẵn nếu load lại file Save đã cứu Boran).
+> - Đã gắn `RadiantBloom` nối `Room3_BloomLight` (`Dark Intensity = 0`), `DarkSpikes` khớp collider `Size X = 4.0`, `LoreStele` (`Fragment_01`), `BoranNPC` (`isForgeStation = false`, `demoUnlockForge = false`, `State = Trapped`).
 - **Vẽ Tile (`Tilemap_Ground`):**
   - Tường trái: `X: 51..52`, `Y: 10..22` | Tường phải: `X: 95..96`, `Y: 10..22`
   - Trần phòng: `X: 53..94`, `Y: 21..22`
@@ -1342,7 +1347,11 @@ LVL02_WhisperingCaverns
 
 ---
 
-#### Phòng 4 — `Room_LVL02_04_ExitTempest` (`X: 75 → 115`, `Y: 0 → 10`) — ⬜ LÀM TIẾP NGÀY `18/12` (*Hoa Soi Sáng + Gương vượt vách che → Cổng `LVL-03`*)
+#### Phòng 4 — `Room_LVL02_04_ExitTempest` (`X: 75 → 115`, `Y: 0 → 10`) — ✅ HOÀN THÀNH (`18/12`) (*Hoa Soi Sáng + Gió ép xuống + Cầu `SealGate` nâng che gai → Cổng `LVL-03`*)
+> **Cập nhật thực tế đã nâng cấp (`18/12`):**
+> - Cơ chế giải đố nâng cấp: dùng `WindZone` (`Updraft_Vertical`, `Wind Vector = (0, -1)`, `Wind Force = 10`) ép xuống bãi `DarkSpikes` (`Size X = 8.45`); bắn `EnergyPylon` qua gương để mở `SealGate_midroom4` (`GATE_LVL02_04_MID`) **VÀ** kéo dàn 5 `SealGate_platform` (`GATE_LVL02_04_BRIDGE`, **`Keep Collider When Open = true`**) từ `Y = -5` lên làm cầu che gai!
+> - Bước qua cầu lên bục kích hoạt `LightPressurePad` tại `(100, 6)` mở `SealGate_Winroom` (`GATE_LVL02_04_EXIT`) + clear `Room_LVL02_04_ExitTempest` → đi tới `ScenePortalTrigger` sang `LVL03_EyeOfTheTempest` (`Target Spawn = (2, 1)`).
+> - Đã gắn `RadiantBloom` nối `Room4_BloomLight` (`Dark Intensity = 0`).
 - **Vẽ Tile (`Tilemap_Ground`):**
   - Sàn chính: `X: 75..114`, `Y: -6..-1` *(mặt sàn `Y = 0`)*
   - Trần phòng: `X: 75..89`, `Y: 10..10` và `X: 93..114`, `Y: 10..12` *(khớp khe `X: 90..92` nối Phòng 3!)*
@@ -1370,12 +1379,11 @@ LVL02_WhisperingCaverns
 
 ---
 
-### Đồng bộ cổng 2 chiều trên `AREA02_TheCradle_Hub.unity` *(làm sau khi xong LVL-02)*
-- Trong `AREA02_TheCradle_Hub.unity`, bạn **đã đặt sẵn** `Portal_To_LVL02` tại `(94, -2, 0)`. Kiểm tra/chỉnh 2 thông số:
-  - `Target Scene Name`: **`LVL02_WhisperingCaverns`** *(đã đúng sẵn)*
-  - `Target Spawn Position`: **`(0, 1, 0)`** *(hoặc `(2, 1, 0)` khớp `PlayerSpawnPoint` của `LVL02`)*
-  - `Spawn Facing Direction`: **`1`**
-- Commit & bàn giao Scene `LVL02_WhisperingCaverns.unity` cho Huy làm Art Pass tối `18/12`!
+### Đồng bộ cổng 2 chiều trên `AREA02_TheCradle_Hub.unity` — ✅ HOÀN THÀNH (`18/12`)
+- Đã cập nhật `Portal_To_LVL02` tại `(94, -2, 0)` trên `AREA02_TheCradle_Hub.unity`:
+  - `Target Scene Name`: **`LVL02_WhisperingCaverns`**
+  - `Target Spawn Position`: **`(0, 1, 0)`** *(khớp `PlayerSpawnPoint` của `LVL02`, hết kẹt mặt sàn)*
+- Đã audit tự động toàn bộ `LVL02_WhisperingCaverns.unity` & `AREA02_TheCradle_Hub.unity` — **0 lỗi reference, 0 trùng `Gate ID`/`Checkpoint ID`**. Commit & bàn giao Scene `LVL02_WhisperingCaverns.unity` cho Huy làm Art Pass tối `18/12`!
 
 ---
 
@@ -2447,3 +2455,48 @@ if (MapUI.Instance != null && MapUI.Instance.IsOpen) return;
 Copy-paste đoạn này vào đầu cuộc trò chuyện mới để AI nắm ngữ cảnh ngay lập tức:
 
 > Hãy đọc mục `8. CONVERSATION HANDOFF — conversation_in_17122026` và mục `3.3` trong `@[Assets/GDD/planing_final_for_thuan.md]` để nắm toàn bộ hiện trạng nhánh `ruby` của Thuận sau ngày `17/12/2026`. Hôm nay (`18/12`) tôi muốn tiếp tục dựng nốt Phòng 2, 3, 4 của `LVL02_WhisperingCaverns.unity` (và chuyển tiếp Giai đoạn 2 nếu kịp). Hãy hỗ trợ tôi từng bước nhé!
+
+---
+
+# 9. CONVERSATION HANDOFF — `conversation_in_18122026`
+
+> **Mục đích:** Tóm tắt đầy đủ phiên làm việc ngày `18/12/2026` (nhánh `ruby`) để khi Thuận chuyển sang thiết bị mới / mở phiên chat mới có thể bắt tay ngay vào **Giai đoạn 2 (`LVL03_EyeOfTheTempest.unity` & `SaveManager` 3 Slots)** liền mạch mà không phải rà soát lại.
+
+## 9.1 Những gì đã hoàn thành trong ngày `18/12/2026` (Hoàn tất 100% Giai đoạn 1)
+1. **Hoàn thiện trọn vẹn 4 phòng của `Assets/Project/Scenes/LVL02_WhisperingCaverns.unity` (`M10.03`):**
+   - **Phòng 1 (`Room_LVL02_01_WindIntro`):** Bổ sung `RadiantBloom` nối `Room1_BloomLight` (`Dark Intensity = 0`) hỗ trợ chiếu sáng giải đố gương-gió.
+   - **Phòng 2 (`Room_LVL02_02_LaunchChasm`):** Dựng đủ 2 hố `DarkAbyss` (kéo rộng cả `Visuals` Tiled + `BoxCollider2D`), 3 `RespawnPoint`, `ShadowCrawler`, `ShadowSlime`, `ShadowSpitter`, `WindZone`, `LightShardPickup`, `RadiantBloom → Room2_BloomLight`.
+   - **Phòng 3 (`Room_LVL02_03_BoranBranch`):**
+     - Dựng tường chống cheese Launch (`X: 65..66, Y: 15..22`), chạy mô phỏng quỹ đạo đạn để đặt `ReflectionMirror` tại `(73.0, 16.5)` (`Current Angle = 135°` → vặn 1 lần thành `180°`, `WindZone` `Projectile Deflect Force = 1.2`, cửa sổ bắn rộng `4.5°`).
+     - Gắn `BoranNPC` (`isForgeStation = false`, `demoUnlockForge = false`, `State = Trapped`), `ShadowCage` (`jailedNPC = BoranNPC`, `onBreakTargets = [WindZone]`), `LoreStele` (`Fragment_01`), `RadiantBloom → Room3_BloomLight`, `DarkSpikes` khớp collider `Size X = 4.0`, `EnergyPylon → SealGate (GATE_LVL02_BORAN_SHORTCUT) + Room3`.
+   - **Phòng 4 (`Room_LVL02_04_ExitTempest`):**
+     - Nâng cấp thành câu đố gió ép xuống (`WindZone` `Updraft_Vertical`, `Wind Vector = (0, -1)`, `Wind Force = 10`) trên bãi `DarkSpikes` (`Size X = 8.45`); bắn `EnergyPylon` qua gương để mở `SealGate_midroom4` (`GATE_LVL02_04_MID`) đồng thời kéo 5 cây `SealGate_platform` (`GATE_LVL02_04_BRIDGE`, `Keep Collider When Open = true`) lên làm cầu đứng che gai.
+     - Bước qua cầu giẫm `LightPressurePad` `(100, 6)` mở `SealGate_Winroom` (`GATE_LVL02_04_EXIT`) + clear Room 4 → đi tới `ScenePortalTrigger` trỏ sang `LVL03_EyeOfTheTempest` (`Target Spawn = (2, 1)`).
+     - Gắn `RadiantBloom → Room4_BloomLight`.
+2. **Đồng bộ Portal 2 chiều trên `Assets/Project/Scenes/AREA02_TheCradle_Hub.unity`:**
+   - Cập nhật `Portal_To_LVL02` → `Target Spawn Position = (0, 1, 0)` khớp `PlayerSpawnPoint` của `LVL02`.
+3. **Nâng cấp 5 Script C# (đều nằm trong thư mục Thuận phụ trách — không đụng `Scripts/Player/` của Huy):**
+   - `Assets/Project/Scripts/Environment/Puzzles/WindZone.cs`: Implement `IActivatable` (`startEnabled`, `deactivateOnActivate`, `SetZoneEnabled`) — cho phép tắt/bật gió động từ `ShadowCage` / `EnergyPylon` (nhả luôn lực đẩy + icon HUD + audio/particle).
+   - `Assets/Project/Scripts/Environment/Interactables/ShadowCage.cs`: Thêm `onBreakTargets` (`List<MonoBehaviour>`) — tự gọi `Activate()` khi lồng vỡ và khi load lại Save mà NPC đã được cứu.
+   - `Assets/Project/Scripts/Environment/Puzzles/SealGate.cs`: Thêm `keepColliderWhenOpen` (`bool`, mặc định `false`) — giữ collider Layer `Ground` khi mở để dùng `SealGate` làm cầu/bệ đứng sau khi nâng lên.
+   - `Assets/Project/Scripts/Environment/Hazards/DarkSpikes.cs`: Vá lỗi đứng yên trên bãi gai không bị trừ máu tiếp sau `1.5s` i-frames (thêm `OnTriggerStay2D`/`OnCollisionStay2D` + theo dõi `overlappingPlayer` trong `Update()`, kiểm tra `stats.IsInvulnerable || stats.IsDead` chống spam log).
+   - `Assets/Project/Scripts/Upgrades/UpgradeManager.cs`: Thêm 2 hàm `[ContextMenu]` playtest nhanh (`DebugUnlockFullPlayer` và `DebugUnlockMobilityOnly`) — chỉ ghi RAM, không ghi đè file Save đĩa.
+4. **Kiểm kê & nghiệm thu Giai đoạn 1 (`planing.md` + `schema_design.md`):**
+   - Đã chạy audit tự động toàn scene `LVL02` & `Hub`: **0 lỗi missing reference, 0 trùng `Gate ID`/`Checkpoint ID`, 0 lỗi Collider mismatch**.
+   - Hoàn tất 100% `M05.04`, `M05.05`, `M05.07`, `M06.03`, `M07.02` (Boran trong `LVL02`), `M07.04`, `M10.03`.
+
+## 9.2 Việc cần làm ngay khi sang thiết bị / phiên làm việc tiếp theo
+1. **Commit & Push phần hoàn thiện Giai đoạn 1** (nếu chưa commit trước khi đổi máy) và báo Huy nhận `LVL02_WhisperingCaverns.unity` làm Art Pass.
+2. **Bắt đầu Giai đoạn 2 (`19/12 – 20/12` — mục `4.1` & `4.2` của tài liệu này):**
+   - **Bước 2.1 — Dựng `Assets/Project/Scenes/LVL03_EyeOfTheTempest.unity`** (Duplicate từ `AREA02_TheCradle_Hub.unity`, xóa con `ROOMS_and_PUZZLES`, `Clear All Tiles`, nhớ có `CannonSelectCanvas` trong `CORE_and_UI`):
+     - Khu 1: Trục gió nâng (`WindZone_Updraft.prefab`) + `2 ShadowWeaver` + `1 ShadowSpitter` + `Portal_BackToLVL02`.
+     - Khu 2: Hành lang bão đổi chiều `4s` (`Reverse Instead Of Pause = true`) + hốc chứa `LoreStele` (`Fragment ID = 2`, `Fragment_02`) + `ShadowWeaver` + `ShadowCrawler`.
+     - Khu 3: Tiền phòng Boss — Gương Tự Động Xoay (`AutoRotating_Clockwise`, `35°/s`) + `EnergyPylon` nối tới `TravelCannon` (`Cannon_LVL03_BossPrep.asset`, `Locked`) & `SealGate` (`GATE_LVL03_BOSS_DOOR`).
+     - Khu 4: Đấu trường Boss (`[SLOT_HUY]_WindCoreBoss`, 2 bục `OneWayPlatform`, 2 gương góc trên, 1 `WindZone`) + `SealGate` (`GATE_LVL03_AFTER_BOSS`) + `Portal_LoopBackToHub`.
+   - **Bước 2.2 — Nâng cấp `Assets/Project/Scripts/Core/SaveSystem/SaveManager.cs`** theo code mẫu ở mục `4.2` (3 Save Slots + mã hóa `COL1:` tương thích ngược JSON cũ + `GetSlotSummary`, `CreateNewSave`, `DeleteSlot`, `GetMostRecentValidSlot`).
+   - **Bước 2.3 — Cập nhật `EditorBuildSettings.asset`** thêm `LVL03_EyeOfTheTempest.unity`, test liên thông 2 chiều `LVL02 ↔ LVL03` và bay Đại Bác `LVL03 ↔ Hub`, bàn giao `LVL03` cho Huy tối `20/12`.
+
+## 9.3 Prompt mẫu để mở phiên chat mới trên thiết bị tiếp theo
+Copy-paste đoạn này vào đầu cuộc trò chuyện mới để AI nắm ngữ cảnh ngay lập tức:
+
+> Hãy đọc mục `9. CONVERSATION HANDOFF — conversation_in_18122026` và mục `4. GIAI ĐOẠN 2` trong `@[Assets/GDD/planing_final_for_thuan.md]` để nắm toàn bộ hiện trạng nhánh `ruby` của Thuận sau khi hoàn thành 100% Giai đoạn 1 (`LVL02_WhisperingCaverns.unity`). Hôm nay tôi muốn triển khai **Giai đoạn 2**: dựng `LVL03_EyeOfTheTempest.unity`, nâng cấp `SaveManager.cs` 3 Save Slots + mã hóa JSON và test Đại Bác Dịch Chuyển 2 chiều với Hub. Hãy hỗ trợ tôi từng bước nhé!
