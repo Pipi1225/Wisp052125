@@ -19,6 +19,7 @@ namespace CradleOfLight.Player
         public const string ParamIsMoving = "IsMoving";
         public const string ParamIsGrounded = "IsGrounded";
         public const string ParamIsDashing = "IsDashing";
+        public const string ParamIsAimLaunch = "IsAimLaunch";
         public const string ParamIsLaunching = "IsLaunching";
         public const string ParamIsAiming = "IsAiming";
         public const string ParamIsHitting = "IsHitting";
@@ -35,6 +36,7 @@ namespace CradleOfLight.Player
         private static readonly int HashIsMoving = Animator.StringToHash(ParamIsMoving);
         private static readonly int HashIsGrounded = Animator.StringToHash(ParamIsGrounded);
         private static readonly int HashIsDashing = Animator.StringToHash(ParamIsDashing);
+        private static readonly int HashIsAimLaunch = Animator.StringToHash(ParamIsAimLaunch);
         private static readonly int HashIsLaunching = Animator.StringToHash(ParamIsLaunching);
         private static readonly int HashIsAiming = Animator.StringToHash(ParamIsAiming);
         private static readonly int HashIsHitting = Animator.StringToHash(ParamIsHitting);
@@ -64,12 +66,17 @@ namespace CradleOfLight.Player
         [Header("Launch 360° Visual Rotation")]
         [SerializeField] private bool rotateVisualOnLaunch = true;
         [SerializeField] private bool followVelocityDuringLaunch = true;
+        [Tooltip("Giữ trạng thái xoay & IsLaunching cho đến khi vận tốc Y rơi xuống dưới ngưỡng này (sau khi hết 0.35s Launch).")]
+        [SerializeField] private float launchArcEndVelocityY = -0.01f;
         [SerializeField, Min(60f)] private float launchRotationSpeed = 1080f;
         [SerializeField, Min(60f)] private float resetRotationSpeed = 720f;
 
         private readonly HashSet<int> availableParamHashes = new HashSet<int>();
         private RuntimeAnimatorController cachedController;
         private Vector2 activeLaunchDirection = Vector2.right;
+        private float launchInitialSpeedX;
+        private int launchFacingDirection = 1;
+        private bool isInLaunchArc;
         private bool wasAirborne;
 
         private void Reset()
@@ -93,6 +100,7 @@ namespace CradleOfLight.Player
         private void OnDisable()
         {
             UnbindEvents();
+            isInLaunchArc = false;
             ResetVisualRotationImmediate();
         }
 
@@ -199,7 +207,10 @@ namespace CradleOfLight.Player
 
             animator.speed = 1f;
 
-            if (useUnscaledTimeDuringBulletTime && combat != null && combat.IsBulletTimeActive)
+            bool isBulletTime = (combat != null && combat.IsBulletTimeActive) ||
+                                (abilities != null && abilities.IsLaunchBulletTimeActive);
+
+            if (useUnscaledTimeDuringBulletTime && isBulletTime)
             {
                 if (animator.updateMode != AnimatorUpdateMode.UnscaledTime)
                 {
@@ -225,19 +236,38 @@ namespace CradleOfLight.Player
             float speedX = rb != null ? Mathf.Abs(rb.linearVelocity.x) : 0f;
             float velocityY = rb != null ? rb.linearVelocity.y : 0f;
             bool isDashing = abilities != null && abilities.IsDashing;
-            bool isLaunching = abilities != null && abilities.IsLaunching;
+            bool isAimLaunch = abilities != null && abilities.IsAimingLaunch;
+            bool isAbilityLaunching = abilities != null && abilities.IsLaunching;
             bool isAiming = combat != null && combat.IsAiming;
             bool isHitting = stats != null && stats.IsKnockedBack;
-            bool isMoving = isGrounded && !isDashing && !isLaunching && !isAiming && !isHitting && speedX > moveSpeedThreshold;
+
+            UpdateLaunchArcState(isGrounded, isAbilityLaunching, isDashing, isAiming, isHitting, velocityY);
+
+            bool isMoving = isGrounded && !isDashing && !isAimLaunch && !isInLaunchArc && !isAiming && !isHitting && speedX > moveSpeedThreshold;
 
             SetFloatSafe(HashSpeedX, speedX);
             SetFloatSafe(HashVelocityY, velocityY);
             SetBoolSafe(HashIsMoving, isMoving);
             SetBoolSafe(HashIsGrounded, isGrounded);
             SetBoolSafe(HashIsDashing, isDashing);
-            SetBoolSafe(HashIsLaunching, isLaunching);
+            SetBoolSafe(HashIsAimLaunch, isAimLaunch);
+            SetBoolSafe(HashIsLaunching, isInLaunchArc);
             SetBoolSafe(HashIsAiming, isAiming);
             SetBoolSafe(HashIsHitting, isHitting);
+        }
+
+        private void UpdateLaunchArcState(bool isGrounded, bool isAbilityLaunching, bool isDashing, bool isAiming, bool isHitting, float velocityY)
+        {
+            if (isAbilityLaunching)
+            {
+                isInLaunchArc = true;
+                return;
+            }
+
+            if (isInLaunchArc && (isGrounded || isDashing || isAiming || isHitting || velocityY < launchArcEndVelocityY))
+            {
+                isInLaunchArc = false;
+            }
         }
 
         private void UpdateVisualRotation()
@@ -247,12 +277,26 @@ namespace CradleOfLight.Player
             float dt = Time.unscaledDeltaTime;
             if (dt <= 0f) return;
 
-            if (rotateVisualOnLaunch && abilities != null && abilities.IsLaunching)
+            if (rotateVisualOnLaunch && isInLaunchArc)
             {
                 Vector2 dir = activeLaunchDirection;
-                if (followVelocityDuringLaunch && rb != null && rb.linearVelocity.sqrMagnitude > 0.25f)
+                if (followVelocityDuringLaunch && rb != null)
                 {
-                    dir = rb.linearVelocity.normalized;
+                    Vector2 vel = rb.linearVelocity;
+                    if (vel.x * launchFacingDirection < -0.25f)
+                    {
+                        launchFacingDirection = vel.x > 0f ? 1 : -1;
+                        movement?.SetFacingDirection(launchFacingDirection);
+                    }
+
+                    // Giữ thành phần X tối thiểu theo vận tốc ngang ban đầu của Launch để tránh bị phanh ngang làm góc Atan2 giật thẳng lên 90°
+                    float effectiveX = Mathf.Max(Mathf.Abs(vel.x), launchInitialSpeedX);
+                    Vector2 curvedDir = new Vector2(launchFacingDirection * effectiveX, vel.y);
+                    if (curvedDir.sqrMagnitude > 0.0001f)
+                    {
+                        dir = curvedDir.normalized;
+                        activeLaunchDirection = dir;
+                    }
                 }
 
                 ApplyLaunchOrientation(dir, instant: false, dt: dt);
@@ -337,6 +381,7 @@ namespace CradleOfLight.Player
 
         private void HandleDashStarted(bool isAirDash)
         {
+            isInLaunchArc = false;
             ResetVisualRotationImmediate();
             if (movement != null)
             {
@@ -348,6 +393,12 @@ namespace CradleOfLight.Player
         private void HandleLaunchStarted(Vector2 launchDir)
         {
             activeLaunchDirection = launchDir.sqrMagnitude > 0.0001f ? launchDir.normalized : Vector2.right;
+            int fallbackFacing = movement != null ? movement.FacingDirection : 1;
+            launchFacingDirection = activeLaunchDirection.x < -0.01f ? -1 : (activeLaunchDirection.x > 0.01f ? 1 : fallbackFacing);
+            float launchSpd = abilities != null ? abilities.LaunchSpeed : 20f;
+            launchInitialSpeedX = Mathf.Abs(activeLaunchDirection.x) * launchSpd;
+
+            isInLaunchArc = true;
             wasAirborne = true;
 
             if (rotateVisualOnLaunch)
@@ -360,11 +411,12 @@ namespace CradleOfLight.Player
 
         private void HandleLaunchEnded()
         {
-            // LateUpdate sẽ tự trả mượt visualRoot về 0 độ
+            // Giữ isInLaunchArc cho tới khi VelocityY < launchArcEndVelocityY (đỉnh parabol) rồi LateUpdate mới trả mượt góc về 0 độ
         }
 
         private void HandleDamaged()
         {
+            isInLaunchArc = false;
             ResetVisualRotationImmediate();
             SetBoolSafe(HashIsHitting, true);
             SetTriggerSafe(HashHit);
@@ -373,6 +425,7 @@ namespace CradleOfLight.Player
         private void HandleRespawned()
         {
             wasAirborne = false;
+            isInLaunchArc = false;
             ResetVisualRotationImmediate();
             SetBoolSafe(HashIsHitting, false);
             SetTriggerSafe(HashRespawn);
