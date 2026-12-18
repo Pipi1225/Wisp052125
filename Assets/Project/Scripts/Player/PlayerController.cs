@@ -135,6 +135,11 @@ namespace CradleOfLight.Player
                 movement.Move(currentMoveInput);
             }
 
+            if (abilities != null && abilities.IsChargingLaunch)
+            {
+                abilities.UpdateLaunchChargeAim(GetMouseWorldPosition());
+            }
+
             UpdateActiveWindMultiplier();
         }
 
@@ -220,6 +225,7 @@ namespace CradleOfLight.Player
         public void OnAimFire(InputAction.CallbackContext context)
         {
             if (!isControlEnabled) return;
+            if (abilities != null && abilities.IsChargingLaunch) return;
 
             if (context.started)
             {
@@ -235,16 +241,19 @@ namespace CradleOfLight.Player
 
         public void OnLaunch(InputAction.CallbackContext context)
         {
-            if (!isControlEnabled || !context.performed) return;
+            if (!isControlEnabled || abilities == null) return;
 
-            if (abilities != null)
+            if (context.started)
             {
                 Vector2 mouseWorldPos = GetMouseWorldPosition();
                 bool isAiming = combat != null && combat.IsAiming;
-                abilities.TryExecuteLaunch(mouseWorldPos, isAiming);
+                abilities.BeginLaunchCharge(mouseWorldPos, isAiming);
+                OnLaunchPressed?.Invoke();
             }
-
-            OnLaunchPressed?.Invoke();
+            else if (context.canceled)
+            {
+                abilities.ReleaseLaunchCharge(GetMouseWorldPosition());
+            }
         }
 
         public void OnInteract(InputAction.CallbackContext context)
@@ -270,6 +279,13 @@ namespace CradleOfLight.Player
         public void OnCancelAim(InputAction.CallbackContext context)
         {
             if (!isControlEnabled || !context.performed) return;
+
+            if (abilities != null && abilities.IsChargingLaunch)
+            {
+                abilities.CancelLaunchCharge();
+                return;
+            }
+
             combat?.CancelAim();
             OnCancelAimPressed?.Invoke();
         }
@@ -481,7 +497,11 @@ namespace CradleOfLight.Player
                 aimFireAction.canceled += OnAimFire;
             }
 
-            if (launchAction != null) launchAction.performed += OnLaunch;
+            if (launchAction != null)
+            {
+                launchAction.started += OnLaunch;
+                launchAction.canceled += OnLaunch;
+            }
 
             if (interactAction != null)
             {
@@ -511,7 +531,11 @@ namespace CradleOfLight.Player
                 aimFireAction.canceled -= OnAimFire;
             }
 
-            if (launchAction != null) launchAction.performed -= OnLaunch;
+            if (launchAction != null)
+            {
+                launchAction.started -= OnLaunch;
+                launchAction.canceled -= OnLaunch;
+            }
 
             if (interactAction != null)
             {
