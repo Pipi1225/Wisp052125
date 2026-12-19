@@ -21,10 +21,14 @@ namespace CradleOfLight.Environment.Interactables
         [SerializeField] private int spawnFacingDirection = 1;
         [SerializeField] private bool saveDestinationAsCheckpoint = true;
 
-        [Header("Transition Feel (Fade & Walk-in)")]
-        [SerializeField] private float fadeDuration = 0.45f;
-        [Tooltip("Hướng tự bước nhẹ vào sâu trong hang lúc đang tối dần (-1 = Trái, 1 = Phải, 0 = Đứng yên).")]
+        [Header("Transition Feel (Fade & Walk-in / Walk-out)")]
+        [SerializeField] private float fadeDuration = 0.3f;
+        [Tooltip("Hướng tự bước vào bóng tối lúc tối dần (-1 = Trái, 1 = Phải, 0 = Tự suy từ hướng Player chạm cổng).")]
         [SerializeField] private float walkIntoPortalDirX = 0f;
+        [Tooltip("Tỉ lệ tốc độ chạy khi tự bước vào/ra cổng (0.85 = 85% tốc độ chạy bình thường).")]
+        [SerializeField, Range(0.2f, 1.0f)] private float autoWalkSpeedFactor = 0.85f;
+        [Tooltip("Thời gian Player tự bước ra khỏi bóng tối ở Scene mới trước khi trả quyền điều khiển.")]
+        [SerializeField, Min(0f)] private float walkOutDuration = 0.4f;
 
         [Header("Activation Mode")]
         [Tooltip("False: đi chạm vào Trigger là chuyển cảnh ngay. True: người chơi bấm [F] mới chuyển cảnh.")]
@@ -44,6 +48,7 @@ namespace CradleOfLight.Environment.Interactables
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (requireInteractKey || isTransitioning) return;
+            if (GameManager.Instance != null && GameManager.Instance.IsTransitioningScene) return;
             if (!other.CompareTag("Player")) return;
 
             TriggerSceneTransition(other.GetComponent<PlayerController>());
@@ -52,6 +57,7 @@ namespace CradleOfLight.Environment.Interactables
         public void Interact()
         {
             if (!requireInteractKey || isTransitioning) return;
+            if (GameManager.Instance != null && GameManager.Instance.IsTransitioningScene) return;
             TriggerSceneTransition(FindAnyObjectByType<PlayerController>());
         }
 
@@ -63,6 +69,7 @@ namespace CradleOfLight.Environment.Interactables
         private void TriggerSceneTransition(PlayerController player)
         {
             if (isTransitioning) return;
+            if (GameManager.Instance != null && GameManager.Instance.IsTransitioningScene) return;
 
             if (string.IsNullOrWhiteSpace(targetSceneName))
             {
@@ -81,13 +88,8 @@ namespace CradleOfLight.Environment.Interactables
 
             if (player != null)
             {
-                player.SetControlEnabled(false);
-
-                // Tạo hiệu ứng Tinh linh tiếp tục bước nhẹ vào sâu trong hang trong lúc màn hình tối dần
-                if (Mathf.Abs(walkIntoPortalDirX) > 0.01f && player.Movement != null)
-                {
-                    player.Movement.Move(new Vector2(Mathf.Sign(walkIntoPortalDirX) * 0.55f, 0f));
-                }
+                float walkInDir = ResolveWalkInDirection(player);
+                player.SetAutoWalk(true, walkInDir * autoWalkSpeedFactor);
             }
 
             // Lưu ra biến cục bộ vì GameObject ScenePortalTrigger ở Scene cũ sẽ bị Destroy sau khi LoadScene xong
@@ -105,20 +107,48 @@ namespace CradleOfLight.Environment.Interactables
 
             if (GameManager.Instance != null)
             {
-                GameManager.Instance.LoadSceneWithFade(destScene, spawnPos, facingDir, fadeDuration, () =>
-                {
-                    if (shouldSave && SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
+                GameManager.Instance.LoadSceneWithFade(
+                    destScene,
+                    spawnPos,
+                    facingDir,
+                    fadeDuration,
+                    () =>
                     {
-                        SaveManager.Instance.CurrentData.currentSceneName = destScene;
-                        SaveManager.Instance.CurrentData.lastCheckpointPosition = spawnPos;
-                        SaveManager.Instance.TriggerAutosave();
-                    }
-                });
+                        if (shouldSave && SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
+                        {
+                            SaveManager.Instance.CurrentData.currentSceneName = destScene;
+                            SaveManager.Instance.CurrentData.lastCheckpointPosition = spawnPos;
+                            SaveManager.Instance.TriggerAutosave();
+                        }
+                    },
+                    walkOutDuration,
+                    autoWalkSpeedFactor);
             }
             else
             {
                 UnityEngine.SceneManagement.SceneManager.LoadScene(destScene);
             }
+        }
+
+        private float ResolveWalkInDirection(PlayerController player)
+        {
+            if (Mathf.Abs(walkIntoPortalDirX) > 0.01f)
+            {
+                return Mathf.Sign(walkIntoPortalDirX);
+            }
+
+            float deltaX = transform.position.x - player.transform.position.x;
+            if (Mathf.Abs(deltaX) > 0.05f)
+            {
+                return Mathf.Sign(deltaX);
+            }
+
+            if (player.Movement != null && player.Movement.FacingDirection != 0)
+            {
+                return player.Movement.FacingDirection;
+            }
+
+            return spawnFacingDirection >= 0 ? 1f : -1f;
         }
     }
 }

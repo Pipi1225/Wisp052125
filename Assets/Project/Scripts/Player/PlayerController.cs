@@ -51,6 +51,8 @@ namespace CradleOfLight.Player
 
         private Vector2 currentMoveInput;
         private bool isControlEnabled = true;
+        private bool isAutoWalking = false;
+        private float autoWalkInputX = 0f;
 
         private readonly List<WindZone> activeWindZones = new List<WindZone>(4);
 
@@ -127,7 +129,16 @@ namespace CradleOfLight.Player
 
         private void Update()
         {
-            if (!isControlEnabled || movement == null) return;
+            if (movement == null) return;
+
+            if (isAutoWalking)
+            {
+                movement.Move(new Vector2(autoWalkInputX, 0f));
+                UpdateActiveWindMultiplier();
+                return;
+            }
+
+            if (!isControlEnabled) return;
 
             if (bindInputActionsInCode && moveAction != null)
             {
@@ -144,15 +155,73 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
+        /// Ngắt input người chơi nhưng vẫn giữ vật lý & cho Tinh linh tự chạy mượt theo hướng ngang
+        /// (dùng cho hiệu ứng bước vào/bước ra bóng tối khi chuyển Scene kiểu Metroidvania).
+        /// </summary>
+        public void SetAutoWalk(bool active, float horizontalInput = 0f)
+        {
+            if (active)
+            {
+                isAutoWalking = true;
+                isControlEnabled = false;
+                autoWalkInputX = Mathf.Clamp(horizontalInput, -1f, 1f);
+
+                combat?.ForceInterruptAim();
+                abilities?.CancelActiveMobility();
+                interaction?.EndInteractInput();
+
+                if (rb != null)
+                {
+                    rb.simulated = true;
+                }
+
+                if (movement != null)
+                {
+                    movement.SetMovementLock(false);
+                    if (Mathf.Abs(autoWalkInputX) > 0.01f)
+                    {
+                        movement.SetFacingDirection(autoWalkInputX > 0f ? 1 : -1);
+                    }
+                    movement.Move(new Vector2(autoWalkInputX, 0f));
+                }
+            }
+            else
+            {
+                isAutoWalking = false;
+                autoWalkInputX = 0f;
+                isControlEnabled = true;
+
+                if (rb != null)
+                {
+                    rb.simulated = true;
+                }
+
+                if (movement != null)
+                {
+                    movement.SetMovementLock(false);
+                    InputAction liveMoveAction = moveAction ?? (playerInput != null && playerInput.actions != null
+                        ? (playerInput.actions.FindAction("Movement") ?? playerInput.actions.FindAction("Move"))
+                        : null);
+                    if (liveMoveAction != null)
+                    {
+                        currentMoveInput = liveMoveAction.ReadValue<Vector2>();
+                    }
+                    movement.Move(currentMoveInput);
+                }
+            }
+        }
+
+        /// <summary>
         /// Khóa/mở toàn bộ Input và Physics của Tinh linh (dùng cho Cutscene, TravelCannon, DialogueUI, CannonSelectUI).
         /// </summary>
         public void SetControlEnabled(bool enabled)
         {
+            isAutoWalking = false;
+            autoWalkInputX = 0f;
             isControlEnabled = enabled;
 
             if (!enabled)
             {
-                currentMoveInput = Vector2.zero;
                 combat?.ForceInterruptAim();
                 abilities?.CancelActiveMobility();
                 interaction?.EndInteractInput();
@@ -180,6 +249,7 @@ namespace CradleOfLight.Player
                 if (movement != null)
                 {
                     movement.SetMovementLock(false);
+                    movement.Move(currentMoveInput);
                 }
             }
         }
@@ -190,9 +260,9 @@ namespace CradleOfLight.Player
 
         public void OnMove(InputAction.CallbackContext context)
         {
+            currentMoveInput = context.ReadValue<Vector2>();
             if (!isControlEnabled || movement == null) return;
 
-            currentMoveInput = context.ReadValue<Vector2>();
             movement.Move(currentMoveInput);
         }
 

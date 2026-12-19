@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: SFX_Launch
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.SoundData
   soundID: SFX_Launch
-  clip: {fileID: 0}
-  volume: 1
-  pitch: 1
+  clip: {fileID: 8300000, guid: be2e5694655a51a4495b0ecf66743a08, type: 3}
+  volume: 0.7
+  pitch: 1.055
   isLooping: 0
-  startTime: 0
-  maxDuration: 0
-  fadeOutDuration: 0.15
+  startTime: 0.095
+  maxDuration: 1.35
+  fadeOutDuration: 0.5
