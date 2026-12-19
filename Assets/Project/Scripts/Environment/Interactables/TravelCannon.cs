@@ -361,7 +361,9 @@ namespace CradleOfLight.Environment.Interactables
         private Vector2 GetLaunchDirection()
         {
             float rad = launchAngle * Mathf.Deg2Rad;
-            return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)).normalized;
+            Vector3 localDir = new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0f);
+            Vector3 worldDir = transform.TransformVector(localDir);
+            return new Vector2(worldDir.x, worldDir.y).normalized;
         }
 
         private void SetBarrelAngle(float angleDeg)

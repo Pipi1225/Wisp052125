@@ -107,6 +107,26 @@ namespace CradleOfLight.Environment.Puzzles
             Debug.Log($"[ReflectionMirror] {name} xoay tới góc {currentAngle}° (CW)");
         }
 
+        /// <summary>Xoay gương liên tục theo từng frame (dùng khi giữ [F] trên RemotePedestal).</summary>
+        public void RotateContinuous(float deltaAngleDeg)
+        {
+            if (type != MirrorType.Steerable_Pedestal) return;
+            if (Mathf.Approximately(deltaAngleDeg, 0f)) return;
+
+            if (rotateRoutine != null)
+            {
+                StopCoroutine(rotateRoutine);
+                rotateRoutine = null;
+            }
+
+            currentAngle = (currentAngle + deltaAngleDeg) % 360f;
+            if (currentAngle < 0f) currentAngle += 360f;
+
+            visualAngle = currentAngle;
+            targetUnwrappedAngle = currentAngle;
+            ApplyRotation(visualAngle);
+        }
+
         /// <summary>Bật/tắt viền phát sáng trắng trên gương khi người chơi đứng gần hoặc đang xoay từ RemotePedestal.</summary>
         public void SetLinkedHighlight(bool highlighted, Material fallbackOutlineMaterial = null)
         {

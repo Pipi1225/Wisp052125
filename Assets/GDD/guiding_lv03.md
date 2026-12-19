@@ -560,23 +560,25 @@ Y=0  ╠═════┴─────────────┘
 
 ---
 
-## 4.5 Khu 3 — `Room_LVL03_03_CannonPrep` (Gương Tự Xoay & Đại Bác Tiền Phòng Boss)
+## 4.5 Khu 3 — `Room_LVL03_03_CannonPrep` (Combo Gương Tự Xoay + `RemotePedestal` Giữ `[F]` & Đại Bác Tiền Phòng Boss)
 **Phạm vi:** `X: 66 → 98`, `Y: 20 → 30`  
-**Ý đồ thiết kế & Toán học chống Cheese (đã kiểm chứng góc phản xạ):**
+**Ý đồ thiết kế & Toán học chống Cheese (đã kiểm chứng góc phản xạ 2 gương):**
 - Người chơi đi vào sân Tiền Phòng Boss, thấy ngay **`TravelCannon`** đặt dưới **giếng trời thông lên bầu trời** (`X: 71..77` không vẽ trần để khi bắn bay vút lên trời và đáp từ trời xuống cực thoáng!). Bấm `[F]` khi chưa giải đố → hiện **`"Tạm chưa mở khóa"`**.
-- Phía trên bên phải là **`ReflectionMirror`** ở chế độ **`AutoRotating_Clockwise`** (`35°/s`, vào Bullet Time `0.1x` chỉ còn **`3.5°/s`**) đặt tại `(84, 28.0)`.
-- **`EnergyPylon`** đặt trong **hốc đá chống bắn thẳng** tại `(93.8, 26.0)` (`Rotation Z = 90°`, hitbox tại `(93.0, 26.0)`): có sàn hốc `Y = 24` và gờ đá trước `X = 88, Y = 25..26` (đỉnh `Y = 27.0`), chừa cửa sổ rộng `2u` tại `Y = 27..28`.
-- **Kiểm chứng tia bắn:** Người chơi đứng dưới gương quanh `(84, 21)`, giữ Chuột Trái bật Bullet Time ngắm thẳng lên gương `(84, 28.0)`. Khi gương xoay ngang qua góc `~142°`, tia laser dự báo sẽ quét chéo nhẹ xuống qua cửa sổ (`Y = 27.1` tại `X = 88`) và **đâm thẳng vào tâm `EnergyPylon` `(93.0, 26.0)`**! Cửa sổ thời gian trong Bullet Time dài hơn `1.0s` — cực mượt và công bằng.
+- Câu đố mở Đại Bác + Cửa Boss kết hợp **2 gương (2 lần nảy — chuẩn `QA-PHY-01` & `M05.01`)**:
+  1. **Bước 1 — Dùng `RemotePedestal_Hold` (giữ `[F]` xoay mượt):** Người chơi đứng tại `RemotePedestal_Hold` `(80, 20.5)`, **giữ phím `[F]`** để xoay mượt **`ReflectionMirror_Steerable`** treo trên trần hốc đá `(91.0, 28.2)` về góc **`~225°`** *(pháp tuyến hướng xuống-trái, sẵn sàng đón tia sáng ngang từ trái và bẻ thẳng xuống đáy hốc)*.
+  2. **Bước 2 — Dùng `ReflectionMirror_Auto` (`AutoRotating_Clockwise`) + Bullet Time:** Người chơi đứng dưới gương tự xoay quanh `(82, 21)`, giữ Chuột Trái bật **Bullet Time (`0.1x`)** (gương xoay chậm chỉ còn **`3.5°/s`**), ngắm thẳng lên **`ReflectionMirror_Auto` `(82.0, 28.2)`**. Khi gương đi qua góc **`~135°`**, đạn phản xạ **ngang `(1, 0)`** dọc theo `Y = 28.2` xuyên qua cửa sổ `Y = 27..29` → đập vào **`ReflectionMirror_Steerable` `(91.0, 28.2)`** → bẻ thẳng xuống **`(0, -1)`** đâm vào **`EnergyPylon` `(91.0, 25.4)`** đang giấu kín sau gờ đá!
+- **Chống Cheese 100%:** `EnergyPylon` nằm sát đáy hốc chữ U (có sàn `Y = 24` và vách trước cao tới `Y = 27`), nên không thể bắn thẳng từ dưới lên hay bắn ngang vào được — bắt buộc phải dội qua cặp gương!
 - Khi trúng `EnergyPylon`: **đồng thời** mở khóa Đại Bác (tự kích hoạt Luật Base mở luôn khẩu `CANNON_Hub_Base` ở Hub!), mở cửa vào Boss và thanh tẩy Phòng 3!
+- *(Ghi chú tùy biến: Nếu bạn muốn chỉ dùng 1 gương duy nhất giữ `[F]` xoay từ từ thay vì combo 2 gương, chỉ cần bỏ `ReflectionMirror_Auto` và chuyển `ReflectionMirror_Steerable` ra vị trí `(84, 28.0)` nối với `RemotePedestal_Hold`! Tuy nhiên giữ combo 2 gương sẽ trình diễn đủ cả cơ chế **Auto-Rotating Mirror** trong GDD lẫn cơ chế **giữ `[F]` xoay mượt**!)*
 
 ### A. Vẽ Tilemap Khu 3
 - **`Tilemap_Ground`:**
   1. **Sàn chính (bề mặt `Y = 20`):** `X: 67..97`, `Y: 16..19`
   2. **Trần trái (trước giếng trời):** `X: 67..70`, `Y: 30..32`
   3. **GIẾNG TRỜI ĐẠI BÁC (`X: 71..77`):** **KHÔNG VẼ TRẦN** (để trống hoàn toàn từ `Y = 20` trở lên bầu trời!)
-  4. **Trần phải (phía trên gương & hốc Pylon, mặt dưới `Y = 29`):** `X: 78..97`, `Y: 29..31`
+  4. **Trần phải (phía trên cặp gương & hốc Pylon, mặt dưới `Y = 29`):** `X: 78..97`, `Y: 29..31`
   5. **Sàn hốc đá giấu `EnergyPylon`:** `X: 88..94`, `Y: 24` *(mặt trên `Y = 25`, chặn bắn từ dưới lên)*
-  6. **Gờ đá chắn mặt trước hốc `EnergyPylon`:** `X: 88`, `Y: 25..26` *(đỉnh gờ `Y = 27`, chừa khe `Y = 27..28`)*
+  6. **Gờ đá chắn mặt trước hốc `EnergyPylon`:** `X: 88`, `Y: 25..26` *(đỉnh gờ `Y = 27`, chừa đúng cửa sổ cao `2u` tại `Y = 27..28`)*
   7. **Tường ngăn vào Đấu trường Boss (chừa khe cửa `Y = 20..22`):** `X: 95..97`, `Y: 23..28`
 
 ### B. Đặt Objects con trong `Room_LVL03_03_CannonPrep` (Transform gốc `(0, 0, 0)`)
@@ -584,11 +586,13 @@ Y=0  ╠═════┴─────────────┘
 | Object / Prefab | Đường dẫn Prefab | Position `(X, Y, Z)` | Scale / Rot | Thông số Inspector chi tiết |
 | :--- | :--- | :---: | :---: | :--- |
 | **`Room_LVL03_03_CannonPrep`** | *(Empty + `RoomController` + `BoxCollider2D`)* | `(0, 0, 0)` | `(1, 1, 1)` | `BoxCollider2D`: `Is Trigger = true`, `Offset = (82, 25)`, `Size = (32, 10)`<br>`RoomController`: `Room ID = "LVL03_Room3_Cannon"`<br>Kéo `EnergyPylon_CannonUnlock` vào `Room Pylons`<br>Kéo `CheckpointAltar_BossPrep` vào `Room Checkpoints` |
-| **`CheckpointAltar_BossPrep`** | `Prefabs/Environment/CheckpointAltar.prefab` | `(68, 20.5, 0)` | `(1, 1, 1)` | `Checkpoint ID = "CP_LVL03_BossPrep"`<br>`Hint Text = "Giữ Chuột Trái để làm chậm chiếc gương tự xoay — bắn nảy ánh sáng qua khe đá trên cao để đánh thức Đại Bác và mở cổng Boss!"` |
+| **`CheckpointAltar_BossPrep`** | `Prefabs/Environment/CheckpointAltar.prefab` | `(68, 20.5, 0)` | `(1, 1, 1)` | `Checkpoint ID = "CP_LVL03_BossPrep"`<br>`Hint Text = "Giữ [F] tại bệ xoay để hướng gương trên hốc đá xuống Lõi Năng Lượng, rồi bật Bullet Time bắn nảy qua gương tự xoay để đánh thức Đại Bác!"` |
 | **`TravelCannon_LVL03_BossPrep`** | `Prefabs/Environment/TravelCannon.prefab` | **`(73, 20.0, 0)`** | `(1, 1, 1)` | **`Station Data` = `Assets/Project/ScriptableObjects/Cannons/Cannon_LVL03_BossPrep.asset`**<br>**`Current State = Locked`**<br>*(Kiểm tra con `LandingPoint` nằm tại World `(75, 20.5, 0)`, nằm gọn trong giếng trời `X: 71..77`!)* |
-| **`ReflectionMirror_Auto`** | `Prefabs/Environment/ReflectionMirror.prefab` | **`(84, 28.0, 0)`** | `(1, 1, 1)` | **`Type = AutoRotating_Clockwise`**<br>`Current Angle = 0`<br>**`Auto Rotation Speed = 35`** |
-| **`Mirror_Chain`** *(tùy chọn)* | `Prefabs/Environment/Mirror_Chain.prefab` | `(84, 28.6, 0)` | `(1, 1, 1)` | Dây xích nối từ trần `Y = 29` xuống gương |
-| **`EnergyPylon_CannonUnlock`** | `Prefabs/Environment/EnergyPylon.prefab` | **`(93.8, 26.0, 0)`** | **Rot Z = `90°`** | `Is Timed = false`<br>**`Target Behaviours` (Size = `3`):**<br>1. `TravelCannon_LVL03_BossPrep` *(component `TravelCannon`)*<br>2. `SealGate_LVL03_BOSS_DOOR` *(component `SealGate`)*<br>3. `Room_LVL03_03_CannonPrep` *(component `RoomController`)* |
+| **`RemotePedestal_Hold`** | `Prefabs/Environment/RemotePedestal.prefab` | **`(80, 20.5, 0)`** | `(1, 1, 1)` | **`Linked Mirror` = kéo `ReflectionMirror_Steerable` vào đây**<br>**`Continuous Rotate On Hold = true`** *(TICK — giữ `[F]` xoay xuôi / giữ `[E]` xoay ngược!)*<br>**`Continuous Rotate Speed = 45`** *(độ/giây — dễ căn góc `225°`)*<br>`Hold Sfx Interval = 0.45` |
+| **`ReflectionMirror_Auto`** | `Prefabs/Environment/ReflectionMirror.prefab` | **`(82.0, 28.2, 0)`** | `(1, 1, 1)` | **`Type = AutoRotating_Clockwise`**<br>`Current Angle = 0`<br>**`Auto Rotation Speed = 35`** *(độ/s; trong Bullet Time chỉ còn `3.5°/s`)* |
+| **`ReflectionMirror_Steerable`** | `Prefabs/Environment/ReflectionMirror.prefab` | **`(91.0, 28.2, 0)`** | `(1, 1, 1)` | **`Type = Steerable_Pedestal`**<br>`Current Angle = 135` *(ban đầu lệch góc — người chơi giữ `[F]` trên `RemotePedestal_Hold` xoay tới `~225°` để bẻ tia ngang thẳng xuống Pylon!)* |
+| **`Mirror_Chain`** *(×2, tùy chọn)* | `Prefabs/Environment/Mirror_Chain.prefab` | `(82.0, 28.7, 0)`<br>`(91.0, 28.7, 0)` | `(1, 1, 1)` | Dây xích treo 2 gương từ trần `Y = 29` |
+| **`EnergyPylon_CannonUnlock`** | `Prefabs/Environment/EnergyPylon.prefab` | **`(91.0, 25.4, 0)`** | **Rot Z = `0°`** | Nằm sát đáy hốc hướng lên đón tia từ `ReflectionMirror_Steerable`!<br>`Is Timed = false`<br>**`Target Behaviours` (Size = `3`):**<br>1. `TravelCannon_LVL03_BossPrep` *(component `TravelCannon`)*<br>2. `SealGate_LVL03_BOSS_DOOR` *(component `SealGate`)*<br>3. `Room_LVL03_03_CannonPrep` *(component `RoomController`)* |
 | **`SealGate_LVL03_BOSS_DOOR`** | `Prefabs/Environment/SealGate.prefab` | `(96, 20.0, 0)` | `(1, 1, 1)` | **`Gate ID = "GATE_LVL03_BOSS_DOOR"`**<br>`Keep Collider When Open = false` |
 
 ---
@@ -658,7 +662,7 @@ Mở **File → Build Profiles** *(hoặc **Build Settings**) → **Scene List**
 - [ ] **Test 3 — Khu 1 (Trục Gió Nâng & Quái):** Leo mượt từ `Y = 0` → `Y = 7` → `Y = 14` → `Y = 20` bằng 3 cột `WindZone_Updraft`; 2 `ShadowWeaver` thả dây đúng tầm khi đi qua bên dưới và tự thu dây về trần sau 5s nếu bỏ đi; `ShadowSpitter` bắn gai 8 u/s và bị tiêu diệt bởi 1 viên đạn ánh sáng.
 - [ ] **Test 4 — Khu 2 (Bão Đổi Chiều 4s & Lore `#02`):** Đứng trong `WindZone_ReversingStorm` thấy vệt gió + icon HUD tự đổi chiều mỗi đúng 4 giây; chờ pha xuôi gió `Launch` qua mượt 2 vực `6 tile`; lên hốc `Y = 26` bấm `[F]` vào `LoreStele_Fragment02` → hiện thoại `Mảnh Ký Ức #02`, mở khóa Codex và dịu đèn bia đá.
 - [ ] **Test 5 — Khu 3 (Trạng thái Khóa Đại Bác — `QA-CAN-01` Phần 1):** Trước khi bắn Pylon, đi tới `TravelCannon_LVL03_BossPrep` bấm `[F]` → hiện đúng thông báo **`"Tạm chưa mở khóa"`**.
-- [ ] **Test 6 — Khu 3 (Gương Tự Động Xoay mở Đại Bác + Cửa Boss):** Giữ Chuột Trái bật Bullet Time ngắm lên `ReflectionMirror_Auto` → gương quay cực chậm (`3.5°/s`), bắn nảy qua khe `Y = 27..28` trúng `EnergyPylon_CannonUnlock` → `SealGate_LVL03_BOSS_DOOR` trượt mở, Phòng 3 thanh tẩy (+5 LS), và `TravelCannon_LVL03_BossPrep` sáng lên chuyển `Unlocked_Active`.
+- [ ] **Test 6 — Khu 3 (Combo `RemotePedestal` giữ `[F]` + Gương Tự Xoay mở Đại Bác + Cửa Boss):** Giữ `[F]` tại `RemotePedestal_Hold` để xoay mượt `ReflectionMirror_Steerable` về góc `~225°` (thả `[F]` dừng ngay!), sau đó giữ Chuột Trái bật Bullet Time ngắm lên `ReflectionMirror_Auto` (`3.5°/s`) → bắn nảy 2 gương trúng `EnergyPylon_CannonUnlock` → `SealGate_LVL03_BOSS_DOOR` trượt mở, Phòng 3 thanh tẩy (+5 LS), và `TravelCannon_LVL03_BossPrep` sáng lên chuyển `Unlocked_Active`.
 - [ ] **Test 7 — Bay Đại Bác 2 chiều `LVL03 ↔ Hub` (`QA-CAN-01` Phần 2):**
   - Bấm `[F]` vào `TravelCannon_LVL03_BossPrep` → mở `CannonSelectUI` hiện đích **`Cội Nguồn Ánh Sáng`** (nhờ Luật Base tự mở!) + nút **`Exit`**.
   - Bấm chọn **`Cội Nguồn Ánh Sáng`** → chạy đủ chuỗi: xoay nòng → hút Tinh linh → tụ lực rung → bắn vút qua giếng trời → load `AREA02_TheCradle_Hub` → đáp từ trên trời xuống cạnh khẩu Base → trả lại điều khiển mượt mà!
