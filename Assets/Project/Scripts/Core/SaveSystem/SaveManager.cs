@@ -1,13 +1,34 @@
 using System;
 using System.IO;
+using System.Text;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace CradleOfLight.Core.SaveSystem
 {
+    [Serializable]
+    public struct SaveSlotSummary
+    {
+        public int slotIndex;
+        public bool exists;
+        public bool isCorrupted;
+        public string gameMode;
+        public string currentSceneName;
+        public int lightShards;
+        public int purifiedAreasCount;
+        public int rescuedNPCsCount;
+        public DateTime lastWriteLocal;
+    }
+
     public class SaveManager : MonoBehaviour
     {
         public static SaveManager Instance { get; private set; }
+
+        private const string EncryptedHeader = "COL1:";
+        private const string ObfuscationKey = "CradleOfLight_Team3009_SaveKey";
+
+        [Header("Save Configuration")]
+        [SerializeField] private bool encryptSaveFiles = true;
 
         [Header("Runtime State")]
         [SerializeField] private GameSaveData currentData = new GameSaveData();
@@ -18,7 +39,7 @@ namespace CradleOfLight.Core.SaveSystem
         public GameSaveData CurrentData => currentData;
         public WorldState WorldState => worldState;
 
-        /// <summary>HUDController sẽ đăng ký sự kiện này để hiện icon đốm sáng xoay 1.5s</summary>
+        /// <summary>HUDController đăng ký sự kiện này để hiện icon đốm sáng xoay 1.5s.</summary>
         public event Action OnAutosaveTriggered;
 
         private void Awake()
@@ -37,24 +58,153 @@ namespace CradleOfLight.Core.SaveSystem
         public string GetSlotFilePath(int slotIndex)
         {
             int clamped = Mathf.Clamp(slotIndex, 1, 3);
+            if (string.IsNullOrEmpty(savePath)) savePath = Application.persistentDataPath;
             return Path.Combine(savePath, $"save_slot_{clamped}.json");
         }
 
         public bool HasSaveFile(int slotIndex) => File.Exists(GetSlotFilePath(slotIndex));
 
+        public GameSaveData CreateNewSave(int slotIndex, string gameMode = "Campaign", string startScene = "LVL01_AwakeningHollow")
+        {
+            int clamped = Mathf.Clamp(slotIndex, 1, 3);
+            currentData = new GameSaveData
+            {
+                saveSlotIndex = clamped,
+                gameMode = string.IsNullOrWhiteSpace(gameMode) ? "Campaign" : gameMode,
+                currentSceneName = startScene,
+                lastCheckpointPosition = Vector3.zero,
+                currentHealth = 3,
+                currentMaxMana = 100f,
+                lightShardsCount = 0
+            };
+
+            worldState.LoadFromSaveData(currentData);
+            WriteDataToDisk(currentData, clamped);
+            return currentData;
+        }
+
         public void SaveGame(int slotIndex)
         {
-            currentData.saveSlotIndex = Mathf.Clamp(slotIndex, 1, 3);
-            currentData.currentSceneName = SceneManager.GetActiveScene().name;
+            int clamped = Mathf.Clamp(slotIndex, 1, 3);
+            currentData.saveSlotIndex = clamped;
+
+            string activeScene = SceneManager.GetActiveScene().name;
+            if (!string.IsNullOrEmpty(activeScene) && !string.Equals(activeScene, "MainMenu", StringComparison.OrdinalIgnoreCase))
+            {
+                currentData.currentSceneName = activeScene;
+            }
+
             worldState.WriteToSaveData(currentData);
+            WriteDataToDisk(currentData, clamped);
+        }
 
-            string json = JsonUtility.ToJson(currentData, true);
-            string filePath = GetSlotFilePath(currentData.saveSlotIndex);
+        public GameSaveData LoadGame(int slotIndex)
+        {
+            int clamped = Mathf.Clamp(slotIndex, 1, 3);
+            string filePath = GetSlotFilePath(clamped);
 
+            if (!File.Exists(filePath))
+            {
+                Debug.LogWarning($"[SaveManager] Slot {clamped} không tồn tại, tạo dữ liệu mới.");
+                currentData = new GameSaveData { saveSlotIndex = clamped };
+                worldState.LoadFromSaveData(currentData);
+                return currentData;
+            }
+
+            GameSaveData loaded = ReadDataFromDisk(filePath, out bool corrupted);
+            if (corrupted || loaded == null)
+            {
+                Debug.LogError($"[SaveManager] File save slot {clamped} bị hỏng định dạng!");
+                return null;
+            }
+
+            loaded.saveSlotIndex = clamped;
+            currentData = loaded;
+            worldState.LoadFromSaveData(currentData);
+            Debug.Log($"[SaveManager] Loaded slot {clamped} thành công (Scene: {currentData.currentSceneName}).");
+            return currentData;
+        }
+
+        public void DeleteSlot(int slotIndex)
+        {
+            string filePath = GetSlotFilePath(slotIndex);
+            if (File.Exists(filePath))
+            {
+                try
+                {
+                    File.Delete(filePath);
+                    Debug.Log($"[SaveManager] Đã xóa save slot {slotIndex}.");
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"[SaveManager] Lỗi xóa slot {slotIndex}: {e.Message}");
+                }
+            }
+        }
+
+        public SaveSlotSummary GetSlotSummary(int slotIndex)
+        {
+            int clamped = Mathf.Clamp(slotIndex, 1, 3);
+            string filePath = GetSlotFilePath(clamped);
+
+            SaveSlotSummary summary = new SaveSlotSummary
+            {
+                slotIndex = clamped,
+                exists = File.Exists(filePath)
+            };
+
+            if (!summary.exists) return summary;
+
+            summary.lastWriteLocal = File.GetLastWriteTime(filePath);
+            GameSaveData data = ReadDataFromDisk(filePath, out bool corrupted);
+            summary.isCorrupted = corrupted || data == null;
+
+            if (!summary.isCorrupted)
+            {
+                summary.gameMode = string.IsNullOrEmpty(data.gameMode) ? "Campaign" : data.gameMode;
+                summary.currentSceneName = data.currentSceneName;
+                summary.lightShards = data.lightShardsCount;
+                summary.purifiedAreasCount = data.purifiedAreaIDs != null ? data.purifiedAreaIDs.Count : 0;
+                summary.rescuedNPCsCount = data.rescuedNPCIDs != null ? data.rescuedNPCIDs.Count : 0;
+            }
+
+            return summary;
+        }
+
+        /// <summary>Tìm slot hợp lệ được lưu gần nhất cho nút Continue ở MainMenuUI (trả -1 nếu trống).</summary>
+        public int GetMostRecentValidSlot()
+        {
+            int bestSlot = -1;
+            DateTime latestTime = DateTime.MinValue;
+
+            for (int i = 1; i <= 3; i++)
+            {
+                SaveSlotSummary s = GetSlotSummary(i);
+                if (s.exists && !s.isCorrupted && s.lastWriteLocal >= latestTime)
+                {
+                    latestTime = s.lastWriteLocal;
+                    bestSlot = i;
+                }
+            }
+
+            return bestSlot;
+        }
+
+        public void TriggerAutosave()
+        {
+            SaveGame(currentData.saveSlotIndex);
+            OnAutosaveTriggered?.Invoke();
+        }
+
+        private void WriteDataToDisk(GameSaveData data, int slotIndex)
+        {
+            string filePath = GetSlotFilePath(slotIndex);
             try
             {
-                File.WriteAllText(filePath, json);
-                Debug.Log($"[SaveManager] Saved slot {currentData.saveSlotIndex} -> {filePath}");
+                string json = JsonUtility.ToJson(data, true);
+                string payload = encryptSaveFiles ? EncryptPayload(json) : json;
+                File.WriteAllText(filePath, payload, Encoding.UTF8);
+                Debug.Log($"[SaveManager] Saved slot {slotIndex} -> {filePath}");
             }
             catch (Exception e)
             {
@@ -62,44 +212,103 @@ namespace CradleOfLight.Core.SaveSystem
             }
         }
 
-        public GameSaveData LoadGame(int slotIndex)
+        private GameSaveData ReadDataFromDisk(string filePath, out bool isCorrupted)
         {
-            string filePath = GetSlotFilePath(slotIndex);
-
-            if (!File.Exists(filePath))
-            {
-                Debug.LogWarning($"[SaveManager] Slot {slotIndex} không tồn tại, tạo dữ liệu mới.");
-                currentData = new GameSaveData { saveSlotIndex = Mathf.Clamp(slotIndex, 1, 3) };
-                worldState.LoadFromSaveData(currentData);
-                return currentData;
-            }
-
+            isCorrupted = false;
             try
             {
-                string json = File.ReadAllText(filePath);
-                GameSaveData loaded = JsonUtility.FromJson<GameSaveData>(json);
-                if (loaded == null)
+                string raw = File.ReadAllText(filePath, Encoding.UTF8);
+                if (string.IsNullOrWhiteSpace(raw))
                 {
-                    Debug.LogError($"[SaveManager] File save slot {slotIndex} bị lỗi định dạng JSON!");
+                    isCorrupted = true;
                     return null;
                 }
 
-                currentData = loaded;
-                worldState.LoadFromSaveData(currentData);
-                Debug.Log($"[SaveManager] Loaded slot {slotIndex} thành công.");
-                return currentData;
+                string json = raw.StartsWith(EncryptedHeader, StringComparison.Ordinal)
+                    ? DecryptPayload(raw)
+                    : raw;
+
+                GameSaveData loaded = JsonUtility.FromJson<GameSaveData>(json);
+                if (loaded == null)
+                {
+                    isCorrupted = true;
+                    return null;
+                }
+
+                return loaded;
             }
             catch (Exception e)
             {
-                Debug.LogError($"[SaveManager] Lỗi đọc file save slot {slotIndex}: {e.Message}");
+                Debug.LogError($"[SaveManager] Lỗi đọc/giải mã save file '{filePath}': {e.Message}");
+                isCorrupted = true;
                 return null;
             }
         }
 
-        public void TriggerAutosave()
+        private static string EncryptPayload(string plainJson)
         {
-            SaveGame(currentData.saveSlotIndex);
-            OnAutosaveTriggered?.Invoke();
+            byte[] dataBytes = Encoding.UTF8.GetBytes(plainJson);
+            byte[] keyBytes = Encoding.UTF8.GetBytes(ObfuscationKey);
+            for (int i = 0; i < dataBytes.Length; i++)
+            {
+                dataBytes[i] = (byte)(dataBytes[i] ^ keyBytes[i % keyBytes.Length]);
+            }
+            return EncryptedHeader + Convert.ToBase64String(dataBytes);
+        }
+
+        private static string DecryptPayload(string encoded)
+        {
+            string base64 = encoded.Substring(EncryptedHeader.Length);
+            byte[] dataBytes = Convert.FromBase64String(base64);
+            byte[] keyBytes = Encoding.UTF8.GetBytes(ObfuscationKey);
+            for (int i = 0; i < dataBytes.Length; i++)
+            {
+                dataBytes[i] = (byte)(dataBytes[i] ^ keyBytes[i % keyBytes.Length]);
+            }
+            return Encoding.UTF8.GetString(dataBytes);
+        }
+
+        // ==================== CONTEXT MENU TEST NHANH (PHASE 2 QA) ====================
+
+        [ContextMenu("Debug: Print All 3 Save Slots Summary")]
+        private void DebugPrintAllSlots()
+        {
+            for (int i = 1; i <= 3; i++)
+            {
+                SaveSlotSummary s = GetSlotSummary(i);
+                if (!s.exists)
+                {
+                    Debug.Log($"[SaveManager] Slot {i}: [TRỐNG] ({GetSlotFilePath(i)})");
+                }
+                else if (s.isCorrupted)
+                {
+                    Debug.LogWarning($"[SaveManager] Slot {i}: [FILE HỎNG] ({GetSlotFilePath(i)})");
+                }
+                else
+                {
+                    Debug.Log($"[SaveManager] Slot {i}: Mode={s.gameMode} | Scene={s.currentSceneName} | LS={s.lightShards} | Purified={s.purifiedAreasCount} | NPCs={s.rescuedNPCsCount} | Time={s.lastWriteLocal:HH:mm:ss}");
+                }
+            }
+            Debug.Log($"[SaveManager] MostRecentValidSlot = {GetMostRecentValidSlot()}");
+        }
+
+        [ContextMenu("Debug: Test Save & Reload Slot 2 (Encrypted)")]
+        private void DebugTestSlot2RoundTrip()
+        {
+            CreateNewSave(2, "Campaign", "LVL03_EyeOfTheTempest");
+            currentData.lightShardsCount = 77;
+            worldState.RegisterCannonUnlocked("CANNON_LVL03_BossPrep");
+            SaveGame(2);
+
+            GameSaveData reloaded = LoadGame(2);
+            bool ok = reloaded != null && reloaded.lightShardsCount == 77 && worldState.IsCannonUnlocked("CANNON_LVL03_BossPrep");
+            Debug.Log($"[SaveManager] Test Slot 2 RoundTrip: {(ok ? "PASS" : "FAIL")} | Path: {GetSlotFilePath(2)}");
+        }
+
+        [ContextMenu("Debug: Delete All 3 Save Slots")]
+        private void DebugDeleteAllSlots()
+        {
+            for (int i = 1; i <= 3; i++) DeleteSlot(i);
         }
     }
 }
