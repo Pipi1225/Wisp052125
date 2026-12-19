@@ -33,10 +33,11 @@ namespace CradleOfLight.Core
         public event Action<bool> OnBulletTimeChanged;
 
         [Header("Scene Transition Fade")]
-        [SerializeField] private float defaultFadeDuration = 0.45f;
+        [SerializeField] private float defaultFadeDuration = 0.3f;
         private CanvasGroup screenFaderGroup;
         private bool isTransitioningScene = false;
 
+        public bool IsTransitioningScene => isTransitioningScene;
         public static bool HasPendingPortalSpawn { get; private set; }
         public static Vector3 PendingPortalSpawnPosition { get; private set; }
         public static int PendingPortalFacingDirection { get; private set; } = 1;
@@ -45,11 +46,17 @@ namespace CradleOfLight.Core
         {
             if (Instance != null && Instance != this)
             {
+                gameObject.SetActive(false);
                 Destroy(gameObject);
                 return;
             }
 
             Instance = this;
+            // DontDestroyOnLoad chỉ hoạt động trên Root GameObject (trong Scene đang đặt GameManager dưới CORE_and_UI)
+            if (transform.parent != null)
+            {
+                transform.SetParent(null, true);
+            }
             DontDestroyOnLoad(gameObject);
 
             defaultFixedDeltaTime = Time.fixedDeltaTime;
@@ -159,18 +166,21 @@ namespace CradleOfLight.Core
         }
 
         /// <summary>
-        /// Chuyển cảnh mượt kiểu Hollow Knight: Tối dần (alpha 0->1) -> LoadScene -> Sáng dần (alpha 1->0).
+        /// Chuyển cảnh mượt kiểu Metroidvania (Hollow Knight):
+        /// Player tự bước vào bóng tối lúc Fade Out -> LoadScene -> Player tự bước ra khỏi bóng tối lúc Fade In -> Trả quyền điều khiển.
         /// </summary>
         public void LoadSceneWithFade(
             string sceneName,
             Vector3 spawnPosition,
             int facingDirection = 1,
             float fadeDuration = -1f,
-            Action onBeforeFadeIn = null)
+            Action onBeforeFadeIn = null,
+            float walkOutDuration = 0.4f,
+            float walkOutSpeedFactor = 0.85f)
         {
             if (isTransitioningScene) return;
             float dur = fadeDuration > 0f ? fadeDuration : defaultFadeDuration;
-            StartCoroutine(LoadSceneWithFadeRoutine(sceneName, spawnPosition, facingDirection, dur, onBeforeFadeIn));
+            StartCoroutine(LoadSceneWithFadeRoutine(sceneName, spawnPosition, facingDirection, dur, onBeforeFadeIn, walkOutDuration, walkOutSpeedFactor));
         }
 
         private IEnumerator LoadSceneWithFadeRoutine(
@@ -178,18 +188,21 @@ namespace CradleOfLight.Core
             Vector3 spawnPosition,
             int facingDirection,
             float fadeDuration,
-            Action onBeforeFadeIn)
+            Action onBeforeFadeIn,
+            float walkOutDuration,
+            float walkOutSpeedFactor)
         {
             isTransitioningScene = true;
             EnsureScreenFader();
 
-            // 1. Màn hình tối dần (0 -> 1)
+            // 1. Màn hình tối dần (0 -> 1) trong lúc Player ở Scene cũ đang tự bước vào bóng tối
             yield return FadeScreenRoutine(0f, 1f, fadeDuration);
 
             // 2. Lưu tọa độ spawn chờ cho Player ở Scene mới
+            int safeFacing = facingDirection >= 0 ? 1 : -1;
             HasPendingPortalSpawn = true;
             PendingPortalSpawnPosition = spawnPosition;
-            PendingPortalFacingDirection = facingDirection >= 0 ? 1 : -1;
+            PendingPortalFacingDirection = safeFacing;
 
             // 3. Khôi phục tốc độ thời gian & Load Scene mới
             Time.timeScale = 1f;
@@ -201,19 +214,48 @@ namespace CradleOfLight.Core
                 yield return null;
             }
 
-            // Chờ 1 frame để Awake/Start của Player và CameraFollow2D hoàn tất định vị
-            yield return null;
-
-            // Khóa tạm điều khiển trong lúc màn hình sáng dần lại cho mượt
+            // Khóa input & kích hoạt tự bước ra NGAY lập tức trước frame Update đầu tiên của Scene mới
             var newPlayer = FindAnyObjectByType<CradleOfLight.Player.PlayerController>();
-            if (newPlayer != null) newPlayer.SetControlEnabled(false);
+            bool doWalkOut = newPlayer != null && walkOutDuration > 0.01f && Mathf.Abs(walkOutSpeedFactor) > 0.01f;
+            if (newPlayer != null)
+            {
+                if (doWalkOut)
+                {
+                    newPlayer.SetAutoWalk(true, safeFacing * Mathf.Clamp01(walkOutSpeedFactor));
+                }
+                else
+                {
+                    newPlayer.SetControlEnabled(false);
+                }
+            }
+
+            // Chờ 1 frame để Start() của Player và CameraFollow2D hoàn tất định vị
+            yield return null;
 
             onBeforeFadeIn?.Invoke();
 
-            // 4. Màn hình sáng dần lại ở Scene đích (1 -> 0)
+            // 4. Màn hình sáng dần lại (1 -> 0) đồng thời Player bước ra khỏi lối hang
             yield return FadeScreenRoutine(1f, 0f, fadeDuration);
 
-            if (newPlayer != null) newPlayer.SetControlEnabled(true);
+            // Nếu walkOutDuration dài hơn fadeDuration -> cho đi thêm phần dư để thấy rõ bước ra khỏi bóng tối
+            float extraWalkTime = doWalkOut ? (walkOutDuration - fadeDuration) : 0f;
+            if (extraWalkTime > 0.01f)
+            {
+                yield return new WaitForSecondsRealtime(extraWalkTime);
+            }
+
+            if (newPlayer != null)
+            {
+                if (doWalkOut)
+                {
+                    newPlayer.SetAutoWalk(false);
+                }
+                else
+                {
+                    newPlayer.SetControlEnabled(true);
+                }
+            }
+
             ChangeState(GameState.Gameplay);
             isTransitioningScene = false;
         }

@@ -2738,7 +2738,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
-  m_Actions: {fileID: 0}
+  m_Actions: {fileID: -944628639613478452, guid: 7415b0e912cb8ef4fbb1ce86123f0b49, type: 3}
   m_NotificationBehavior: 3
   m_UIInputModule: {fileID: 0}
   m_DeviceLostEvent:
@@ -3068,7 +3068,7 @@ MonoBehaviour:
   maxLaunchChargeTime: 1
   enableLaunchBulletTime: 1
   maxLaunchChargeHoldDuration: 1.5
-  minGroundLaunchAngle: 15
+  minGroundLaunchAngle: 18
   launchArrowRoot: {fileID: 4464801865297112075}
   launchArrowOffset: 0.85
   launchArrowScaleRange: {x: 0.55, y: 1}

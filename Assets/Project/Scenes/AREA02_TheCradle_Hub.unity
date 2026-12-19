@@ -27357,7 +27357,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3356356850866212508, guid: e47dbd821a6ca82499796d576ee0a0b5, type: 3}
       propertyPath: targetSpawnPosition.x
-      value: 140
+      value: 142
       objectReference: {fileID: 0}
     - target: {fileID: 3356356850866212508, guid: e47dbd821a6ca82499796d576ee0a0b5, type: 3}
       propertyPath: targetSpawnPosition.y
@@ -27612,9 +27612,9 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3313868619336624117, guid: 4e5047cc361fabb4b9d50650f50aca0e, type: 3}
-      propertyPath: maxLaunchChargeTime
-      value: 1
-      objectReference: {fileID: 0}
+      propertyPath: launchAimSFX
+      value: 
+      objectReference: {fileID: 11400000, guid: f00996858d788434595c3a63fd70e780, type: 2}
     - target: {fileID: 7280523353534847915, guid: 4e5047cc361fabb4b9d50650f50aca0e, type: 3}
       propertyPath: m_Name
       value: Player
