@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 using CradleOfLight.Core.Audio;
 using CradleOfLight.Enemies.Base;
@@ -10,9 +9,10 @@ namespace CradleOfLight.Enemies.AI
     /// <summary>
     /// Quái tầm xa (LVL-02):
     /// - Di chuyển chậm 1.2 u/s, tự quay đầu ở mép vực/tường.
-    /// - Khi Player trong tầm 6.0 u: dừng lại -> nén thân telegraph 0.5s (QA-UX-02 đọc rõ cả khi Mute)
-    ///   -> bắn EnemyProjectile 6.0 u/s mỗi chu kỳ 3.0s.
-    /// - Bị đánh vỡ khiên/choáng sẽ ngắt ngay đòn tụ lực.
+    /// - Khi Player trong tầm 6.0 u: dừng lại, quay mặt về phía Player, kích hoạt Animator State Spawning (Telegraph) mỗi chu kỳ 3.0s.
+    ///   Clip Spawning gọi Animation Event TriggerShoot() ở frame bắn đạn và EndTelegraph() ở frame cuối.
+    /// - Khi vỡ Khiên Sương Đen: chuyển sang Animator State Hurt (ngắt đòn đang tụ) và giữ trong suốt thời gian choáng.
+    /// - Khi hết máu: EnemyBase.Die() tự tách và chạy DeathVFX.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
     public class ShadowSlime : EnemyBase
@@ -21,17 +21,26 @@ namespace CradleOfLight.Enemies.AI
         [SerializeField] private float moveSpeed = 1.2f;
         [SerializeField] private float attackRange = 6.0f;
         [SerializeField] private float shootInterval = 3.0f;
-        [SerializeField] private float telegraphDuration = 0.5f;
         [SerializeField] private float projectileSpeed = 6.0f;
         [SerializeField] private int contactDamage = 1;
         [SerializeField] private float contactDamageCooldown = 0.6f;
 
-        [Header("Telegraph Visuals (Nén thân trước khi bắn)")]
-        [SerializeField] private Transform visualRoot;
-        [SerializeField] private Vector3 squashScale = new Vector3(1.25f, 0.7f, 1f);
-        [SerializeField] private Color telegraphColor = new Color(1f, 0.45f, 0.65f, 1f);
+        [Header("Parabolic Lob Shot (Quỹ đạo Parabol)")]
+        [SerializeField] private bool useParabolicShot = true;
+        [Tooltip("Gia tốc trọng lực kéo viên đạn rơi xuống.")]
+        [SerializeField, Min(1f)] private float projectileGravity = 16.0f;
+        [Tooltip("Độ cao vồng thêm lên trên điểm cao hơn giữa Slime và Player.")]
+        [SerializeField, Min(0.25f)] private float arcApexHeight = 1.6f;
+        [Tooltip("Giới hạn vận tốc ngang tối đa của đạn parabol.")]
+        [SerializeField, Min(1f)] private float maxParabolicSpeedX = 8.5f;
+
+        [Header("Animation")]
+        [SerializeField] private Animator slimeAnimator;
+        [SerializeField] private string telegraphTriggerName = "Telegraph";
+        [SerializeField] private string hurtTriggerName = "Hurt";
 
         [Header("References")]
+        [SerializeField] private Transform visualRoot;
         [SerializeField] private Transform firePoint;
         [SerializeField] private GameObject enemyProjectilePrefab;
         [SerializeField] private Transform groundCheckPoint;
@@ -45,9 +54,8 @@ namespace CradleOfLight.Enemies.AI
         private float shootTimer = 0f;
         private bool isAttacking = false;
         private float nextContactDamageTime = 0f;
-        private Vector3 baseVisualScale = Vector3.one;
-        private Color baseVisualColor = Color.white;
-        private Coroutine attackRoutine;
+        private bool isHurtVisualInverted = false;
+        private bool hasEnteredHurtState = false;
 
         private void Reset()
         {
@@ -67,14 +75,36 @@ namespace CradleOfLight.Enemies.AI
             if (groundLayer.value == 0) groundLayer = LayerMask.GetMask("Ground", "OneWayPlatform");
             if (firePoint == null) firePoint = transform;
             if (visualRoot == null && bodyRenderer != null) visualRoot = bodyRenderer.transform;
-            if (visualRoot != null) baseVisualScale = visualRoot.localScale;
-            if (bodyRenderer != null) baseVisualColor = bodyRenderer.color;
+            if (slimeAnimator == null) slimeAnimator = GetComponentInChildren<Animator>();
+
+            // Sẵn sàng bắn ngay khi Player vừa bước vào tầm attackRange
+            shootTimer = shootInterval;
         }
 
         private void Start()
         {
             GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
             if (playerObj != null) playerTransform = playerObj.transform;
+        }
+
+        private void Update()
+        {
+            if (isDead || !isHurtVisualInverted) return;
+
+            bool inHurtState = slimeAnimator != null
+                && slimeAnimator.runtimeAnimatorController != null
+                && slimeAnimator.GetCurrentAnimatorStateInfo(0).IsName("Hurt");
+
+            if (inHurtState)
+            {
+                hasEnteredHurtState = true;
+            }
+            else if (hasEnteredHurtState || !isStunned)
+            {
+                isHurtVisualInverted = false;
+                hasEnteredHurtState = false;
+                ApplyFacing(false);
+            }
         }
 
         private void FixedUpdate()
@@ -100,20 +130,20 @@ namespace CradleOfLight.Enemies.AI
 
             if (distToPlayer <= attackRange)
             {
-                // Quay mặt về phía Player & dừng lại chuẩn bị bắn
-                moveDirection = playerTransform.position.x >= transform.position.x ? 1 : -1;
-                ApplyFacing();
+                // Vừa vào tầm là quay mặt về Player & bắn ngay (khi cooldown đã hồi)
+                FacePlayer();
                 rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
 
                 shootTimer += Time.fixedDeltaTime;
                 if (shootTimer >= shootInterval)
                 {
-                    shootTimer = 0f;
-                    attackRoutine = StartCoroutine(TelegraphAndShootRoutine());
+                    StartTelegraph();
                 }
             }
             else
             {
+                // Thoát tầm bắn -> tiếp tục hồi cooldown ngầm & di chuyển tiếp theo đúng hướng Facing hiện tại
+                shootTimer = Mathf.Min(shootTimer + Time.fixedDeltaTime, shootInterval);
                 PatrolUpdate();
             }
         }
@@ -136,51 +166,30 @@ namespace CradleOfLight.Enemies.AI
             rb.linearVelocity = new Vector2(moveDirection * moveSpeed, rb.linearVelocity.y);
         }
 
-        private IEnumerator TelegraphAndShootRoutine()
+        private void StartTelegraph()
         {
             isAttacking = true;
-            yield return TelegraphSquash();
-
-            if (!isDead && !isStunned)
-            {
-                ShootThorn();
-            }
-
-            RestoreVisuals();
-            isAttacking = false;
-            attackRoutine = null;
+            shootTimer = 0f;
+            AudioManager.Instance?.PlaySFX(telegraphSFX, transform.position);
+            SetAnimatorTriggerSafe(telegraphTriggerName);
         }
 
-        public IEnumerator TelegraphSquash()
+        /// <summary>
+        /// Gọi từ Animation Event tại đúng frame khai hỏa trong clip Spawning.
+        /// </summary>
+        public void TriggerShoot()
         {
-            AudioManager.Instance?.PlaySFX(telegraphSFX, transform.position);
+            if (isDead || isStunned) return;
+            ShootThorn();
+        }
 
-            float elapsed = 0f;
-            while (elapsed < telegraphDuration)
-            {
-                if (isDead || isStunned) yield break;
-
-                elapsed += Time.deltaTime;
-                float k = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, telegraphDuration));
-
-                if (visualRoot != null)
-                {
-                    Vector3 target = new Vector3(
-                        Mathf.Abs(baseVisualScale.x) * squashScale.x * moveDirection,
-                        baseVisualScale.y * squashScale.y,
-                        baseVisualScale.z
-                    );
-                    Vector3 start = new Vector3(Mathf.Abs(baseVisualScale.x) * moveDirection, baseVisualScale.y, baseVisualScale.z);
-                    visualRoot.localScale = Vector3.Lerp(start, target, k);
-                }
-
-                if (bodyRenderer != null)
-                {
-                    bodyRenderer.color = Color.Lerp(baseVisualColor, telegraphColor, k);
-                }
-
-                yield return null;
-            }
+        /// <summary>
+        /// Gọi từ Animation Event tại frame cuối clip Spawning để kết thúc tấn công và bắt đầu đếm chu kỳ nghỉ ở Idle.
+        /// </summary>
+        public void EndTelegraph()
+        {
+            isAttacking = false;
+            shootTimer = 0f;
         }
 
         public void ShootThorn()
@@ -191,54 +200,143 @@ namespace CradleOfLight.Enemies.AI
                 return;
             }
 
-            Vector2 dir = new Vector2(moveDirection, 0f);
-            if (playerTransform != null)
-            {
-                dir = ((Vector2)(playerTransform.position - firePoint.position)).normalized;
-            }
+            Vector2 startPos = firePoint.position;
+            GameObject proj = Instantiate(enemyProjectilePrefab, startPos, Quaternion.identity);
 
-            GameObject proj = Instantiate(enemyProjectilePrefab, firePoint.position, Quaternion.identity);
-            if (proj.TryGetComponent<EnemyProjectile>(out var ep))
+            if (useParabolicShot)
             {
-                ep.Setup(dir, projectileSpeed);
+                Vector2 initialVel = CalculateParabolicVelocity(startPos);
+                if (proj.TryGetComponent<EnemyProjectile>(out var ep))
+                {
+                    ep.SetupParabolic(initialVel, projectileGravity);
+                }
+                else if (proj.TryGetComponent<Rigidbody2D>(out var projRb))
+                {
+                    projRb.gravityScale = projectileGravity / Mathf.Max(0.1f, Mathf.Abs(Physics2D.gravity.y));
+                    projRb.linearVelocity = initialVel;
+                }
             }
-            else if (proj.TryGetComponent<Rigidbody2D>(out var projRb))
+            else
             {
-                projRb.linearVelocity = dir * projectileSpeed;
+                Vector2 dir = new Vector2(moveDirection, 0f);
+                if (playerTransform != null)
+                {
+                    dir = ((Vector2)(playerTransform.position - firePoint.position)).normalized;
+                }
+
+                if (proj.TryGetComponent<EnemyProjectile>(out var ep))
+                {
+                    ep.Setup(dir, projectileSpeed);
+                }
+                else if (proj.TryGetComponent<Rigidbody2D>(out var projRb))
+                {
+                    projRb.linearVelocity = dir * projectileSpeed;
+                }
             }
 
             AudioManager.Instance?.PlaySFX(shootSFX, firePoint.position);
         }
 
+        private Vector2 CalculateParabolicVelocity(Vector2 startPos)
+        {
+            float g = Mathf.Max(1f, projectileGravity);
+            Vector2 targetPos = playerTransform != null
+                ? (Vector2)playerTransform.position
+                : startPos + new Vector2(moveDirection * 3.5f, 0f);
+
+            float dx = targetPos.x - startPos.x;
+            float apexY = Mathf.Max(startPos.y, targetPos.y) + Mathf.Max(0.25f, arcApexHeight);
+
+            float hUp = Mathf.Max(0.25f, apexY - startPos.y);
+            float hDown = Mathf.Max(0.05f, apexY - targetPos.y);
+
+            float vy = Mathf.Sqrt(2f * g * hUp);
+            float tUp = vy / g;
+            float tDown = Mathf.Sqrt(2f * hDown / g);
+            float totalTime = Mathf.Max(0.2f, tUp + tDown);
+
+            float vx = Mathf.Abs(dx) > 0.25f
+                ? Mathf.Clamp(dx / totalTime, -maxParabolicSpeedX, maxParabolicSpeedX)
+                : moveDirection * 1.5f;
+
+            return new Vector2(vx, vy);
+        }
+
+        public override void BreakShield()
+        {
+            if (!hasShadowShield) return;
+
+            InterruptAttack();
+            FacePlayer(invertVisual: true);
+            isHurtVisualInverted = true;
+            hasEnteredHurtState = false;
+            base.BreakShield();
+
+            SetAnimatorTriggerSafe(hurtTriggerName);
+        }
+
+        private void FacePlayer(bool invertVisual = false)
+        {
+            if (playerTransform == null)
+            {
+                GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+                if (playerObj != null) playerTransform = playerObj.transform;
+            }
+
+            if (playerTransform == null) return;
+
+            moveDirection = playerTransform.position.x >= transform.position.x ? 1 : -1;
+            ApplyFacing(invertVisual);
+        }
+
         private void InterruptAttack()
         {
-            if (attackRoutine != null)
-            {
-                StopCoroutine(attackRoutine);
-                attackRoutine = null;
-            }
             isAttacking = false;
-            RestoreVisuals();
+            ResetAnimatorTriggerSafe(telegraphTriggerName);
         }
 
-        private void RestoreVisuals()
+        private bool HasAnimatorParameter(string paramName, AnimatorControllerParameterType type)
         {
-            if (visualRoot != null)
+            if (slimeAnimator == null || slimeAnimator.runtimeAnimatorController == null || string.IsNullOrEmpty(paramName))
             {
-                visualRoot.localScale = new Vector3(Mathf.Abs(baseVisualScale.x) * moveDirection, baseVisualScale.y, baseVisualScale.z);
+                return false;
             }
-            if (bodyRenderer != null)
+
+            AnimatorControllerParameter[] parameters = slimeAnimator.parameters;
+            for (int i = 0; i < parameters.Length; i++)
             {
-                bodyRenderer.color = baseVisualColor;
+                if (parameters[i].name == paramName && parameters[i].type == type)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void SetAnimatorTriggerSafe(string paramName)
+        {
+            if (HasAnimatorParameter(paramName, AnimatorControllerParameterType.Trigger))
+            {
+                slimeAnimator.SetTrigger(paramName);
             }
         }
 
-        private void ApplyFacing()
+        private void ResetAnimatorTriggerSafe(string paramName)
+        {
+            if (HasAnimatorParameter(paramName, AnimatorControllerParameterType.Trigger))
+            {
+                slimeAnimator.ResetTrigger(paramName);
+            }
+        }
+
+        private void ApplyFacing(bool invertVisual = false)
         {
             if (visualRoot != null)
             {
                 Vector3 s = visualRoot.localScale;
-                s.x = Mathf.Abs(s.x) * moveDirection;
+                int visualDir = invertVisual ? -moveDirection : moveDirection;
+                s.x = Mathf.Abs(s.x) * visualDir;
                 visualRoot.localScale = s;
             }
 
