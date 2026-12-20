@@ -16,6 +16,8 @@ namespace CradleOfLight.Projectiles
         [Header("Ballistics & Damage")]
         [SerializeField, Min(0.1f)] private float speed = 6.0f;
         [SerializeField] private Vector2 direction = Vector2.left;
+        [SerializeField, Min(0f)] private float gravity = 0f;
+        [SerializeField] private bool rotateToVelocity = true;
         [SerializeField, Min(1)] private int damageAmount = 1;
         [SerializeField, Min(0.1f)] private float lifeTime = 6.0f;
 
@@ -29,6 +31,8 @@ namespace CradleOfLight.Projectiles
         [SerializeField] private SoundData hitSFX;
 
         private Rigidbody2D rb;
+        private Vector2 currentVelocity;
+        private bool useParabolicArc;
         private float elapsedLifeTime;
         private bool isDestroyed;
 
@@ -55,9 +59,11 @@ namespace CradleOfLight.Projectiles
 
         private void Start()
         {
-            if (direction.sqrMagnitude > 0.0001f)
+            if (currentVelocity.sqrMagnitude < 0.0001f && direction.sqrMagnitude > 0.0001f)
             {
                 direction = direction.normalized;
+                currentVelocity = direction * speed;
+                useParabolicArc = gravity > 0.001f;
                 ApplyVelocityAndRotation();
             }
         }
@@ -70,6 +76,30 @@ namespace CradleOfLight.Projectiles
             if (elapsedLifeTime >= lifeTime)
             {
                 DestroySelf(null, null);
+                return;
+            }
+
+            if (useParabolicArc)
+            {
+                currentVelocity.y -= gravity * Time.fixedDeltaTime;
+                if (currentVelocity.sqrMagnitude > 0.0001f)
+                {
+                    direction = currentVelocity.normalized;
+                    if (rotateToVelocity)
+                    {
+                        float angle = Mathf.Atan2(currentVelocity.y, currentVelocity.x) * Mathf.Rad2Deg;
+                        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                    }
+                }
+
+                if (rb != null)
+                {
+                    rb.linearVelocity = currentVelocity;
+                }
+                else
+                {
+                    transform.position += (Vector3)(currentVelocity * Time.fixedDeltaTime);
+                }
                 return;
             }
 
@@ -96,11 +126,29 @@ namespace CradleOfLight.Projectiles
             Setup(dir, spd);
         }
 
-        /// <summary>Khởi tạo hướng bay và tốc độ chuẩn (Slime: 6 u/s, Spitter: 8 u/s).</summary>
+        /// <summary>Khởi tạo hướng bay và tốc độ chuẩn (bay thẳng: Spitter 8 u/s, Weaver).</summary>
         public void Setup(Vector2 dir, float spd)
         {
             direction = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.left;
             speed = Mathf.Max(0.1f, spd);
+            gravity = 0f;
+            useParabolicArc = false;
+            currentVelocity = direction * speed;
+            elapsedLifeTime = 0f;
+            isDestroyed = false;
+
+            ApplyVelocityAndRotation();
+        }
+
+        /// <summary>Khởi tạo đạn bay theo quỹ đạo parabol (bắn vồng lên rồi rơi xuống, dùng cho ShadowSlime).</summary>
+        public void SetupParabolic(Vector2 initialVelocity, float arcGravity, bool alignRotation = false)
+        {
+            currentVelocity = initialVelocity;
+            speed = Mathf.Max(0.1f, initialVelocity.magnitude);
+            direction = initialVelocity.sqrMagnitude > 0.0001f ? initialVelocity.normalized : Vector2.up;
+            gravity = Mathf.Max(0f, arcGravity);
+            useParabolicArc = gravity > 0.001f;
+            rotateToVelocity = alignRotation;
             elapsedLifeTime = 0f;
             isDestroyed = false;
 
@@ -143,12 +191,20 @@ namespace CradleOfLight.Projectiles
 
         private void ApplyVelocityAndRotation()
         {
-            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            Vector2 vel = useParabolicArc ? currentVelocity : direction * speed;
+            if (rotateToVelocity && vel.sqrMagnitude > 0.0001f)
+            {
+                float angle = Mathf.Atan2(vel.y, vel.x) * Mathf.Rad2Deg;
+                transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            }
+            else if (!rotateToVelocity)
+            {
+                transform.rotation = Quaternion.identity;
+            }
 
             if (rb != null)
             {
-                rb.linearVelocity = direction * speed;
+                rb.linearVelocity = vel;
             }
         }
 

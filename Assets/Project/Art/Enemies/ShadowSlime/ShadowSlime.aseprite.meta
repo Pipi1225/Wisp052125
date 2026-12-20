@@ -2,7 +2,27 @@ fileFormatVersion: 2
 guid: f923a3f76721af34c8403d3d6b2c819b
 ScriptedImporter:
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: Dead
+    second: {fileID: 7400000, guid: c22b768f8e75a984296525cc5005c89c, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: Hurt
+    second: {fileID: 7400000, guid: 275a7160cf3c98a479215ff2b943dc7e, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: Idle
+    second: {fileID: 7400000, guid: 11d4135ccd33306498050807e6bdc104, type: 2}
+  - first:
+      type: UnityEngine:AnimationClip
+      assembly: UnityEngine.AnimationModule
+      name: Spawning
+    second: {fileID: 7400000, guid: 400a53d2a1c6b824fa0a5681db938b12, type: 2}
   serializedVersion: 2
   userData: 
   assetBundleName: 
@@ -103,7 +123,7 @@ ScriptedImporter:
     addShadowCasters: 0
     generateIndividualEvents: 1
     generateSpriteAtlas: 1
-  platformSettingsDirtyTick: 639332777429830247
+  platformSettingsDirtyTick: 639333835442769805
   singleSpriteImportData:
   - name: 
     originalName: 

@@ -3074,7 +3074,7 @@ MonoBehaviour:
   launchArrowScaleRange: {x: 0.55, y: 1}
   movement: {fileID: 8568695191211202211}
   dashSFX: {fileID: 11400000, guid: 65085fe7043fbed49bd9f8cc5b2ae508, type: 2}
-  launchAimSFX: {fileID: 0}
+  launchAimSFX: {fileID: 11400000, guid: f00996858d788434595c3a63fd70e780, type: 2}
   launchSFX: {fileID: 11400000, guid: 702f84a68a642eb4c89d33101f640e76, type: 2}
   actionBlockedSFX: {fileID: 11400000, guid: 88d70ce6199e5f848b6a5d7e282d553b, type: 2}
   launchAimAudioStopFade: 0.05
