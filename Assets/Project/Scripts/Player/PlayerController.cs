@@ -9,9 +9,9 @@ using WindZone = CradleOfLight.Environment.Puzzles.WindZone;
 namespace CradleOfLight.Player
 {
     /// <summary>
-    /// Bộ điều phối trung tâm (Mediator) của Tinh linh theo mô hình SRP:
-    /// tiếp nhận sự kiện từ PlayerInput, phân phát tới 6 module con (Movement, Stats, Abilities,
-    /// Combat, Interaction, LightAura) và nối dây sự kiện chéo giữa các module.
+    /// Central Mediator for the Wisp under the SRP architecture:
+    /// receives events from PlayerInput, dispatches to the 6 sub-modules (Movement, Stats, Abilities,
+    /// Combat, Interaction, LightAura), and wires cross-module events.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D), typeof(PlayerMovement))]
     public class PlayerController : MonoBehaviour
@@ -30,7 +30,7 @@ namespace CradleOfLight.Player
         [SerializeField] private float dropDownInputThreshold = -0.5f;
 
         [Header("Respawn Mode")]
-        [Tooltip("Tắt mặc định: chỉ lưu điểm hồi sinh khi đi qua SafeRespawnTrigger (EdgeCollider2D) hoặc CheckpointAltar.")]
+        [Tooltip("Off by default: only saves respawn points when passing through a SafeRespawnTrigger (EdgeCollider2D) or CheckpointAltar.")]
         [SerializeField] private bool autoSaveGroundRespawn = false;
 
         private Rigidbody2D rb;
@@ -68,7 +68,7 @@ namespace CradleOfLight.Player
         public Vector2 CurrentMoveInput => currentMoveInput;
         public bool IsControlEnabled => isControlEnabled;
 
-        // Sự kiện Input cho hệ thống bên ngoài (UI / Map / Pause) hoặc listener mở rộng
+        // Input events for external systems (UI / Map / Pause) or additional listeners
         public event Action OnDashPressed;
         public event Action OnAimFireStarted;
         public event Action OnAimFireCanceled;
@@ -155,8 +155,8 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Ngắt input người chơi nhưng vẫn giữ vật lý & cho Tinh linh tự chạy mượt theo hướng ngang
-        /// (dùng cho hiệu ứng bước vào/bước ra bóng tối khi chuyển Scene kiểu Metroidvania).
+        /// Disables player input while keeping physics active so the Wisp walks smoothly horizontally
+        /// (used for Metroidvania-style walk-in/walk-out scene transitions).
         /// </summary>
         public void SetAutoWalk(bool active, float horizontalInput = 0f)
         {
@@ -212,7 +212,7 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Khóa/mở toàn bộ Input và Physics của Tinh linh (dùng cho Cutscene, TravelCannon, DialogueUI, CannonSelectUI).
+        /// Locks/unlocks all Wisp Input and Physics (used by Cutscene, TravelCannon, DialogueUI, CannonSelectUI).
         /// </summary>
         public void SetControlEnabled(bool enabled)
         {
@@ -255,7 +255,7 @@ namespace CradleOfLight.Player
         }
 
         // =====================================================================
-        // Public Input Callbacks (hỗ trợ cả C# binding và UnityEvents Inspector)
+        // Public Input Callbacks (supports both C# binding and Inspector UnityEvents)
         // =====================================================================
 
         public void OnMove(InputAction.CallbackContext context)
@@ -426,7 +426,7 @@ namespace CradleOfLight.Player
 
         private void HandleAimStartedForCamera()
         {
-            // Khi không có GameManager trong Scene test lẻ, vẫn kích hoạt zoom +10%
+            // In standalone test scenes without a GameManager, still trigger +10% zoom
             if (GameManager.Instance == null)
             {
                 CameraZoomController.Instance?.ZoomBulletTime(true);

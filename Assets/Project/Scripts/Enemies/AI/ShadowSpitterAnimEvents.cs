@@ -3,8 +3,8 @@ using UnityEngine;
 namespace CradleOfLight.Enemies.AI
 {
     /// <summary>
-    /// Cầu nối Animation Event gắn lên object con Visuals (cùng chỗ với Animator của ShadowSpitter):
-    /// - Shooting.anim: gọi TriggerShoot() ở frame bắn đạn, gọi EndShoot() ở frame cuối clip.
+    /// Animation Event bridge attached to the Visuals child object (alongside ShadowSpitter's Animator):
+    /// - Shooting.anim: calls TriggerShoot() on the firing frame and EndShoot() on the final frame.
     /// </summary>
     public class ShadowSpitterAnimEvents : MonoBehaviour
     {
@@ -18,14 +18,14 @@ namespace CradleOfLight.Enemies.AI
             }
         }
 
-        /// <summary>Animation Event trên clip Shooting: bắn đạn đúng tại frame này.</summary>
+        /// <summary>Animation Event on the Shooting clip: fires the projectile on this exact frame.</summary>
         public void TriggerShoot()
         {
             if (shadowSpitter == null) shadowSpitter = GetComponentInParent<ShadowSpitter>();
             shadowSpitter?.TriggerShoot();
         }
 
-        /// <summary>Animation Event ở frame cuối clip Shooting: kết thúc bắn để bắt đầu đếm thời gian nghỉ ở Idle.</summary>
+        /// <summary>Animation Event on the final frame of the Shooting clip: finishes shooting and starts the Idle rest timer.</summary>
         public void EndShoot()
         {
             if (shadowSpitter == null) shadowSpitter = GetComponentInParent<ShadowSpitter>();

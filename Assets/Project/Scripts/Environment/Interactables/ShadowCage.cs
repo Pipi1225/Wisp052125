@@ -7,10 +7,10 @@ using CradleOfLight.NPC;
 namespace CradleOfLight.Environment.Interactables
 {
     /// <summary>
-    /// Lồng hắc thạch giam giữ bất kỳ NPCBase nào (EventNPC, BoranNPC...).
-    /// Phá vỡ bằng 2 phát đạn ánh sáng HOẶC giữ phím [F] trong 2.0s.
-    /// Hỗ trợ chuẩn Unity Animator (Int "CageState": 0=Intact, 1=Cracked, 2=Broken)
-    /// để chạy hiệu ứng nổ tung và để lại tàn tích đá vỡ trên sàn.
+    /// Obsidian shadow cage imprisoning any NPCBase (EventNPC, BoranNPC, etc.).
+    /// Breaks after 2 light projectiles OR holding [F] for 2.0s.
+    /// Supports standard Unity Animator (Int "CageState": 0=Intact, 1=Cracked, 2=Broken)
+    /// to play the shatter effect and leave stone debris on the floor.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class ShadowCage : MonoBehaviour, IInteractable, IDamageable
@@ -21,10 +21,10 @@ namespace CradleOfLight.Environment.Interactables
         [SerializeField] private int durability = 2;
         [SerializeField] private float holdToBreakDuration = 2.0f;
         [SerializeField] private NPCBase jailedNPC;
-        [Tooltip("Các đối tượng IActivatable sẽ tự động kích hoạt khi lồng vỡ (VD: WindZone để ngắt gió, SealGate...).")]
+        [Tooltip("IActivatable targets automatically activated when the cage breaks (e.g. WindZone to stop wind, SealGate, etc.).")]
         [SerializeField] private List<MonoBehaviour> onBreakTargets = new List<MonoBehaviour>();
 
-        [Header("Animation & Materials (Chuẩn Unity Animator - Int 'CageState': 0/1/2)")]
+        [Header("Animation & Materials (Standard Unity Animator - Int 'CageState': 0/1/2)")]
         [SerializeField] private Animator cageAnimator;
         [SerializeField] private SpriteRenderer cageRenderer;
         [SerializeField] private Material defaultMaterial;
@@ -64,7 +64,7 @@ namespace CradleOfLight.Environment.Interactables
         {
             if (promptIndicator != null) promptIndicator.SetActive(false);
 
-            // Nếu NPC bên trong đã được cứu (hoặc bị Missed) ở file Save -> xử lý trạng thái lồng
+            // If the jailed NPC was already Rescued (or Missed) in the save file -> sync cage state
             if (jailedNPC != null && jailedNPC.State != NPCState.Trapped)
             {
                 isBroken = true;
@@ -101,7 +101,7 @@ namespace CradleOfLight.Environment.Interactables
             if (isBroken) return;
 
             durability -= Mathf.Max(1, amount);
-            Debug.Log($"[ShadowCage] {name} trúng đạn! Độ bền còn: {Mathf.Max(0, durability)}");
+            Debug.Log($"[ShadowCage] {name} was hit! Remaining durability: {Mathf.Max(0, durability)}");
 
             if (durability <= 0)
             {
@@ -120,7 +120,7 @@ namespace CradleOfLight.Environment.Interactables
             }
         }
 
-        [ContextMenu("Test: Interact Hold [F] 2.0s (Phá lồng)")]
+        [ContextMenu("Test: Interact Hold [F] 2.0s (Break Cage)")]
         public void Interact()
         {
             if (isBroken) return;

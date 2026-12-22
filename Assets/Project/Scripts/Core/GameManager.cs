@@ -28,7 +28,7 @@ namespace CradleOfLight.Core
         public GameState CurrentState => currentState;
         public SaveManager SaveManager => saveManager;
 
-        /// <summary>AudioManager, CameraZoomController, HUDController đăng ký lắng nghe</summary>
+        /// <summary>AudioManager, CameraZoomController, and HUDController subscribe to these events.</summary>
         public event Action<GameState> OnStateChanged;
         public event Action<bool> OnBulletTimeChanged;
 
@@ -52,7 +52,7 @@ namespace CradleOfLight.Core
             }
 
             Instance = this;
-            // DontDestroyOnLoad chỉ hoạt động trên Root GameObject (trong Scene đang đặt GameManager dưới CORE_and_UI)
+            // DontDestroyOnLoad only works on root GameObjects (in scenes GameManager may be nested under CORE_and_UI)
             if (transform.parent != null)
             {
                 transform.SetParent(null, true);
@@ -112,7 +112,7 @@ namespace CradleOfLight.Core
 
         public IEnumerator LoadSceneAsync(string sceneName, Action onLoaded = null)
         {
-            // Khôi phục tốc độ thời gian trước khi chuyển cảnh
+            // Restore normal time scale before loading the next scene
             Time.timeScale = 1f;
             Time.fixedDeltaTime = defaultFixedDeltaTime;
 
@@ -129,7 +129,7 @@ namespace CradleOfLight.Core
         {
             ChangeState(GameState.GameOver);
 
-            // Luật Survival Mode (GDD 4.7): Ép ghi đè tọa độ về Hub + Autosave tức thì chống Alt+F4
+            // Survival Mode rule (GDD 4.7): Force overwrite checkpoint to Hub + immediate autosave to prevent Alt+F4 exploit
             if (saveManager != null && saveManager.CurrentData.gameMode == "Survival")
             {
                 saveManager.CurrentData.currentSceneName = hubSceneName;
@@ -166,8 +166,8 @@ namespace CradleOfLight.Core
         }
 
         /// <summary>
-        /// Chuyển cảnh mượt kiểu Metroidvania (Hollow Knight):
-        /// Player tự bước vào bóng tối lúc Fade Out -> LoadScene -> Player tự bước ra khỏi bóng tối lúc Fade In -> Trả quyền điều khiển.
+        /// Smooth Metroidvania-style scene transition (Hollow Knight style):
+        /// Player walks into darkness during Fade Out -> LoadScene -> Player walks out of darkness during Fade In -> Restore control.
         /// </summary>
         public void LoadSceneWithFade(
             string sceneName,
@@ -195,16 +195,16 @@ namespace CradleOfLight.Core
             isTransitioningScene = true;
             EnsureScreenFader();
 
-            // 1. Màn hình tối dần (0 -> 1) trong lúc Player ở Scene cũ đang tự bước vào bóng tối
+            // 1. Fade screen to black (0 -> 1) while the player walks into the exit in the current scene
             yield return FadeScreenRoutine(0f, 1f, fadeDuration);
 
-            // 2. Lưu tọa độ spawn chờ cho Player ở Scene mới
+            // 2. Store pending spawn coordinates for the player in the new scene
             int safeFacing = facingDirection >= 0 ? 1 : -1;
             HasPendingPortalSpawn = true;
             PendingPortalSpawnPosition = spawnPosition;
             PendingPortalFacingDirection = safeFacing;
 
-            // 3. Khôi phục tốc độ thời gian & Load Scene mới
+            // 3. Restore time scale and load the new scene
             Time.timeScale = 1f;
             Time.fixedDeltaTime = defaultFixedDeltaTime;
 
@@ -214,7 +214,7 @@ namespace CradleOfLight.Core
                 yield return null;
             }
 
-            // Khóa input & kích hoạt tự bước ra NGAY lập tức trước frame Update đầu tiên của Scene mới
+            // Lock input and start auto walk-out IMMEDIATELY before the first Update frame of the new scene
             var newPlayer = FindAnyObjectByType<CradleOfLight.Player.PlayerController>();
             bool doWalkOut = newPlayer != null && walkOutDuration > 0.01f && Mathf.Abs(walkOutSpeedFactor) > 0.01f;
             if (newPlayer != null)
@@ -229,15 +229,15 @@ namespace CradleOfLight.Core
                 }
             }
 
-            // Chờ 1 frame để Start() của Player và CameraFollow2D hoàn tất định vị
+            // Wait 1 frame so Player and CameraFollow2D finish positioning in Start()
             yield return null;
 
             onBeforeFadeIn?.Invoke();
 
-            // 4. Màn hình sáng dần lại (1 -> 0) đồng thời Player bước ra khỏi lối hang
+            // 4. Fade screen back in (1 -> 0) while the player walks out of the entrance
             yield return FadeScreenRoutine(1f, 0f, fadeDuration);
 
-            // Nếu walkOutDuration dài hơn fadeDuration -> cho đi thêm phần dư để thấy rõ bước ra khỏi bóng tối
+            // If walkOutDuration exceeds fadeDuration -> let the player finish walking out into view
             float extraWalkTime = doWalkOut ? (walkOutDuration - fadeDuration) : 0f;
             if (extraWalkTime > 0.01f)
             {

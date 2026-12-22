@@ -10,10 +10,10 @@ using CradleOfLight.Player;
 namespace CradleOfLight.Enemies.Bosses
 {
     /// <summary>
-    /// Trùm sơ khai LVL-01 Phòng 5 (M06.04): Lõi Bóng Tối (3 HP).
-    /// Hoạt động thuần Animation Event:
-    /// - Telegraph.anim gọi TriggerShockwave() ở frame bung sóng và EndTelegraph() ở frame cuối clip.
-    /// - Shatter.anim gọi PlayShatterSFX() ở frame pha lê nổ tung (hoặc phát ngay trong Die() nếu tắt cờ).
+    /// Tutorial Boss in LVL-01 Room 5 (M06.04): Dark Core (3 HP).
+    /// Driven purely by Animation Events:
+    /// - Telegraph.anim calls TriggerShockwave() on the wave release frame and EndTelegraph() on the final frame.
+    /// - Shatter.anim calls PlayShatterSFX() on the crystal explosion frame (or plays immediately in Die() if the flag is disabled).
     /// </summary>
     public class TutorialDarkCore : BossBase
     {
@@ -21,7 +21,7 @@ namespace CradleOfLight.Enemies.Bosses
         [SerializeField, Min(1f)] private float arenaDetectRadius = 10.0f;
         [SerializeField] private bool zoomCameraInArena = true;
 
-        [Header("Shockwave Attack (Chu kỳ 3.0s)")]
+        [Header("Shockwave Attack (3.0s Cycle)")]
         [SerializeField, Min(0.5f)] private float shockwaveInterval = 3.0f;
         [SerializeField, Min(1f)] private float shockwaveMaxRadius = 6.5f;
         [SerializeField, Min(1f)] private float shockwaveExpandSpeed = 7.0f;
@@ -36,15 +36,15 @@ namespace CradleOfLight.Enemies.Bosses
         [SerializeField, Min(0f)] private float shatterVisualDuration = 1.0f;
         [SerializeField] private bool playShatterSFXByAnimationEvent = true;
 
-        [Header("Room Purification (Khi hạ Boss)")]
+        [Header("Room Purification (On Boss Defeat)")]
         [SerializeField] private RoomController linkedRoomController;
         [SerializeField] private Light2D arenaAmbientLight;
         [SerializeField] private float purifiedLightIntensity = 1.0f;
 
         [Header("Visuals, VFX & Audio")]
-        [Tooltip("SpriteRenderer vòng sóng Pixel Art (DarkCore_ShockwaveRing).")]
+        [Tooltip("Pixel Art shockwave ring SpriteRenderer (DarkCore_ShockwaveRing).")]
         [SerializeField] private SpriteRenderer shockwaveSpriteRenderer;
-        [Tooltip("Tỉ lệ bán kính vành sóng chính so với nửa chiều rộng ảnh Sprite (DarkCore_ShockwaveRing = 84/96 ≈ 0.875).")]
+        [Tooltip("Ratio of main wave ring radius to half the Sprite width (DarkCore_ShockwaveRing = 84/96 ~ 0.875).")]
         [SerializeField, Range(0.2f, 1.0f)] private float shockwaveSpriteRadiusRatio = 0.875f;
         [SerializeField] private float shockwaveRotateSpeed = 90f;
         [SerializeField] private ParticleSystem shockwaveVFX;
@@ -120,7 +120,7 @@ namespace CradleOfLight.Enemies.Bosses
                 return;
             }
 
-            // Đếm thời gian nghỉ ở Idle sau khi EndTelegraph() đã gọi và sóng cũ đã lan xong
+            // Count Idle rest time after EndTelegraph() has been called and the previous wave has finished expanding
             if (!isTelegraphing && shockwaveRoutine == null)
             {
                 shockwaveTimer += Time.deltaTime;
@@ -145,7 +145,7 @@ namespace CradleOfLight.Enemies.Bosses
         }
 
         /// <summary>
-        /// Gọi từ Animation Event tại đúng frame bung sóng trong clip Telegraph.
+        /// Called by an Animation Event on the exact wave release frame of the Telegraph clip.
         /// </summary>
         public void TriggerShockwave()
         {
@@ -159,7 +159,7 @@ namespace CradleOfLight.Enemies.Bosses
         }
 
         /// <summary>
-        /// Gọi từ Animation Event tại frame cuối clip Telegraph để báo Boss đã về Idle và bắt đầu đếm chu kỳ nghỉ.
+        /// Called by an Animation Event on the final frame of the Telegraph clip to signal returning to Idle and starting the rest cycle.
         /// </summary>
         public void EndTelegraph()
         {
@@ -168,7 +168,7 @@ namespace CradleOfLight.Enemies.Bosses
         }
 
         /// <summary>
-        /// Gọi từ Animation Event tại frame pha lê nổ tung trong clip Shatter (nếu Animator nằm trên cùng object).
+        /// Called by an Animation Event on the crystal shatter frame of the Shatter clip (if Animator is on the same object).
         /// </summary>
         public void PlayShatterSFX()
         {
@@ -198,7 +198,7 @@ namespace CradleOfLight.Enemies.Bosses
 
             bool detachedShatterStarted = PlayDetachedShatterAnimation();
 
-            // Nếu không dùng Animation Event hoặc không tách được Visuals -> phát tiếng nổ ngay lập tức
+            // If not using Animation Event or Visuals could not be detached -> play shatter SFX immediately
             if (!playShatterSFXByAnimationEvent || !detachedShatterStarted)
             {
                 AudioManager.Instance?.PlaySFX(coreShatterSFX, transform.position);
@@ -212,21 +212,21 @@ namespace CradleOfLight.Enemies.Bosses
 
             linkedRoomController?.ClearRoom();
 
-            // BossBase.Die() tự kích hoạt Cánh Cổng Cổ Đại, thanh tẩy areaID & Autosave
+            // BossBase.Die() automatically activates the Ancient Gate, purifies areaID, and triggers Autosave
             base.Die();
         }
 
         private void StartEncounter()
         {
             isEncounterActive = true;
-            shockwaveTimer = shockwaveInterval * 0.5f; // Telegraph đầu tiên xuất hiện sau 1.5s
+            shockwaveTimer = shockwaveInterval * 0.5f; // First Telegraph occurs after 1.5s
 
             if (zoomCameraInArena)
             {
                 CameraZoomController.Instance?.ZoomBossArena(true);
             }
 
-            Debug.Log($"[TutorialDarkCore] Bắt đầu trận đấu với {name} (HP: {currentHealth}/{maxHealth})!");
+            Debug.Log($"[TutorialDarkCore] Encounter started with {name} (HP: {currentHealth}/{maxHealth})!");
         }
 
         private void StartTelegraph()
@@ -286,7 +286,7 @@ namespace CradleOfLight.Enemies.Bosses
                 return false;
             }
 
-            // Truyền sẵn SoundData sang TutorialDarkCoreAnimEvents trên Visuals để Animation Event vẫn phát được sau khi Boss cha bị Destroy
+            // Pass SoundData to TutorialDarkCoreAnimEvents on Visuals so the Animation Event can still play after the parent Boss is destroyed
             if (coreAnimator.TryGetComponent<TutorialDarkCoreAnimEvents>(out var animEvents))
             {
                 animEvents.PrepareDetachedShatter(coreShatterSFX);

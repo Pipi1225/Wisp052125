@@ -9,10 +9,10 @@ using CradleOfLight.UI;
 namespace CradleOfLight.Environment.Puzzles
 {
     /// <summary>
-    /// Bệ Cần Xoay Gương trên mặt đất an toàn:
-    /// - Chế độ mặc định (continuousRotateOnHold = false): bấm Tap [F] xoay gương từng bước rotateStepAngle (45°).
-    /// - Chế độ giữ xoay mượt (continuousRotateOnHold = true): giữ [F] xoay cùng chiều kim đồng hồ, giữ [E] xoay ngược chiều kim đồng hồ, thả ra dừng ngay.
-    /// Bánh xoay đá (wheelTransform) tự đồng bộ góc xoay 1:1 cùng chiều kim đồng hồ với linkedMirror.
+    /// Mirror crank pedestal placed on safe ground:
+    /// - Default mode (continuousRotateOnHold = false): tap [F] to rotate mirror in steps of rotateStepAngle (45 deg).
+    /// - Continuous hold mode (continuousRotateOnHold = true): hold [F] to rotate clockwise, hold [E] to rotate counter-clockwise, release to stop immediately.
+    /// Stone wheel (wheelTransform) stays synchronized 1:1 clockwise with linkedMirror.
     /// </summary>
     public class RemotePedestal : MonoBehaviour, IInteractable
     {
@@ -20,19 +20,19 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private ReflectionMirror linkedMirror;
         [SerializeField] private float rotateStepAngle = 45f;
 
-        [Header("Continuous Hold Rotate (Tùy chọn giữ [F] xuôi / [E] ngược)")]
-        [Tooltip("False = bấm [F] từng nhát xoay theo bước (mặc định LVL-01/02). True = giữ [F] xoay xuôi / giữ [E] xoay ngược liên tục, thả ra dừng ngay.")]
+        [Header("Continuous Hold Rotate (Optional Hold [F] CW / [E] CCW)")]
+        [Tooltip("False = tap [F] to rotate in steps (default LVL-01/02). True = hold [F] CW / hold [E] CCW continuously, release to stop immediately.")]
         [SerializeField] private bool continuousRotateOnHold = false;
-        [Tooltip("Tốc độ xoay liên tục (độ/giây) khi giữ phím [F] hoặc [E].")]
+        [Tooltip("Continuous rotation speed (deg/sec) while holding [F] or [E].")]
         [SerializeField] private float continuousRotateSpeed = 60f;
-        [Tooltip("Chu kỳ phát âm thanh đá cọ xát khi giữ xoay liên tục (giây).")]
+        [Tooltip("Interval between stone grinding SFX loops during continuous hold rotation (seconds).")]
         [SerializeField] private float holdSfxInterval = 0.45f;
 
-        [Header("Rotary Wheel (Đồng bộ 1:1 với Gương)")]
+        [Header("Rotary Wheel (Synced 1:1 with Mirror)")]
         [SerializeField] private Transform wheelTransform;
         [SerializeField] private SpriteRenderer wheelRenderer;
 
-        [Header("Visual Feedback (Sáng viền Bệ & Gương liên kết)")]
+        [Header("Visual Feedback (Outline Highlight on Pedestal & Linked Mirror)")]
         [SerializeField] private SpriteRenderer pedestalRenderer;
         [SerializeField] private Material defaultMaterial;
         [SerializeField] private Material outlineMaterial;
@@ -59,7 +59,7 @@ namespace CradleOfLight.Environment.Puzzles
             if (defaultMaterial == null && pedestalRenderer != null) defaultMaterial = pedestalRenderer.sharedMaterial;
             if (promptIndicator != null) promptIndicator.SetActive(false);
 
-            // Tắt hẳn dây cáp nối cũ (nếu Prefab vẫn còn component LineRenderer)
+            // Fully disable legacy energy cable (if prefab still contains a LineRenderer component)
             if (energyCable == null) energyCable = GetComponentInChildren<LineRenderer>();
             if (energyCable != null) energyCable.enabled = false;
 
@@ -74,8 +74,8 @@ namespace CradleOfLight.Environment.Puzzles
             float rotateDir = 0f;
             if (isPlayerHighlighting && Keyboard.current != null && CanProcessRotateInput())
             {
-                if (Keyboard.current.fKey.isPressed) rotateDir += 1f; // Xoay xuôi chiều kim đồng hồ
-                if (Keyboard.current.eKey.isPressed) rotateDir -= 1f; // Xoay ngược chiều kim đồng hồ
+                if (Keyboard.current.fKey.isPressed) rotateDir += 1f; // Rotate clockwise
+                if (Keyboard.current.eKey.isPressed) rotateDir -= 1f; // Rotate counter-clockwise
             }
 
             if (Mathf.Abs(rotateDir) > 0.01f)
@@ -130,16 +130,16 @@ namespace CradleOfLight.Environment.Puzzles
             }
         }
 
-        [ContextMenu("Test: Interact [F] (Xoay gương 45 độ)")]
+        [ContextMenu("Test: Interact [F] (Rotate Mirror 45 deg)")]
         public void Interact()
         {
             if (linkedMirror == null)
             {
-                Debug.LogWarning($"[RemotePedestal] {name} chưa gán Linked Mirror!", this);
+                Debug.LogWarning($"[RemotePedestal] {name} has no Linked Mirror assigned!", this);
                 return;
             }
 
-            // Nếu bật chế độ giữ [F] xoay liên tục thì Update() sẽ lo xoay mượt từng frame
+            // If continuous hold rotation is enabled, Update() handles smooth per-frame rotation
             if (continuousRotateOnHold)
             {
                 PulseMirrorHighlight();

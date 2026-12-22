@@ -11,14 +11,14 @@ using CradleOfLight.UI;
 namespace CradleOfLight.Core
 {
     /// <summary>
-    /// Quản lý mạng lưới Khẩu Đại Bác Dịch Chuyển toàn bản đồ Metroidvania.
-    /// Gắn chung trên GameManager.prefab (DontDestroyOnLoad).
+    /// Manages the Metroidvania Travel Cannon fast-travel network across the world map.
+    /// Attached alongside GameManager.prefab (DontDestroyOnLoad).
     /// </summary>
     public class CannonNetworkManager : MonoBehaviour
     {
         public static CannonNetworkManager Instance { get; private set; }
 
-        [Header("All Cannon Stations (Kéo toàn bộ CannonStationSO vào đây)")]
+        [Header("All Cannon Stations (Assign all CannonStationSO assets here)")]
         [SerializeField] private List<CannonStationSO> allStations = new List<CannonStationSO>();
 
         [Header("Runtime Travel State")]
@@ -31,7 +31,7 @@ namespace CradleOfLight.Core
         public string PendingArrivalCannonID => pendingArrivalCannonID;
         public bool IsTraveling => isTraveling;
 
-        /// <summary>Bắn ra khi một khẩu Đại Bác được mở khóa để các TravelCannon trong Scene tự cập nhật trạng thái.</summary>
+        /// <summary>Invoked when a Travel Cannon is unlocked so TravelCannon instances in the scene update their state.</summary>
         public static event Action<string> OnCannonUnlocked;
 
         private void Awake()
@@ -55,7 +55,7 @@ namespace CradleOfLight.Core
         }
 
         /// <summary>
-        /// Đảm bảo trạm Đại Bác có mặt trong allStations (hỗ trợ cả khi GameManager đi từ Scene khác sang).
+        /// Ensures a Cannon station is registered in allStations (even when GameManager persists from another scene).
         /// </summary>
         public void RegisterStation(CannonStationSO station)
         {
@@ -67,8 +67,8 @@ namespace CradleOfLight.Core
         }
 
         /// <summary>
-        /// Mở khóa khẩu Đại Bác theo ID.
-        /// Luật Base (schema_design 2.1.3): Khi mở ít nhất 1 khẩu ngoài -> tự mở luôn khẩu có isHubBaseCannon == true.
+        /// Unlocks a Travel Cannon by ID.
+        /// Base Rule (schema_design 2.1.3): Unlocking any external cannon automatically unlocks the Hub Base cannon (isHubBaseCannon == true).
         /// </summary>
         public void UnlockCannon(string cannonID, bool triggerAutosave = true)
         {
@@ -87,7 +87,7 @@ namespace CradleOfLight.Core
                     {
                         RegisterUnlockedInternal(station.cannonID);
                         OnCannonUnlocked?.Invoke(station.cannonID);
-                        Debug.Log($"[CannonNetworkManager] Luật Base -> Tự động mở khóa khẩu Hub Base: {station.cannonID}");
+                        Debug.Log($"[CannonNetworkManager] Base Rule -> Auto-unlocked Hub Base cannon: {station.cannonID}");
                     }
                 }
             }
@@ -99,7 +99,7 @@ namespace CradleOfLight.Core
                     SaveManager.Instance?.TriggerAutosave();
                 }
                 OnCannonUnlocked?.Invoke(cannonID);
-                Debug.Log($"[CannonNetworkManager] Đã mở khóa trạm Đại Bác: {cannonID}");
+                Debug.Log($"[CannonNetworkManager] Unlocked Travel Cannon station: {cannonID}");
             }
         }
 
@@ -115,7 +115,7 @@ namespace CradleOfLight.Core
             return fallbackUnlockedIDs.Contains(cannonID);
         }
 
-        /// <summary>Trả về danh sách các trạm đã mở khóa ngoại trừ trạm đang đứng (excludeID).</summary>
+        /// <summary>Returns all unlocked stations except the current station (excludeID).</summary>
         public List<CannonStationSO> GetAvailableDestinations(string excludeID)
         {
             List<CannonStationSO> result = new List<CannonStationSO>();
@@ -145,7 +145,7 @@ namespace CradleOfLight.Core
             return null;
         }
 
-        /// <summary>Điều phối toàn bộ chuỗi bay Đại Bác từ trạm origin sang trạm đích dest.</summary>
+        /// <summary>Orchestrates the full Travel Cannon flight sequence from origin to destination.</summary>
         public void StartCannonTravel(TravelCannon origin, CannonStationSO dest)
         {
             if (isTraveling || origin == null || dest == null) return;
@@ -156,11 +156,11 @@ namespace CradleOfLight.Core
         {
             bool sameScene = string.Equals(dest.sceneName, SceneManager.GetActiveScene().name, StringComparison.OrdinalIgnoreCase);
 
-            // Nếu bay sang Scene khác nhưng Scene chưa đăng ký Build Settings -> báo nhẹ thay vì crash
+            // If traveling to another scene that is not in Build Settings -> show a friendly notification instead of crashing
             if (!sameScene && !Application.CanStreamedLevelBeLoaded(dest.sceneName))
             {
-                Debug.LogWarning($"[CannonNetworkManager] Scene '{dest.sceneName}' chưa có trong Build Settings!");
-                DialogueUI.Instance?.ShowNotification($"Khu vực '{dest.displayName}' chưa sẵn sàng.");
+                Debug.LogWarning($"[CannonNetworkManager] Scene '{dest.sceneName}' is not registered in Build Settings!");
+                DialogueUI.Instance?.ShowNotification($"Area '{dest.displayName}' is not ready yet.");
 
                 PlayerController p = FindAnyObjectByType<PlayerController>();
                 if (p != null) p.SetControlEnabled(true);
@@ -172,17 +172,17 @@ namespace CradleOfLight.Core
 
             GameManager.Instance?.ChangeState(GameState.Cutscene);
 
-            // Pha 1: Xoay nòng -> Hút Tinh linh -> Tụ lực -> Bắn vút lên trời
+            // Phase 1: Rotate barrel -> Pull Wisp in -> Charge -> Launch skyward
             yield return origin.PlayLaunchSequence(dest);
 
             if (sameScene)
             {
-                // Bay trực tiếp tới khẩu đích trong cùng 1 Scene (cực tiện test trên Thuan.unity!)
+                // Fly directly to the target cannon within the same scene (handy for testing in a single scene)
                 yield return ExecutePendingLandingInCurrentScene();
             }
             else
             {
-                // Lưu điểm đến vào SaveData rồi load Scene đích (HandleSceneLoaded sẽ đón hạ cánh)
+                // Save target scene in SaveData then load destination scene (HandleSceneLoaded handles landing)
                 if (SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
                 {
                     SaveManager.Instance.CurrentData.currentSceneName = dest.sceneName;
@@ -207,7 +207,7 @@ namespace CradleOfLight.Core
 
         private IEnumerator ExecutePendingLandingInCurrentScene()
         {
-            // Chờ 1 frame để mọi TravelCannon & Player trong Scene mới Awake() xong
+            // Wait 1 frame so all TravelCannons and Player in the newly loaded scene finish Awake()
             yield return null;
 
             string arrivalID = pendingArrivalCannonID;
@@ -222,7 +222,7 @@ namespace CradleOfLight.Core
             }
             else
             {
-                Debug.LogWarning($"[CannonNetworkManager] Không tìm thấy khẩu đích '{arrivalID}' hoặc Player trong Scene mới!");
+                Debug.LogWarning($"[CannonNetworkManager] Could not find target cannon '{arrivalID}' or Player in the new scene!");
                 if (player != null)
                 {
                     if (player.Rb != null) player.Rb.simulated = true;

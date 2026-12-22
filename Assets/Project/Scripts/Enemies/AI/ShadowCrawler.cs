@@ -6,10 +6,10 @@ using CradleOfLight.Player;
 namespace CradleOfLight.Enemies.AI
 {
     /// <summary>
-    /// Quái tuần tra mặt đất (LVL-02):
-    /// - Tuần tra 2.0 u/s, tự quay đầu khi gặp mép vực hoặc tường.
-    /// - Phát hiện Player trong tầm thẳng 4.0 u (không bị che bởi Ground) -> lao húc (5.5 u/s), gây 1 HP.
-    /// - Có Khiên Sương Đen (2 HP): đạn 1 phá khiên + Stun 1.5s, đạn 2 tiêu diệt (Empowered Light 1 đạn chết).
+    /// Ground patrol enemy (LVL-02):
+    /// - Patrols at 2.0 u/s, automatically turns around at ledge edges or walls.
+    /// - Detects the Player within 4.0 u straight ahead (not blocked by Ground) -> charges (5.5 u/s), dealing 1 HP damage.
+    /// - Has a Shadow Shield (2 HP): 1st shot breaks shield + 1.5s Stun, 2nd shot kills (Empowered Light kills in 1 shot).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
     public class ShadowCrawler : EnemyBase
@@ -30,13 +30,13 @@ namespace CradleOfLight.Enemies.AI
         [SerializeField] private LayerMask groundLayer;
         [SerializeField] private LayerMask playerLayer;
 
-        [Header("Visuals & Audio (Tùy chọn)")]
+        [Header("Visuals & Audio (Optional)")]
         [SerializeField] private Transform visualRoot;
         [SerializeField] private Animator crawlerAnimator;
         [SerializeField] private SoundData chargeAlertSFX;
 
         private Rigidbody2D rb;
-        private int moveDirection = 1; // 1 = Phải, -1 = Trái
+        private int moveDirection = 1; // 1 = Right, -1 = Left
         private bool isCharging = false;
         private float loseSightTimer = 0f;
         private float nextContactDamageTime = 0f;
@@ -116,7 +116,7 @@ namespace CradleOfLight.Enemies.AI
 
         public void ChargePlayer()
         {
-            // Chặn lao xuống vực hoặc húc kẹt tường
+            // Prevent charging off a ledge or getting stuck against a wall
             if (ShouldTurnAround())
             {
                 isCharging = false;

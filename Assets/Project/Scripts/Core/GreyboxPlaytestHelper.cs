@@ -10,29 +10,29 @@ using WindZone = CradleOfLight.Environment.Puzzles.WindZone;
 namespace CradleOfLight.Core
 {
     /// <summary>
-    /// Script hỗ trợ playtest độc lập Grey-box LVL01 (Khung 3) trên TempPlayer
-    /// trước khi Huy merge Phase 1B (PlayerStats, PlayerAbilities, PlayerInteraction, CameraFollow2D).
-    /// Gắn trực tiếp lên TempPlayer trong LVL01_AwakeningHollow.unity; Huy sẽ gỡ khi thay bằng Player.prefab.
+    /// Standalone greybox playtest helper for LVL01 (Frame 3) on TempPlayer
+    /// before Phase 1B merge (PlayerStats, PlayerAbilities, PlayerInteraction, CameraFollow2D).
+    /// Attached directly to TempPlayer in LVL01_AwakeningHollow.unity; remove when replacing with Player.prefab.
     /// </summary>
     [DefaultExecutionOrder(50)]
     [RequireComponent(typeof(PlayerController), typeof(PlayerMovement), typeof(Rigidbody2D))]
     public class GreyboxPlaytestHelper : MonoBehaviour
     {
-        [Header("Temporary Camera Follow (Khi chưa có CameraFollow2D)")]
+        [Header("Temporary Camera Follow (Fallback without CameraFollow2D)")]
         [SerializeField] private Camera targetCamera;
         [SerializeField] private Vector3 cameraOffset = new Vector3(0f, 1.5f, -10f);
         [SerializeField] private float cameraSmoothSpeed = 8f;
 
-        [Header("Temporary Ground Dash (Test Phòng 3 - GDD: 13 u/s x 0.2s)")]
+        [Header("Temporary Ground Dash (Test Room 3 - GDD: 13 u/s x 0.2s)")]
         [SerializeField] private float dashSpeed = 13.0f;
         [SerializeField] private float dashDuration = 0.2f;
         [SerializeField] private float dashCooldown = 0.6f;
 
-        [Header("Temporary Interact [F] (Test Phòng 4)")]
+        [Header("Temporary Interact [F] (Test Room 4)")]
         [SerializeField] private float interactRadius = 1.6f;
         [SerializeField] private LayerMask interactableLayer;
 
-        [Header("Safe Ground Check (Chống trượt mép vực)")]
+        [Header("Safe Ground Check (Prevent Ledge Slip)")]
         [SerializeField] private LayerMask solidGroundLayer;
         [SerializeField] private float safeEdgeMargin = 0.6f;
         [SerializeField] private float safeGroundCheckDepth = 0.75f;
@@ -90,7 +90,7 @@ namespace CradleOfLight.Core
 
         private void Update()
         {
-            // Cập nhật hệ số tốc độ gió ngang cho PlayerMovement (Phòng 3)
+            // Update horizontal wind speed multiplier for PlayerMovement (Room 3)
             if (activeWindZone != null && !isDashing)
             {
                 float mult = activeWindZone.GetHorizontalSpeedMultiplier(controller.CurrentMoveInput.x, hasZephyrResistance: false);
@@ -104,8 +104,8 @@ namespace CradleOfLight.Core
 
         private void FixedUpdate()
         {
-            // Chạy sau PlayerMovement.FixedUpdate() (DefaultExecutionOrder = 50):
-            // Cộng thêm vận tốc đẩy lùi của luồng gió ngang để đứng yên hoặc đi bộ ngược gió đều bị thổi lùi rõ rệt
+            // Runs after PlayerMovement.FixedUpdate() (DefaultExecutionOrder = 50):
+            // Applies horizontal wind pushback so standing still or walking against the wind pushes the player back clearly
             if (isDashing)
             {
                 currentWindDriftX = 0f;
@@ -143,8 +143,8 @@ namespace CradleOfLight.Core
 
         private void HandleSafeGroundUpdated(Vector2 safePos)
         {
-            // Chỉ lưu điểm an toàn khi CẢ 2 mép trái & phải cách tâm safeEdgeMargin đều có sàn cứng bên dưới
-            // (tránh lưu đúng mép vực làm CircleCollider2D trượt rơi vòng lặp vô hạn)
+            // Only record a safe position when BOTH left and right edges (safeEdgeMargin from center) have solid ground beneath
+            // (prevents saving right on a ledge where CircleCollider2D could slip off in an infinite fall loop)
             Vector2 leftOrigin = safePos + Vector2.left * safeEdgeMargin;
             Vector2 rightOrigin = safePos + Vector2.right * safeEdgeMargin;
 

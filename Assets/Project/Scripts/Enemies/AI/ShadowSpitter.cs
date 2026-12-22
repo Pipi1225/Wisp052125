@@ -4,10 +4,10 @@ using CradleOfLight.Enemies.Base;
 namespace CradleOfLight.Enemies.AI
 {
     /// <summary>
-    /// Pháo đài bóng tối cố định trên vách/trần (LVL-01 Phòng 4).
-    /// Không khiên (1 đạn chết), bắn tia gai 8.0 u/s mỗi 2.5s.
-    /// Hoạt động thuần Animation Event giống TutorialDarkCore:
-    /// - Shooting.anim gọi TriggerShoot() ở frame bắn đạn và EndShoot() ở frame cuối clip.
+    /// Stationary shadow turret mounted on walls/ceilings (LVL-01 Room 4).
+    /// No shield (1-shot kill), fires thorn projectiles at 8.0 u/s every 2.5s.
+    /// Driven purely by Animation Events like TutorialDarkCore:
+    /// - Shooting.anim calls TriggerShoot() on the firing frame and EndShoot() on the final frame.
     /// </summary>
     public class ShadowSpitter : EnemyBase
     {
@@ -65,7 +65,7 @@ namespace CradleOfLight.Enemies.AI
                 if (dist > detectRange) return;
             }
 
-            // Dùng Time.deltaTime (Game Time) để tốc độ bắn tự chậm 90% trong Bullet Time
+            // Uses Time.deltaTime (Game Time) so fire rate automatically slows by 90% during Bullet Time
             shootTimer += Time.deltaTime;
             if (shootTimer >= shootInterval)
             {
@@ -74,7 +74,7 @@ namespace CradleOfLight.Enemies.AI
         }
 
         /// <summary>
-        /// Gọi từ Animation Event tại đúng frame khai hỏa trong clip Shooting.
+        /// Called by an Animation Event on the exact firing frame of the Shooting clip.
         /// </summary>
         public void TriggerShoot()
         {
@@ -83,7 +83,7 @@ namespace CradleOfLight.Enemies.AI
         }
 
         /// <summary>
-        /// Gọi từ Animation Event tại frame cuối clip Shooting để báo đã về Idle và bắt đầu đếm chu kỳ nghỉ mới.
+        /// Called by an Animation Event on the final frame of the Shooting clip to signal returning to Idle and starting the next rest cycle.
         /// </summary>
         public void EndShoot()
         {
@@ -136,13 +136,13 @@ namespace CradleOfLight.Enemies.AI
 
             if (enemyProjectilePrefab == null)
             {
-                Debug.Log($"[ShadowSpitter] {name} khai hỏa hướng {shootDir} (tốc độ {projectileSpeed} u/s) - Chưa gán Prefab EnemyProjectile.");
+                Debug.Log($"[ShadowSpitter] {name} fired in direction {shootDir} (speed {projectileSpeed} u/s) - EnemyProjectile Prefab not assigned.");
                 return;
             }
 
             GameObject proj = Instantiate(enemyProjectilePrefab, firePoint.position, Quaternion.identity);
 
-            // Tương thích cả EnemyProjectile.Initialize(Vector2, float) của Huy lẫn test độc lập qua Rigidbody2D
+            // Compatible with both EnemyProjectile.Initialize(Vector2, float) and standalone Rigidbody2D testing
             proj.SendMessage("Initialize", new object[] { shootDir, projectileSpeed }, SendMessageOptions.DontRequireReceiver);
             if (proj.TryGetComponent<Rigidbody2D>(out var rb))
             {

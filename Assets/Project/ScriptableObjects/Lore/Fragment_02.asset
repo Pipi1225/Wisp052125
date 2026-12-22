@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Fragment_02
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Upgrades.MemoryFragmentSO
   fragmentID: 2
-  title: "M\u1EA3nh K\xFD \u1EE8c #02 \u2014 M\u1EA1ng L\u01B0\u1EDBi \u0110\u1EA1i B\xE1c C\u1ED5 \u0110\u1EA1i"
-  areaName: "\u0110\u1EC9nh Gi\xF3 G\u1EA7m (LVL-03)"
-  loreContent: "Nh\u1EEFng kh\u1EA9u \u0110\u1EA1i B\xE1c \xC1nh S\xE1ng t\u1EEBng n\u1ED1i li\u1EC1n C\u1ED5 Th\u1EE5 v\u1EDBi m\u1ECDi v\xF9ng \u0111\u1EA5t tr\xEAn th\u1EBF gi\u1EDBi. \u0110\xE2y t\u1EEBng l\xE0 ph\u01B0\u01A1ng ti\u1EC7n di chuy\u1EC3n ph\u1ED5 bi\u1EBFn c\u1EE7a gi\u1ED1ng lo\xE0i tinh linh \u0111\u1EB7c bi\u1EC7t. Ch\u1EC9 c\u1EA7n \u0111\xE1nh th\u1EE9c m\u1ED9t kh\u1EA9u ph\xE1o, kh\u1EA9u ph\xE1o trung t\xE2m \u0111\u1EB7t t\u1EA1i C\u1ED5 th\u1EE5 s\u1EBD t\u1EF1 kh\u1EAFc h\u01B0\u1EDFng \u1EE9ng."
+  title: "Memory Fragment #02 - The Ancient Cannon Network"
+  areaName: "Eye of the Tempest (LVL-03)"
+  loreContent: "The Light Cannons once linked the Ancient Tree to every region across the realm. They were the primary means of swift travel for a rare race of wisps. Awaken just one outlying cannon, and the central cannon beneath the Ancient Tree will answer its call."

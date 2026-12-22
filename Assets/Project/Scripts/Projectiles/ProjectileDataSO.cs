@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CradleOfLight.Projectiles
 {
     /// <summary>
-    /// Cấu hình hướng dữ liệu (ScriptableObject) cho các loại Đạn Ánh Sáng (Base, Flame, Flora).
+    /// Data-driven configuration (ScriptableObject) for Light Projectile types (Base, Flame, Flora).
     /// </summary>
     [CreateAssetMenu(fileName = "NewProjectileData", menuName = "CradleOfLight/Projectiles/Projectile Data")]
     public class ProjectileDataSO : ScriptableObject

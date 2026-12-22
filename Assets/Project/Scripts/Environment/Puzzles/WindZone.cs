@@ -7,20 +7,20 @@ using CradleOfLight.UI;
 namespace CradleOfLight.Environment.Puzzles
 {
     /// <summary>
-    /// Luồng gió đa năng: Gió ngang (chu kỳ 3s/2s ở LVL-01 Phòng 3, đổi chiều 4s ở LVL-03)
-    /// và Gió nâng thẳng đứng (Updraft). Tự cập nhật icon gió trên HUD.
-    /// Implement IActivatable để có thể bật/tắt gió qua EnergyPylon hoặc ShadowCage.
+    /// Multi-purpose wind stream: horizontal gusts (3s/2s cycle in LVL-01 Room 3, 4s reversing in LVL-03)
+    /// and vertical updrafts. Automatically updates the wind indicator icon on HUD.
+    /// Implements IActivatable so wind can be toggled via EnergyPylon or ShadowCage.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class WindZone : MonoBehaviour, IActivatable
     {
         [Header("Wind Configuration")]
         [SerializeField] private WindZoneType zoneType = WindZoneType.Gust_Horizontal;
-        [SerializeField] private Vector2 windVector = Vector2.left; // VD: (-1, 0) thổi ngược từ phải sang trái
+        [SerializeField] private Vector2 windVector = Vector2.left; // e.g. (-1, 0) blows from right to left
         [SerializeField] private float windForce = 8.0f;
-        [Tooltip("Lực uốn cong đạn ánh sáng (nên để 1.5 - 2.5 ở LVL-02 để tạo đường cong parabol dễ ngắm bù).")]
+        [Tooltip("Deflection force on light projectiles (recommended 1.5 - 2.5 in LVL-02 for an intuitive parabolic curve).")]
         [SerializeField] private float projectileDeflectForce = 2.0f;
-        [SerializeField] private float playerPushSpeed = 4.0f; // Vận tốc đẩy lùi liên tục khi đứng trong luồng gió ngang
+        [SerializeField] private float playerPushSpeed = 4.0f; // Continuous horizontal push velocity while standing in horizontal wind
         [SerializeField] private float tailwindMultiplier = 1.3f;
         [SerializeField] private float headwindMultiplier = 0.5f;
 
@@ -28,12 +28,12 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private bool isPeriodic = true;
         [SerializeField] private float blowTime = 3.0f;
         [SerializeField] private float pauseTime = 2.0f;
-        [SerializeField] private bool reverseInsteadOfPause = false; // Dùng cho bão đổi chiều LVL-03
+        [SerializeField] private bool reverseInsteadOfPause = false; // Used for reversing storm gusts in LVL-03
 
         [Header("Activation Control (IActivatable)")]
-        [Tooltip("True = gió bật sẵn lúc vào scene. False = gió tắt sẵn cho tới khi được kích hoạt.")]
+        [Tooltip("True = wind starts active on scene load. False = wind starts disabled until activated.")]
         [SerializeField] private bool startEnabled = true;
-        [Tooltip("True = khi nhận Activate() (từ EnergyPylon/ShadowCage) thì TẮT gió; False = BẬT gió.")]
+        [Tooltip("True = receiving Activate() (from EnergyPylon/ShadowCage) DISABLES wind; False = ENABLES wind.")]
         [SerializeField] private bool deactivateOnActivate = false;
 
         [Header("Visuals & VFX")]
@@ -47,7 +47,7 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private Color activeTint = new Color(0.6f, 0.9f, 1f, 0.0f);
         [SerializeField] private Color pausedTint = new Color(0.6f, 0.9f, 1f, 0.0f);
 
-        [Header("Audio (Gió rít theo chu kỳ & khoảng cách)")]
+        [Header("Audio (Cyclic & Distance-Based Wind Howl)")]
         [SerializeField] private SoundData windLoopSFX;
         [SerializeField] private AudioSource windAudioSource;
         [SerializeField] private float audibleRange = 14f;
@@ -72,7 +72,7 @@ namespace CradleOfLight.Environment.Puzzles
         public float HeadwindMultiplier => headwindMultiplier;
 
         /// <summary>
-        /// Huy đăng ký trong PlayerMovement / LightProjectile khi ghép code:
+        /// Subscribed by PlayerMovement / LightProjectile when integrated:
         /// OnPlayerInWindZone(playerObj, windZone, isInside)
         /// OnProjectileDeflected(projectileObj, windDelta)
         /// </summary>
@@ -189,27 +189,27 @@ namespace CradleOfLight.Environment.Puzzles
 
                 if (!isBlowing) return;
 
-                // Hỗ trợ test trực tiếp lực gió lên Rigidbody2D của Player ngay trên scene thử nghiệm
+                // Supports testing wind force directly on Player's Rigidbody2D in sandbox scenes
                 if (other.TryGetComponent<Rigidbody2D>(out var rb))
                 {
                     if (zoneType == WindZoneType.Updraft_Vertical)
                     {
                         if (currentWindDir.y >= 0f)
                         {
-                            // Gió nâng lên trên (Updraft): Wind Vector = (0, 1)
+                            // Updraft (lifting upward): Wind Vector = (0, 1)
                             float targetY = Mathf.Max(rb.linearVelocity.y, windForce);
                             rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Lerp(rb.linearVelocity.y, targetY, Time.fixedDeltaTime * 6f));
                         }
                         else
                         {
-                            // Gió ép xuống dưới (Downdraft): Wind Vector = (0, -1)
+                            // Downdraft (pushing downward): Wind Vector = (0, -1)
                             float targetY = Mathf.Min(rb.linearVelocity.y, -windForce);
                             rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Lerp(rb.linearVelocity.y, targetY, Time.fixedDeltaTime * 8f));
                         }
                     }
                     else if (OnPlayerWindZoneStateChanged == null)
                     {
-                        // Fallback đẩy nhẹ khi chưa ghép PlayerMovement mới của Huy
+                        // Gentle push fallback when no PlayerMovement subscriber is attached
                         rb.AddForce(currentWindDir * (windForce * 2f), ForceMode2D.Force);
                     }
                 }
@@ -232,7 +232,7 @@ namespace CradleOfLight.Environment.Puzzles
             }
         }
 
-        /// <summary>Helper cho PlayerMovement tính hệ số tốc độ (+30% xuôi, -50% ngược; kháng gió khi có Tinh Hoa Gió).</summary>
+        /// <summary>Helper for PlayerMovement to compute speed multiplier (+30% tailwind, -50% headwind; reduced penalty with Zephyr Essence).</summary>
         public float GetHorizontalSpeedMultiplier(float playerMoveDirX, bool hasZephyrResistance)
         {
             if (!isBlowing || zoneType != WindZoneType.Gust_Horizontal || Mathf.Abs(playerMoveDirX) < 0.01f)
@@ -246,7 +246,7 @@ namespace CradleOfLight.Environment.Puzzles
             return hasZephyrResistance ? Mathf.Lerp(headwindMultiplier, 1.0f, 0.7f) : headwindMultiplier;
         }
 
-        /// <summary>Trả về vận tốc đẩy ngang liên tục của gió (u/s) khi gió đang thổi để thổi lùi Player ngay cả khi đứng yên.</summary>
+        /// <summary>Returns continuous horizontal wind push velocity (u/s) while blowing, pushing the Player even when standing still.</summary>
         public float GetHorizontalPushVelocityX(bool hasZephyrResistance)
         {
             if (!isBlowing || zoneType != WindZoneType.Gust_Horizontal) return 0f;
@@ -335,8 +335,8 @@ namespace CradleOfLight.Environment.Puzzles
         }
 
         /// <summary>
-        /// Tự động tính đúng kích thước World (kể cả khi WindZone cha bị scale như 5 x 2.4),
-        /// xoay vệt gió trùng hướng gió, và thiết lập Billboard 3D Size mảnh dài chuẩn pixel art.
+        /// Automatically calculates exact world-space bounds (even when the parent WindZone is non-uniformly scaled e.g. 5 x 2.4),
+        /// aligns wind streaks with wind direction, and configures thin pixel-art Billboard 3D Size particles.
         /// </summary>
         private void SyncWindParticles()
         {
@@ -352,24 +352,24 @@ namespace CradleOfLight.Environment.Puzzles
                 localOffset = box.offset;
             }
 
-            // Quy đổi sang kích thước World thực tế (khắc phục lỗi WindZone cha có localScale != 1)
+            // Convert to actual world size (fixes distortion when parent WindZone has localScale != 1)
             Vector3 lossy = transform.lossyScale;
             float scaleX = Mathf.Max(0.01f, Mathf.Abs(lossy.x));
             float scaleY = Mathf.Max(0.01f, Mathf.Abs(lossy.y));
             Vector2 worldSize = new Vector2(localSize.x * scaleX, localSize.y * scaleY);
             Vector3 worldCenter = transform.TransformPoint(new Vector3(localOffset.x, localOffset.y, 0f));
 
-            // Chiều dài dọc theo hướng gió và chiều rộng cắt ngang luồng gió (tính theo World units)
+            // Length along the wind direction and width across the wind stream (in world units)
             float alongLength = Mathf.Abs(dir.x) * worldSize.x + Mathf.Abs(dir.y) * worldSize.y;
             float crossWidth  = Mathf.Abs(dir.y) * worldSize.x + Mathf.Abs(dir.x) * worldSize.y;
             alongLength = Mathf.Max(0.5f, alongLength);
             crossWidth  = Mathf.Max(0.5f, crossWidth);
 
-            // Tính kích thước vệt gió (dài dọc +X, mảnh theo +Y) và giới hạn để không dài hơn chính vùng gió
+            // Compute wind streak dimensions (long along +X, thin along +Y) and clamp so streaks never exceed zone length
             float maxStreakLen = Mathf.Min(streakLengthRange.y, alongLength * 0.45f);
             float minStreakLen = Mathf.Min(streakLengthRange.x, maxStreakLen * 0.7f);
 
-            // Đặt điểm phát lùi vào trong bằng nửa chiều dài vệt gió để đuôi vệt không thò ra ngoài khung
+            // Offset spawn origin inward by half a streak length so tails do not poke outside the bounds
             float inset = Mathf.Min(maxStreakLen * 0.55f, alongLength * 0.25f);
             Vector3 spawnOriginWorld = worldCenter - new Vector3(dir.x, dir.y, 0f) * (alongLength * 0.5f - inset);
 
@@ -385,8 +385,8 @@ namespace CradleOfLight.Environment.Puzzles
 
             var main = windParticles.main;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.scalingMode = ParticleSystemScalingMode.Local; // Không bị méo hạt khi WindZone cha scale lệch trục
-            main.startSpeed = 0f; // Di chuyển bằng VelocityOverLifetime trục +X để hạt luôn nằm phẳng trên Z=0
+            main.scalingMode = ParticleSystemScalingMode.Local; // Prevent particle distortion when parent WindZone is non-uniformly scaled
+            main.startSpeed = 0f; // Move via VelocityOverLifetime along +X so particles stay flat on Z=0
             main.startLifetime = new ParticleSystem.MinMaxCurve(baseLife * 0.88f, baseLife * 1.05f);
             main.startSize3D = true;
             main.startSizeX = new ParticleSystem.MinMaxCurve(minStreakLen, maxStreakLen);
@@ -397,7 +397,7 @@ namespace CradleOfLight.Environment.Puzzles
             var vel = windParticles.velocityOverLifetime;
             vel.enabled = true;
             vel.space = ParticleSystemSimulationSpace.Local;
-            // BẮT BUỘC x, y, z cùng chế độ CurveMode (Constant) kẻo Unity không cho hạt di chuyển!
+            // REQUIRED: x, y, z must share the same CurveMode (Constant) or Unity will not move particles!
             vel.x = new ParticleSystem.MinMaxCurve(safeSpeed);
             vel.y = new ParticleSystem.MinMaxCurve(0f);
             vel.z = new ParticleSystem.MinMaxCurve(0f);
@@ -412,7 +412,7 @@ namespace CradleOfLight.Environment.Puzzles
             emission.enabled = true;
             emission.rateOverTime = Mathf.Clamp(crossWidth * emissionPerUnitWidth, 6f, 60f);
 
-            // Chuyển Renderer sang Billboard + Local Alignment để vệt ngang WindStreak.png không bị Stretched kéo phình thành hạt tròn
+            // Switch Renderer to Billboard + Local Alignment so horizontal WindStreak.png does not inflate into a round blob in Stretched mode
             if (windParticles.TryGetComponent<ParticleSystemRenderer>(out var psRenderer))
             {
                 psRenderer.renderMode = ParticleSystemRenderMode.Billboard;

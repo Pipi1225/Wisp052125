@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: UPG_07_EmpoweredLight
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Upgrades.UpgradeItemSO
   upgradeID: UPG_EmpoweredLight
-  upgradeName: "Uy L\u1EF1c Xuy\xEAn Th\u1EA5u"
-  description: "\u0110\u1EA1n xuy\xEAn th\u1EE7ng, s\xE1t th\u01B0\u01A1ng x2."
+  upgradeName: "Empowered Light"
+  description: "Projectiles pierce shadow shields and deal 2x damage."
   icon: {fileID: 21300000, guid: e28c7907e99d1ca49aa662d4f4173b74, type: 3}
   costInShards: 160
   requiredUpgradeID: 

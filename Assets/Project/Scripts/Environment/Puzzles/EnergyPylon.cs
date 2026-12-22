@@ -7,8 +7,8 @@ using CradleOfLight.Environment.Interfaces;
 namespace CradleOfLight.Environment.Puzzles
 {
     /// <summary>
-    /// Lõi năng lượng tiếp nhận LightProjectile để kích hoạt bất kỳ IActivatable nào (SealGate, TravelCannon...).
-    /// Hỗ trợ chuẩn Unity Animator (Bool "IsActive") và đèn Light2D xanh lục nhạt khi bùng sáng phá dây leo.
+    /// Energy core that receives LightProjectile hits to activate any IActivatable (SealGate, TravelCannon, etc.).
+    /// Supports standard Unity Animator (Bool "IsActive") and pale green Light2D glow when flaring through vines.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class EnergyPylon : MonoBehaviour, IDamageable
@@ -18,19 +18,19 @@ namespace CradleOfLight.Environment.Puzzles
         [Header("Pylon Settings")]
         [SerializeField] private bool isActive = false;
         [SerializeField] private bool isTimed = false;
-        [SerializeField] private float timerDuration = 5.0f; // Tính theo Game Time (trong Bullet Time 0.1x = 50s thực)
+        [SerializeField] private float timerDuration = 5.0f; // Measured in Game Time (in 0.1x Bullet Time = 50s real time)
 
-        [Header("Targets (Kéo SealGate hoặc TravelCannon vào đây)")]
+        [Header("Targets (Assign SealGate or TravelCannon here)")]
         [SerializeField] private List<MonoBehaviour> targetBehaviours = new List<MonoBehaviour>();
 
-        [Header("Animation & Lighting (Chuẩn Unity Animator)")]
+        [Header("Animation & Lighting (Standard Unity Animator)")]
         [SerializeField] private Animator pylonAnimator;
         [SerializeField] private Light2D pylonLight;
         [SerializeField] private Color activeLightColor = new Color(0.6f, 1.0f, 0.82f);
         [SerializeField] private float inactiveLightIntensity = 0.15f;
         [SerializeField] private float activeLightIntensity = 1.25f;
 
-        [Header("Fallback Visuals (Khi chưa gắn Animator)")]
+        [Header("Fallback Visuals (When no Animator is assigned)")]
         [SerializeField] private SpriteRenderer pylonRenderer;
         [SerializeField] private Color inactiveColor = new Color(0.25f, 0.25f, 0.35f);
         [SerializeField] private Color activeColor = new Color(0.6f, 1.0f, 0.82f);
@@ -55,7 +55,7 @@ namespace CradleOfLight.Environment.Puzzles
                 }
                 else if (mb != null)
                 {
-                    Debug.LogWarning($"[EnergyPylon] {mb.name} không implement IActivatable!", this);
+                    Debug.LogWarning($"[EnergyPylon] {mb.name} does not implement IActivatable!", this);
                 }
             }
             UpdateVisual();
@@ -89,7 +89,7 @@ namespace CradleOfLight.Environment.Puzzles
             TriggerActivation();
         }
 
-        [ContextMenu("Test: Trigger Activation (Giả lập trúng đạn)")]
+        [ContextMenu("Test: Trigger Activation (Simulate Projectile Hit)")]
         public void TriggerActivation()
         {
             if (isActive && !isTimed) return;
@@ -123,7 +123,7 @@ namespace CradleOfLight.Environment.Puzzles
 
         private IEnumerator TimedCountdownRoutine()
         {
-            // Dùng WaitForSeconds / Time.deltaTime (Game Time) để chịu tác động Bullet Time 0.1x
+            // Use Game Time (Time.deltaTime) so countdown slows down during 0.1x Bullet Time
             float remaining = timerDuration;
             while (remaining > 0f)
             {

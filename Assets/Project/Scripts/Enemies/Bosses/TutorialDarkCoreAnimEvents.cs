@@ -5,9 +5,9 @@ using CradleOfLight.Core.CameraSystem;
 namespace CradleOfLight.Enemies.Bosses
 {
     /// <summary>
-    /// Cầu nối Animation Event gắn lên object con Visuals (cùng chỗ với Animator của TutorialDarkCore):
-    /// - Telegraph.anim: gọi TriggerShockwave() ở frame bung sóng, gọi EndTelegraph() ở frame cuối clip.
-    /// - Shatter.anim: gọi PlayShatterSFX() ở frame pha lê nổ tung (hoạt động độc lập cả sau khi Boss cha đã Destroy).
+    /// Animation Event bridge attached to the Visuals child object (alongside TutorialDarkCore's Animator):
+    /// - Telegraph.anim: calls TriggerShockwave() on the wave release frame and EndTelegraph() on the final frame.
+    /// - Shatter.anim: calls PlayShatterSFX() on the crystal explosion frame (works independently even after the parent Boss is destroyed).
     /// </summary>
     public class TutorialDarkCoreAnimEvents : MonoBehaviour
     {
@@ -24,7 +24,7 @@ namespace CradleOfLight.Enemies.Bosses
             }
         }
 
-        /// <summary>Được TutorialDarkCore.Die() gọi trước khi tách Visuals để giữ lại SFX nổ khi Boss cha bị hủy.</summary>
+        /// <summary>Called by TutorialDarkCore.Die() before detaching Visuals to retain the shatter SFX after the parent Boss is destroyed.</summary>
         public void PrepareDetachedShatter(SoundData shatterSFX)
         {
             if (shatterSFX != null)
@@ -33,21 +33,21 @@ namespace CradleOfLight.Enemies.Bosses
             }
         }
 
-        /// <summary>Animation Event trên clip Telegraph: bung Shockwave đúng tại frame này.</summary>
+        /// <summary>Animation Event on the Telegraph clip: releases the Shockwave on this exact frame.</summary>
         public void TriggerShockwave()
         {
             if (darkCore == null) darkCore = GetComponentInParent<TutorialDarkCore>();
             darkCore?.TriggerShockwave();
         }
 
-        /// <summary>Animation Event ở frame cuối clip Telegraph: kết thúc Telegraph để bắt đầu đếm thời gian nghỉ ở Idle.</summary>
+        /// <summary>Animation Event on the final frame of the Telegraph clip: ends Telegraph and begins the Idle rest timer.</summary>
         public void EndTelegraph()
         {
             if (darkCore == null) darkCore = GetComponentInParent<TutorialDarkCore>();
             darkCore?.EndTelegraph();
         }
 
-        /// <summary>Animation Event ở frame pha lê nổ tung (VD Frame 5) của clip Shatter.</summary>
+        /// <summary>Animation Event on the crystal shatter frame (e.g., Frame 5) of the Shatter clip.</summary>
         public void PlayShatterSFX()
         {
             if (darkCore != null)

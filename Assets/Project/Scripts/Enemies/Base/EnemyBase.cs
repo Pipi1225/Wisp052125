@@ -6,7 +6,7 @@ using CradleOfLight.Environment.Interfaces;
 namespace CradleOfLight.Enemies.Base
 {
     /// <summary>
-    /// Lớp cơ sở cho mọi quái bóng tối và Boss (schema_design.md 2.7.1).
+    /// Base class for all shadow enemies and Bosses (schema_design.md 2.7.1).
     /// </summary>
     public abstract class EnemyBase : MonoBehaviour, IDamageable
     {
@@ -50,7 +50,7 @@ namespace CradleOfLight.Enemies.Base
             if (shadowShieldVisual != null) shadowShieldVisual.SetActive(hasShadowShield);
         }
 
-        [ContextMenu("Test: Take 1 Damage (Đạn thường)")]
+        [ContextMenu("Test: Take 1 Damage (Normal Shot)")]
         private void TestTake1Damage() => TakeDamage(1);
 
         [ContextMenu("Test: Take 2 Damage (Empowered Light)")]
@@ -84,7 +84,7 @@ namespace CradleOfLight.Enemies.Base
             if (shieldBreakVFX != null) shieldBreakVFX.Play();
 
             ApplyStun(stunDuration);
-            Debug.Log($"[EnemyBase] {name} vỡ Khiên Sương Đen -> Choáng {stunDuration}s!");
+            Debug.Log($"[EnemyBase] {name} Shadow Shield broken -> Stunned for {stunDuration}s!");
         }
 
         public void ApplyStun(float dur)
@@ -120,7 +120,7 @@ namespace CradleOfLight.Enemies.Base
 
             DropLoot();
             OnEnemyDied?.Invoke(this);
-            Debug.Log($"[EnemyBase] {name} đã bị tiêu diệt!");
+            Debug.Log($"[EnemyBase] {name} was defeated!");
             Destroy(gameObject);
         }
 

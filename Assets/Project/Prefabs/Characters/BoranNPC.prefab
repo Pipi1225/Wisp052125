@@ -93,10 +93,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.NPC.BoranNPC
   npcID: NPC_Boran
-  npcDisplayName: "Boran \u2014 Th\u1EE3 R\xE8n \xC1nh S\xE1ng"
+  npcDisplayName: "Boran - Light Blacksmith"
   state: 0
   isCoreFunctionalNPC: 1
-  rescuedLine: "C\u1EA3m \u01A1n Tinh linh! H\u1EB9n g\u1EB7p l\u1EA1i \u1EDF L\xF2 R\xE8n \xC1nh S\xE1ng t\u1EA1i Tr\u1EA1m Ngh\u1EC9 \u0110\u1EA7u Gi\xF3!"
+  rescuedLine: "Thank you, Light Wisp! Meet me at the Light Forge in Wind's Threshold!"
   idleDialogueLines: []
   npcRenderer: {fileID: 1357663367687510700}
   promptIndicator: {fileID: 0}

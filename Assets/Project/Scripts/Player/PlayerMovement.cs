@@ -7,8 +7,8 @@ using CradleOfLight.Core.Audio;
 namespace CradleOfLight.Player
 {
     /// <summary>
-    /// Module di chuyển cơ bản của Tinh linh: chạy ngang có gia tốc/ma sát, nhảy (Space),
-    /// Coyote Time, rơi xuyên sàn một chiều (S/↓ + Space) và tương tác hệ số tốc độ gió.
+    /// Core movement module for the Wisp: horizontal running with acceleration/deceleration, jumping (Space),
+    /// Coyote Time, dropping through one-way platforms (S/Down + Space), and wind speed multiplier interaction.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
     public class PlayerMovement : MonoBehaviour
@@ -144,7 +144,7 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Cập nhật vector đầu vào di chuyển ngang từ PlayerController.
+        /// Updates the horizontal movement input vector from PlayerController.
         /// </summary>
         public void Move(Vector2 input)
         {
@@ -157,8 +157,8 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Thực hiện nhảy khi đang đứng đất hoặc còn trong khoảng Coyote Time (0.1s).
-        /// Nếu bấm Space sớm khi còn trên không, lưu vào Jump Buffer (0.1s) để bật nhảy ngay khi chạm đất.
+        /// Executes a jump when grounded or within Coyote Time (0.1s).
+        /// If Space is pressed slightly early while airborne, stores it in Jump Buffer (0.1s) to jump on landing.
         /// </summary>
         public void Jump()
         {
@@ -175,7 +175,7 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Bỏ qua va chạm với sàn một chiều (OneWayPlatform) trong 0.3s khi bấm S/↓ + Space.
+        /// Temporarily ignores collision with OneWayPlatform for 0.3s when pressing S/Down + Space.
         /// </summary>
         public void DropThroughPlatform()
         {
@@ -196,8 +196,8 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Khóa/mở điều khiển di chuyển ngang và nhảy (dùng cho Bullet Time, Knockback, Dash, Launch).
-        /// Không tự xóa vận tốc hiện có để tránh cắt ngang lực đẩy Knockback/Dash/Launch.
+        /// Locks/unlocks horizontal movement and jumping (used by Bullet Time, Knockback, Dash, Launch).
+        /// Does not zero existing velocity so Knockback/Dash/Launch momentum is preserved.
         /// </summary>
         public void SetMovementLock(bool isLocked)
         {
@@ -209,7 +209,7 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Dừng vận tốc ngang tức thì (hữu ích khi vào Bullet Time hoặc Cutscene).
+        /// Immediately zeroes horizontal velocity (useful when entering Bullet Time or Cutscenes).
         /// </summary>
         public void StopHorizontalVelocity()
         {
@@ -218,7 +218,7 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Được WindZone gọi khi Tinh linh đi vào/ra vùng gió ngang (xuôi gió 1.3f, ngược gió 0.5f, bình thường 1.0f).
+        /// Called by WindZone when the Wisp enters/exits horizontal wind (tailwind 1.3f, headwind 0.5f, normal 1.0f).
         /// </summary>
         public void SetWindSpeedMultiplier(float mult)
         {
@@ -226,7 +226,7 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Vận tốc đẩy ngang liên tục từ WindZone (u/s) để thổi lùi Tinh linh ngay cả khi đứng yên hoặc cố đi ngược gió.
+        /// Continuous horizontal push velocity from WindZone (u/s) that pushes the Wisp back even when idle or walking into headwind.
         /// </summary>
         public void SetWindPushVelocityX(float pushVelocityX)
         {
@@ -234,7 +234,7 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Điều chỉnh hệ số trọng lực tạm thời (VD: 0.1f cho Bullet Time, 0f cho Air Dash / Launch thẳng).
+        /// Temporarily adjusts the gravity multiplier (e.g., 0.1f for Bullet Time, 0f for Air Dash / straight Launch).
         /// </summary>
         public void SetGravityMultiplier(float mult)
         {
@@ -247,7 +247,7 @@ namespace CradleOfLight.Player
             SetGravityMultiplier(1.0f);
         }
 
-        /// <summary>Xóa ghi nhớ Ground đã lưu (dùng khi chuyển phòng/dịch chuyển để cho phép lưu lại Ground mới).</summary>
+        /// <summary>Clears the last saved Ground reference (used on room change/teleport to allow recording a new Ground).</summary>
         public void ResetLastSavedGround()
         {
             lastSavedGroundCollider = null;
@@ -394,7 +394,7 @@ namespace CradleOfLight.Player
 
             hasCompletedInitialGroundCheck = true;
 
-            // Chỉ lưu lại điểm hồi sinh mới khi nhân vật bước sang 1 Ground Collider mới và đứng vững an toàn
+            // Only save a new respawn point when stepping onto a new Ground Collider with solid footing
             if (isGrounded && isOnSolidGround &&
                 currentSolidGroundCollider != null &&
                 currentSolidGroundCollider != lastSavedGroundCollider &&
@@ -406,8 +406,8 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Chỉ coi vị trí hiện tại là mỏm đất an toàn nếu cả 2 mép trái & phải (cách tâm >= safeGroundEdgeMargin)
-        /// đều có nền Ground vững bên dưới và không dính gần Hazard (tránh lưu tọa độ chênh vênh sát mép vực).
+        /// Considers the current position safe footing only if both left and right edges (offset >= safeGroundEdgeMargin)
+        /// have solid Ground beneath them and no Hazard nearby (avoids saving precarious ledge-edge coordinates).
         /// </summary>
         private bool HasSafeGroundFooting(Vector2 origin, float worldRadius)
         {
@@ -533,7 +533,7 @@ namespace CradleOfLight.Player
             isOneWayDropping = false;
         }
 
-        /// <summary>Đồng bộ ngay hướng lật Visuals theo hướng chỉ định (dùng khi bắt đầu Dash).</summary>
+        /// <summary>Immediately syncs Visuals flip direction to the specified facing (used when starting Dash).</summary>
         public void SetVisualFacing(int direction)
         {
             if (direction == 0) return;
@@ -542,14 +542,14 @@ namespace CradleOfLight.Player
 
         private void UpdateVisualFacing(float currentVelocityX)
         {
-            // Khi đang bị gió đẩy (VD: Phòng 3 WindZone), ưu tiên hướng người chơi đang bấm phím để giữ mặt tiến về trước
+            // When pushed by wind (e.g., Room 3 WindZone), prioritize player input direction so the Wisp faces forward
             if (Mathf.Abs(windPushVelocityX) > 0.01f)
             {
                 ApplyVisualFacing(facingDirection);
                 return;
             }
 
-            // Di chuyển bình thường: lật mặt theo vận tốc thực để không bị "trượt lùi" khi vừa đảo phím
+            // Normal movement: flip visual based on actual velocity to avoid sliding backward while turning around
             if (Mathf.Abs(currentVelocityX) > 0.15f)
             {
                 ApplyVisualFacing(currentVelocityX > 0f ? 1 : -1);

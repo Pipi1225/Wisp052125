@@ -7,10 +7,10 @@ using CradleOfLight.Player;
 namespace CradleOfLight.Projectiles
 {
     /// <summary>
-    /// Quả cầu chờ cho Phương thức A (Tap nhanh Chuột trái < 0.25s - QA-MEC-01):
-    /// lơ lửng trên đầu Tinh linh tối đa 8.0s (hết giờ tự tan, không hoàn 20 Mana).
-    /// Click lần 1 vào quả cầu: bật Bullet Time & chuỗi AimNode từ tâm quả cầu.
-    /// Click lần 2: phóng LightProjectile và hủy quả cầu. Bấm [X]: hủy ngắm, quả cầu tiếp tục lơ lửng.
+    /// Standby orb for Method A (Quick LMB Tap < 0.25s - QA-MEC-01):
+    /// hovers above the Wisp for up to 8.0s (dissipates on timeout without refunding 20 Mana).
+    /// 1st click on the orb: enables Bullet Time and AimNode trajectory from the orb center.
+    /// 2nd click: fires LightProjectile and destroys the orb. Press [X]: cancels aim, orb keeps hovering.
     /// </summary>
     [RequireComponent(typeof(CircleCollider2D))]
     public class FloatingLightOrb : MonoBehaviour
@@ -28,7 +28,7 @@ namespace CradleOfLight.Projectiles
         [SerializeField] private float bobAmplitude = 0.08f;
         [SerializeField] private float bobFrequency = 3.5f;
 
-        [Header("Visuals (Tùy chọn)")]
+        [Header("Visuals (Optional)")]
         [SerializeField] private SpriteRenderer orbRenderer;
         [SerializeField] private Color idleColor = new Color(1f, 0.96f, 0.75f, 1f);
         [SerializeField] private Color aimingColor = new Color(0.5f, 1f, 0.95f, 1f);
@@ -86,7 +86,7 @@ namespace CradleOfLight.Projectiles
             }
         }
 
-        /// <summary>Khởi tạo quả cầu gắn với PlayerCombat và Transform của Tinh linh.</summary>
+        /// <summary>Initializes the orb linked to PlayerCombat and the Wisp's Transform.</summary>
         public void Initialize(PlayerCombat combat, Transform target, Vector3? customHoverOffset = null)
         {
             ownerCombat = combat;
@@ -107,7 +107,7 @@ namespace CradleOfLight.Projectiles
         {
             if (isConsumed) return;
 
-            // Đếm ngược 8.0s theo Game Time (tự chậm 90% trong Bullet Time)
+            // Counts down 8.0s in Game Time (automatically slowed by 90% during Bullet Time)
             remainingLifeTime -= Time.deltaTime;
             if (remainingLifeTime <= 0f)
             {
@@ -119,15 +119,15 @@ namespace CradleOfLight.Projectiles
             UpdateVisualColor();
         }
 
-        /// <summary>Kiểm tra điểm thế giới (con trỏ chuột) có nằm trong vùng click của quả cầu không.</summary>
+        /// <summary>Checks whether a world point (mouse cursor) lies within the orb's click radius.</summary>
         public bool ContainsWorldPoint(Vector2 worldPoint)
         {
             return ((Vector2)transform.position - worldPoint).sqrMagnitude <= (clickRadius * clickRadius);
         }
 
         /// <summary>
-        /// Click lần 1: bật Bullet Time & chuỗi AimNode từ tâm quả cầu.
-        /// Click lần 2: phóng LightProjectile theo hướng chuột và hủy quả cầu.
+        /// 1st click: enables Bullet Time and AimNode trajectory from the orb center.
+        /// 2nd click: fires LightProjectile toward the cursor and destroys the orb.
         /// </summary>
         public void OnOrbClicked()
         {
@@ -151,7 +151,7 @@ namespace CradleOfLight.Projectiles
             }
         }
 
-        /// <summary>Hủy ngắm bằng [X] hoặc bị đánh: tắt Bullet Time, quả cầu tiếp tục lơ lửng cho tới hết 8.0s.</summary>
+        /// <summary>Cancels aim via [X] or taking damage: disables Bullet Time while the orb keeps hovering until 8.0s elapses.</summary>
         public void CancelOrbAim()
         {
             if (!isBeingAimed) return;

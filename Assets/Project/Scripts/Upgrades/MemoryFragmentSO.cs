@@ -3,16 +3,16 @@ using UnityEngine;
 namespace CradleOfLight.Upgrades
 {
     /// <summary>
-    /// Dữ liệu 1 Mảnh Ký Ức cổ đại (Vùng Gió gồm Mảnh #01 tại LVL-02 và Mảnh #02 tại LVL-03).
+    /// Data for a single ancient Memory Fragment (Wind Region contains Fragment #01 in LVL-02 and Fragment #02 in LVL-03).
     /// </summary>
     [CreateAssetMenu(fileName = "Fragment_01", menuName = "CradleOfLight/Lore/MemoryFragmentSO")]
     public class MemoryFragmentSO : ScriptableObject
     {
         public int fragmentID = 1;
-        public string title = "Mảnh Ký Ức #01";
-        public string areaName = "Vùng Gió — Hẻm Núi Thì Thầm";
+        public string title = "Memory Fragment #01";
+        public string areaName = "Wind Region - Whispering Caverns";
 
         [TextArea(4, 10)]
-        public string loreContent = "Nội dung cổ ngữ...";
+        public string loreContent = "Ancient inscription...";
     }
 }

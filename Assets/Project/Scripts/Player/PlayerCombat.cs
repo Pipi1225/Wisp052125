@@ -11,8 +11,8 @@ using CradleOfLight.Projectiles;
 namespace CradleOfLight.Player
 {
     /// <summary>
-    /// Điều khiển ngắm bắn Chuột trái (Hold >= 0.25s vào Bullet Time 0.1x + Laser dự báo nảy gương,
-    /// Tap < 0.25s tạo FloatingLightOrb), hủy ngắm [X], ngắt ngắm khi trúng đòn (0 mất Mana) và hồi Mana (2/s -> 25/s).
+    /// Controls Left Mouse Button aiming and shooting (Hold >= 0.25s enters 0.1x Bullet Time + mirror bounce preview laser,
+    /// Tap < 0.25s spawns a FloatingLightOrb), aim cancel [X], hit-interrupt (0 Mana lost), and Mana regen (2/s -> 25/s).
     /// </summary>
     [RequireComponent(typeof(PlayerStats), typeof(PlayerMovement))]
     public class PlayerCombat : MonoBehaviour
@@ -208,21 +208,21 @@ namespace CradleOfLight.Player
             SyncBulletTimeAudioVolume();
         }
 
-        /// <summary>Gọi khi người chơi vừa nhấn giữ Chuột trái (AimFire.started).</summary>
+        /// <summary>Called when the player starts pressing Left Mouse Button (AimFire.started).</summary>
         public void HandleAimFirePressed()
         {
             if (IsGameplayBlocked() || stats == null || stats.IsDead) return;
 
             if (enableTapFloatingOrb)
             {
-                // Nếu đang ngắm từ 1 FloatingLightOrb -> Click lần 2 phóng đạn từ quả cầu (không tốn thêm Mana)
+                // If currently aiming from a FloatingLightOrb -> 2nd click fires from the orb (no extra Mana cost)
                 if (activeAimingOrb != null)
                 {
                     activeAimingOrb.OnOrbClicked();
                     return;
                 }
 
-                // Kiểm tra xem người chơi có đang click lên một FloatingLightOrb đang lơ lửng không (Click lần 1)
+                // Check if the player clicked on a hovering FloatingLightOrb (1st click)
                 FloatingLightOrb clickedOrb = FindOrbUnderMouse();
                 if (clickedOrb != null)
                 {
@@ -243,10 +243,10 @@ namespace CradleOfLight.Player
             aimHoldTimer = 0f;
         }
 
-        /// <summary>Gọi khi người chơi nhả Chuột trái (AimFire.canceled).</summary>
+        /// <summary>Called when the player releases Left Mouse Button (AimFire.canceled).</summary>
         public void HandleAimFireReleased()
         {
-            // Chế độ giữ-ngắm-buông cho FloatingLightOrb: vừa buông chuột là bắn luôn từ tâm quả cầu
+            // Hold-aim-release mode for FloatingLightOrb: fires immediately from the orb center on mouse release
             if (enableTapFloatingOrb && activeAimingOrb != null && orbFireOnRelease)
             {
                 activeAimingOrb.OnOrbClicked();
@@ -266,7 +266,7 @@ namespace CradleOfLight.Player
             }
         }
 
-        /// <summary>Hold Chuột trái (>= 0.25s): bật Bullet Time, khóa A/D, giảm trọng lực 90% và hiện tia laser.</summary>
+        /// <summary>Hold LMB (>= 0.25s): enables Bullet Time, locks A/D movement, reduces gravity by 90%, and shows the aim laser.</summary>
         public void StartAimHold()
         {
             if (isAimingHold || stats == null || stats.CurrentMana < manaCostPerShot) return;
@@ -278,7 +278,7 @@ namespace CradleOfLight.Player
             OnAimStarted?.Invoke();
         }
 
-        /// <summary>Nhả Chuột trái khi đang Hold ngắm: trừ 20 Mana, phóng LightProjectile và tắt Bullet Time.</summary>
+        /// <summary>Releases LMB while Hold-aiming: consumes 20 Mana, fires LightProjectile, and exits Bullet Time.</summary>
         public void ReleaseAimFire()
         {
             if (!isAimingHold) return;
@@ -297,14 +297,14 @@ namespace CradleOfLight.Player
             OnAimEnded?.Invoke();
         }
 
-        /// <summary>Tap Chuột trái (< 0.25s): trừ 20 Mana ngay và sinh FloatingLightOrb lơ lửng 8.0s (M04.03).</summary>
+        /// <summary>Tap LMB (< 0.25s): immediately consumes 20 Mana and spawns a FloatingLightOrb hovering for 8.0s (M04.03).</summary>
         public void ExecuteTapAim()
         {
             if (!enableTapFloatingOrb) return;
 
             if (floatingOrbPrefab == null)
             {
-                Debug.Log("[PlayerCombat] Tap Aim cần gán FloatingLightOrb Prefab (M04.03).");
+                Debug.Log("[PlayerCombat] Tap Aim requires FloatingLightOrb Prefab to be assigned (M04.03).");
                 return;
             }
 
@@ -318,7 +318,7 @@ namespace CradleOfLight.Player
             }
         }
 
-        /// <summary>Được FloatingLightOrb gọi khi click lần 1 vào quả cầu: mở Bullet Time & tia AimNode từ tâm quả cầu.</summary>
+        /// <summary>Called by FloatingLightOrb on 1st click: enables Bullet Time and AimNode trajectory from the orb center.</summary>
         public void EnterOrbAimMode(FloatingLightOrb orb)
         {
             if (!enableTapFloatingOrb || orb == null) return;
@@ -334,7 +334,7 @@ namespace CradleOfLight.Player
             OnAimStarted?.Invoke();
         }
 
-        /// <summary>Được FloatingLightOrb gọi khi click lần 2: phóng LightProjectile từ tâm quả cầu và thoát Bullet Time.</summary>
+        /// <summary>Called by FloatingLightOrb on 2nd click: fires LightProjectile from the orb center and exits Bullet Time.</summary>
         public void FireFromOrb(FloatingLightOrb orb, Vector2 origin, Vector2 direction)
         {
             if (activeAimingOrb == orb)
@@ -348,7 +348,7 @@ namespace CradleOfLight.Player
             OnAimEnded?.Invoke();
         }
 
-        /// <summary>Được FloatingLightOrb gọi khi hủy ngắm [X] hoặc quả cầu tự tan lúc đang ngắm.</summary>
+        /// <summary>Called by FloatingLightOrb when aiming is cancelled via [X] or when the orb dissipates mid-aim.</summary>
         public void NotifyOrbAimEnded(FloatingLightOrb orb)
         {
             if (activeAimingOrb != orb) return;
@@ -359,7 +359,7 @@ namespace CradleOfLight.Player
             OnAimEnded?.Invoke();
         }
 
-        /// <summary>Phím [X]: hủy ngắm Bullet Time. Hold -> không trừ Mana; Tap Orb -> không hoàn Mana (cầu vẫn lơ lửng).</summary>
+        /// <summary>[X] key: cancels Bullet Time aim. Hold -> 0 Mana spent; Tap Orb -> no Mana refund (orb keeps hovering).</summary>
         public void CancelAim()
         {
             if (activeAimingOrb != null)
@@ -382,7 +382,7 @@ namespace CradleOfLight.Player
             OnAimEnded?.Invoke();
         }
 
-        /// <summary>Gọi khi trúng sát thương lúc đang ngắm (nối với stats.OnDamaged): ngắt Bullet Time, 0 mất Mana.</summary>
+        /// <summary>Called when taking damage while aiming (wired to stats.OnDamaged): interrupts Bullet Time with 0 Mana lost.</summary>
         public void ForceInterruptAim()
         {
             isHoldingAimButton = false;
@@ -600,7 +600,7 @@ namespace CradleOfLight.Player
             bulletTimeAudioRoutine = null;
         }
 
-        /// <summary>Hồi Mana theo Game Time (Time.deltaTime -> tự chậm 90% trong Bullet Time): 2/s, sau 3s chờ -> 25/s.</summary>
+        /// <summary>Regenerates Mana in Game Time (Time.deltaTime -> slows 90% in Bullet Time): 2/s, ramping to 25/s after 3s idle.</summary>
         public void UpdateManaRegen()
         {
             if (stats == null || stats.IsDead) return;
@@ -612,12 +612,12 @@ namespace CradleOfLight.Player
             stats.RestoreMana(regenRate * Time.deltaTime);
         }
 
-        /// <summary>Sinh viên LightProjectile theo hướng chỉ định (dùng chung cho Hold Aim và FloatingLightOrb).</summary>
+        /// <summary>Spawns a LightProjectile in the specified direction (shared by Hold Aim and FloatingLightOrb).</summary>
         public LightProjectile SpawnLightProjectile(Vector2 origin, Vector2 direction)
         {
             if (projectilePrefab == null)
             {
-                Debug.LogWarning("[PlayerCombat] Chưa gán Projectile Prefab trong Inspector!", this);
+                Debug.LogWarning("[PlayerCombat] Projectile Prefab is not assigned in the Inspector!", this);
                 return null;
             }
 
@@ -633,7 +633,7 @@ namespace CradleOfLight.Player
             return proj;
         }
 
-        // Upgrade hooks cho UpgradeManager (P0-M2)
+        // Upgrade hooks for UpgradeManager (P0-M2)
         public void SetNormalRegenRate(float rate) => normalRegenRate = Mathf.Max(0.1f, rate);
         public void SetFastRegenDelay(float delay) => fastRegenDelay = Mathf.Max(0.1f, delay);
         public void SetEmpoweredLight(bool enabled) => isEmpoweredLight = enabled;
@@ -677,7 +677,7 @@ namespace CradleOfLight.Player
 
                 int hitLayer = hit.collider.gameObject.layer;
 
-                // Khung gương chặn tia ngắm
+                // Mirror frame blocks the aim ray
                 if (mirrorFrameLayer >= 0 && hitLayer == mirrorFrameLayer)
                 {
                     break;
@@ -706,7 +706,7 @@ namespace CradleOfLight.Player
 
             Color laserColor = (isHintTier2Active && hitsTargetWithHint) ? hintTargetLaserColor : normalLaserColor;
 
-            // Ưu tiên hiển thị đường ngắm bằng chuỗi Visual Prefab nối tiếp nếu đã gán aimNodePrefab
+            // Prefer displaying the aim path with chained visual prefab nodes if aimNodePrefab is assigned
             if (aimNodePrefab != null)
             {
                 if (aimLaser != null && aimLaser.enabled)
@@ -743,7 +743,7 @@ namespace CradleOfLight.Player
                 ? Mathf.Repeat(Time.unscaledTime * aimNodeScrollSpeed, spacing)
                 : 0f;
 
-            // Tính tổng chiều dài đường ngắm để thu nhỏ dần ở cuối tia (nếu bật scaleDownNearEnd)
+            // Compute total aim path length to taper node size near the end (if scaleDownNearEnd is enabled)
             float totalLength = 0f;
             for (int i = 0; i < laserPoints.Count - 1; i++)
             {

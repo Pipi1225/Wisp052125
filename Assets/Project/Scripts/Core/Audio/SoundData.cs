@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CradleOfLight.Core.Audio
 {
     /// <summary>
-    /// ScriptableObject cấu hình từng âm thanh SFX / BGM (Assets/Project/ScriptableObjects/Audio/).
+    /// ScriptableObject configuring individual SFX / BGM clips (Assets/Project/ScriptableObjects/Audio/).
     /// </summary>
     [CreateAssetMenu(fileName = "NewSoundData", menuName = "CradleOfLight/Audio/SoundData")]
     public class SoundData : ScriptableObject
@@ -14,7 +14,7 @@ namespace CradleOfLight.Core.Audio
         [Range(0.5f, 1.5f)] public float pitch = 1.0f;
         public bool isLooping = false;
 
-        [Header("Trim SFX (Để 0 = phát nguyên file)")]
+        [Header("Trim SFX (Leave 0 to play full clip)")]
         [Min(0f)] public float startTime = 0f;
         [Min(0f)] public float maxDuration = 0f;
         [Min(0f)] public float fadeOutDuration = 0.15f;

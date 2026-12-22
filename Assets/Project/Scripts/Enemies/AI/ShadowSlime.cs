@@ -7,12 +7,12 @@ using CradleOfLight.Projectiles;
 namespace CradleOfLight.Enemies.AI
 {
     /// <summary>
-    /// Quái tầm xa (LVL-02):
-    /// - Di chuyển chậm 1.2 u/s, tự quay đầu ở mép vực/tường.
-    /// - Khi Player trong tầm 6.0 u: dừng lại, quay mặt về phía Player, kích hoạt Animator State Spawning (Telegraph) mỗi chu kỳ 3.0s.
-    ///   Clip Spawning gọi Animation Event TriggerShoot() ở frame bắn đạn và EndTelegraph() ở frame cuối.
-    /// - Khi vỡ Khiên Sương Đen: chuyển sang Animator State Hurt (ngắt đòn đang tụ) và giữ trong suốt thời gian choáng.
-    /// - Khi hết máu: EnemyBase.Die() tự tách và chạy DeathVFX.
+    /// Ranged enemy (LVL-02):
+    /// - Moves slowly at 1.2 u/s, automatically turns around at ledges or walls.
+    /// - When Player is within 6.0 u: stops, faces the Player, and triggers the Spawning (Telegraph) Animator state every 3.0s.
+    ///   The Spawning clip calls Animation Events TriggerShoot() on the firing frame and EndTelegraph() on the final frame.
+    /// - When the Shadow Shield breaks: transitions to the Hurt Animator state (interrupting any charging attack) and holds through the stun duration.
+    /// - When health reaches 0: EnemyBase.Die() detaches and plays DeathVFX automatically.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
     public class ShadowSlime : EnemyBase
@@ -25,13 +25,13 @@ namespace CradleOfLight.Enemies.AI
         [SerializeField] private int contactDamage = 1;
         [SerializeField] private float contactDamageCooldown = 0.6f;
 
-        [Header("Parabolic Lob Shot (Quỹ đạo Parabol)")]
+        [Header("Parabolic Lob Shot")]
         [SerializeField] private bool useParabolicShot = true;
-        [Tooltip("Gia tốc trọng lực kéo viên đạn rơi xuống.")]
+        [Tooltip("Gravity acceleration pulling the projectile downward.")]
         [SerializeField, Min(1f)] private float projectileGravity = 16.0f;
-        [Tooltip("Độ cao vồng thêm lên trên điểm cao hơn giữa Slime và Player.")]
+        [Tooltip("Extra apex height above the higher point between the Slime and the Player.")]
         [SerializeField, Min(0.25f)] private float arcApexHeight = 1.6f;
-        [Tooltip("Giới hạn vận tốc ngang tối đa của đạn parabol.")]
+        [Tooltip("Maximum horizontal velocity limit for parabolic projectiles.")]
         [SerializeField, Min(1f)] private float maxParabolicSpeedX = 8.5f;
 
         [Header("Animation")]
@@ -77,7 +77,7 @@ namespace CradleOfLight.Enemies.AI
             if (visualRoot == null && bodyRenderer != null) visualRoot = bodyRenderer.transform;
             if (slimeAnimator == null) slimeAnimator = GetComponentInChildren<Animator>();
 
-            // Sẵn sàng bắn ngay khi Player vừa bước vào tầm attackRange
+            // Ready to fire immediately as soon as the Player enters attackRange
             shootTimer = shootInterval;
         }
 
@@ -130,7 +130,7 @@ namespace CradleOfLight.Enemies.AI
 
             if (distToPlayer <= attackRange)
             {
-                // Vừa vào tầm là quay mặt về Player & bắn ngay (khi cooldown đã hồi)
+                // Face the Player and fire as soon as they enter range (once cooldown is ready)
                 FacePlayer();
                 rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
 
@@ -142,7 +142,7 @@ namespace CradleOfLight.Enemies.AI
             }
             else
             {
-                // Thoát tầm bắn -> tiếp tục hồi cooldown ngầm & di chuyển tiếp theo đúng hướng Facing hiện tại
+                // Out of range -> continue recovering cooldown in the background and patrol in the current facing direction
                 shootTimer = Mathf.Min(shootTimer + Time.fixedDeltaTime, shootInterval);
                 PatrolUpdate();
             }
@@ -175,7 +175,7 @@ namespace CradleOfLight.Enemies.AI
         }
 
         /// <summary>
-        /// Gọi từ Animation Event tại đúng frame khai hỏa trong clip Spawning.
+        /// Called by an Animation Event on the exact firing frame of the Spawning clip.
         /// </summary>
         public void TriggerShoot()
         {
@@ -184,7 +184,7 @@ namespace CradleOfLight.Enemies.AI
         }
 
         /// <summary>
-        /// Gọi từ Animation Event tại frame cuối clip Spawning để kết thúc tấn công và bắt đầu đếm chu kỳ nghỉ ở Idle.
+        /// Called by an Animation Event on the final frame of the Spawning clip to end the attack and start the Idle cooldown cycle.
         /// </summary>
         public void EndTelegraph()
         {
@@ -196,7 +196,7 @@ namespace CradleOfLight.Enemies.AI
         {
             if (enemyProjectilePrefab == null)
             {
-                Debug.LogWarning($"[ShadowSlime] {name} chưa gán EnemyProjectile Prefab!", this);
+                Debug.LogWarning($"[ShadowSlime] {name} has no EnemyProjectile Prefab assigned!", this);
                 return;
             }
 

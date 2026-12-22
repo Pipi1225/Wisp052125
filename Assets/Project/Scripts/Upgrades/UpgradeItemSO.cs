@@ -3,21 +3,21 @@ using UnityEngine;
 namespace CradleOfLight.Upgrades
 {
     /// <summary>
-    /// Cấu hình dữ liệu cho từng gói nâng cấp tại Lò rèn Boran (và mở rộng cho Ignis/Lyra sau này).
+    /// Data configuration for each upgrade at Boran's Forge (extensible for Ignis/Lyra later).
     /// </summary>
     [CreateAssetMenu(fileName = "UPG_NewUpgrade", menuName = "Cradle of Light/Upgrades/Upgrade Item")]
     public class UpgradeItemSO : ScriptableObject
     {
         [Header("Identity")]
         public string upgradeID = "UPG_ManaTank_1";
-        public string upgradeName = "Bình Mana Cấp I";
+        public string upgradeName = "Mana Tank Tier I";
         [TextArea(2, 4)]
-        public string description = "Tăng dung lượng Mana tối đa từ 100 lên 125 điểm.";
+        public string description = "Increases max Mana capacity from 100 to 125.";
         public Sprite icon;
 
         [Header("Cost & Prerequisite")]
         [Min(0)] public int costInShards = 45;
-        [Tooltip("Để trống nếu mua được ngay. VD: Mana Tank II điền 'UPG_ManaTank_1'.")]
+        [Tooltip("Leave empty if purchasable immediately. Example: Mana Tank II requires 'UPG_ManaTank_1'.")]
         public string requiredUpgradeID = "";
 
         [Header("Gameplay Effect")]

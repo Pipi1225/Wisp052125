@@ -7,13 +7,13 @@ using CradleOfLight.UI;
 namespace CradleOfLight.Upgrades
 {
     /// <summary>
-    /// Quản lý bộ sưu tập Mảnh Ký Ức (Codex), đồng bộ 2 chiều với SaveManager.CurrentData.collectedMemoryFragmentIDs.
+    /// Manages the Memory Fragment collection (Codex), syncing two-way with SaveManager.CurrentData.collectedMemoryFragmentIDs.
     /// </summary>
     public class CodexManager : MonoBehaviour
     {
         public static CodexManager Instance { get; private set; }
 
-        [Header("All Memory Fragments (Kéo Fragment_01, Fragment_02... vào đây)")]
+        [Header("All Memory Fragments (Assign Fragment_01, Fragment_02... here)")]
         [SerializeField] private List<MemoryFragmentSO> allFragments = new List<MemoryFragmentSO>();
 
         private readonly HashSet<int> unlockedIDs = new HashSet<int>();
@@ -84,7 +84,7 @@ namespace CradleOfLight.Upgrades
 
             if (showNotification)
             {
-                string label = frag != null ? $"Đã mở khóa Codex: {frag.title}" : $"Đã mở khóa Mảnh Ký Ức #{id:00}";
+                string label = frag != null ? $"Codex Unlocked: {frag.title}" : $"Memory Fragment #{id:00} Unlocked";
                 DialogueUI.Instance?.ShowNotification(label, 3.0f);
             }
         }

@@ -8,8 +8,8 @@ using CradleOfLight.UI;
 namespace CradleOfLight.Environment.Interactables
 {
     /// <summary>
-    /// Cổng chuyển cảnh giữa các màn chơi (VD: cuối Phòng 5 LVL-01 -> AREA02_TheCradle_Hub).
-    /// Tự lưu tọa độ xuất phát tại Scene mới, gọi Autosave và chuyển cảnh mượt qua GameManager.
+    /// Scene transition portal between levels (e.g. end of Room 5 LVL-01 -> AREA02_TheCradle_Hub).
+    /// Automatically saves the destination spawn position, triggers Autosave, and transitions smoothly via GameManager.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class ScenePortalTrigger : MonoBehaviour, IInteractable
@@ -17,23 +17,23 @@ namespace CradleOfLight.Environment.Interactables
         [Header("Destination")]
         [SerializeField] private string targetSceneName = "AREA02_TheCradle_Hub";
         [SerializeField] private Vector3 targetSpawnPosition = Vector3.zero;
-        [Tooltip("Hướng mặt của Player khi xuất hiện ở Scene mới (1 = Phải, -1 = Trái).")]
+        [Tooltip("Player facing direction upon spawning in the new scene (1 = Right, -1 = Left).")]
         [SerializeField] private int spawnFacingDirection = 1;
         [SerializeField] private bool saveDestinationAsCheckpoint = true;
 
         [Header("Transition Feel (Fade & Walk-in / Walk-out)")]
         [SerializeField] private float fadeDuration = 0.3f;
-        [Tooltip("Hướng tự bước vào bóng tối lúc tối dần (-1 = Trái, 1 = Phải, 0 = Tự suy từ hướng Player chạm cổng).")]
+        [Tooltip("Auto-walk direction during fade-out (-1 = Left, 1 = Right, 0 = Auto-infer from where the Player entered).")]
         [SerializeField] private float walkIntoPortalDirX = 0f;
-        [Tooltip("Tỉ lệ tốc độ chạy khi tự bước vào/ra cổng (0.85 = 85% tốc độ chạy bình thường).")]
+        [Tooltip("Run speed ratio during portal walk-in/walk-out (0.85 = 85% of normal run speed).")]
         [SerializeField, Range(0.2f, 1.0f)] private float autoWalkSpeedFactor = 0.85f;
-        [Tooltip("Thời gian Player tự bước ra khỏi bóng tối ở Scene mới trước khi trả quyền điều khiển.")]
+        [Tooltip("Duration the Player walks out of darkness in the new scene before regaining control.")]
         [SerializeField, Min(0f)] private float walkOutDuration = 0.4f;
 
         [Header("Activation Mode")]
-        [Tooltip("False: đi chạm vào Trigger là chuyển cảnh ngay. True: người chơi bấm [F] mới chuyển cảnh.")]
+        [Tooltip("False: touching the trigger transitions immediately. True: player must press [F] to transition.")]
         [SerializeField] private bool requireInteractKey = false;
-        [SerializeField] private string interactPromptLabel = "Enter"; //"Tiến tới Cội Nguồn Ánh Sáng";
+        [SerializeField] private string interactPromptLabel = "Enter";
 
         private bool isTransitioning = false;
 
@@ -63,7 +63,7 @@ namespace CradleOfLight.Environment.Interactables
 
         public void Highlight(bool state)
         {
-            // Có thể mở rộng bật Outline/VFX cổng khi đứng gần nếu requireInteractKey = true
+            // Can be extended to toggle portal Outline/VFX when nearby if requireInteractKey = true
         }
 
         private void TriggerSceneTransition(PlayerController player)
@@ -73,14 +73,14 @@ namespace CradleOfLight.Environment.Interactables
 
             if (string.IsNullOrWhiteSpace(targetSceneName))
             {
-                Debug.LogWarning("[ScenePortalTrigger] Chưa nhập Target Scene Name!", this);
+                Debug.LogWarning("[ScenePortalTrigger] Target Scene Name is not set!", this);
                 return;
             }
 
             if (!Application.CanStreamedLevelBeLoaded(targetSceneName))
             {
-                Debug.LogWarning($"[ScenePortalTrigger] Scene '{targetSceneName}' chưa được đăng ký trong Build Settings!", this);
-                DialogueUI.Instance?.ShowNotification($"Scene '{targetSceneName}' chưa có trong Build Settings!");
+                Debug.LogWarning($"[ScenePortalTrigger] Scene '{targetSceneName}' is not registered in Build Settings!", this);
+                DialogueUI.Instance?.ShowNotification($"Scene '{targetSceneName}' is not in Build Settings!");
                 return;
             }
 
@@ -92,13 +92,13 @@ namespace CradleOfLight.Environment.Interactables
                 player.SetAutoWalk(true, walkInDir * autoWalkSpeedFactor);
             }
 
-            // Lưu ra biến cục bộ vì GameObject ScenePortalTrigger ở Scene cũ sẽ bị Destroy sau khi LoadScene xong
+            // Cache into local variables because this ScenePortalTrigger GameObject will be destroyed after LoadScene finishes
             bool shouldSave = saveDestinationAsCheckpoint;
             string destScene = targetSceneName;
             Vector3 spawnPos = targetSpawnPosition;
             int facingDir = spawnFacingDirection;
 
-            // Cập nhật sẵn dữ liệu trong RAM trước khi load để các script Start() ở Scene mới đọc đúng
+            // Pre-update in-memory save data before loading so Start() scripts in the new scene read the right values
             if (shouldSave && SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
             {
                 SaveManager.Instance.CurrentData.currentSceneName = destScene;

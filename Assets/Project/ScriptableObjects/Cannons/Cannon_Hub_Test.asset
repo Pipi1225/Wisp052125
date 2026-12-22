@@ -16,4 +16,4 @@ MonoBehaviour:
   displayName: Testing Area (Main Base)
   sceneName: AREA02_TheCradle_Hub
   isHubBaseCannon: 0
-  lockedHintMessage: "T\u1EA1m ch\u01B0a m\u1EDF kh\xF3a"
+  lockedHintMessage: "Currently Locked"

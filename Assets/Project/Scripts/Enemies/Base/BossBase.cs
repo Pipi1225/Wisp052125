@@ -8,17 +8,17 @@ using CradleOfLight.Environment.Interfaces;
 namespace CradleOfLight.Enemies.Base
 {
     /// <summary>
-    /// Lớp cơ sở cho TutorialDarkCore (LVL-01) và WindCoreBoss (LVL-03).
-    /// Huy sẽ kế thừa lớp này để viết hành vi riêng của từng Boss.
+    /// Base class for TutorialDarkCore (LVL-01) and WindCoreBoss (LVL-03).
+    /// Inherit from this class to implement boss-specific behavior.
     /// </summary>
     public abstract class BossBase : EnemyBase
     {
         [Header("Boss Progression & Rewards")]
         [SerializeField] protected BossPhase currentPhase = BossPhase.Phase1_Shockwaves;
-        [SerializeField] protected string areaID = "";          // VD: "AREA_Tutorial" hoặc "AREA_Wind"
-        [SerializeField] protected string rewardAbilityID = ""; // VD: "Ability_AirDash"
+        [SerializeField] protected string areaID = "";          // e.g., "AREA_Tutorial" or "AREA_Wind"
+        [SerializeField] protected string rewardAbilityID = ""; // e.g., "Ability_AirDash"
 
-        [Header("Targets Activated On Boss Defeat (VD: Cánh Cổng Cổ Đại)")]
+        [Header("Targets Activated On Boss Defeat (e.g., Ancient Gate)")]
         [SerializeField] private List<MonoBehaviour> onDefeatTargetBehaviours = new List<MonoBehaviour>();
 
         private readonly List<IActivatable> onDefeatTargets = new List<IActivatable>();
@@ -47,14 +47,14 @@ namespace CradleOfLight.Enemies.Base
             if (currentPhase == nextPhase) return;
             currentPhase = nextPhase;
             OnPhaseChanged?.Invoke(currentPhase);
-            Debug.Log($"[BossBase] {name} chuyển sang pha: {currentPhase}");
+            Debug.Log($"[BossBase] {name} transitioned to phase: {currentPhase}");
         }
 
         protected override void Die()
         {
             if (isDead) return;
 
-            // Thanh tẩy vùng & lưu kỹ năng phần thưởng
+            // Purify area and save reward ability
             if (SaveManager.Instance != null)
             {
                 if (!string.IsNullOrEmpty(areaID))

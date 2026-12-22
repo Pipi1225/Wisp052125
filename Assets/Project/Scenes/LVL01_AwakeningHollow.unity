@@ -101797,7 +101797,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5011208305508030683, guid: 84e58d30639f03e44862e1519a5f94e7, type: 3}
       propertyPath: m_text
-      value: "Press [F] / Space to continue \u25BC"
+      value: "Press [F] / Space to continue >>"
       objectReference: {fileID: 0}
     - target: {fileID: 5011208305508030683, guid: 84e58d30639f03e44862e1519a5f94e7, type: 3}
       propertyPath: m_fontAsset
@@ -104441,7 +104441,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 5599460586208305196, guid: 087122241ee8f5846ae53163f8ef1e68, type: 3}
       propertyPath: hintText
-      value: "\u0110\xE1nh v\xE0o nh\u1EE5y hoa, soi s\xE1ng c\u0103n ph\xF2ng, ti\xEAu di\u1EC7t k\u1EBB \u0111\u1ECBch, gi\u1EA3i c\u1EE9u ng\u01B0\u1EDDi g\u1EB7p n\u1EA1n"
+      value: "Shoot the Radiant Bloom to light up the room, defeat the enemy, and rescue the trapped traveler!"
       objectReference: {fileID: 0}
     - target: {fileID: 5599460586208305196, guid: 087122241ee8f5846ae53163f8ef1e68, type: 3}
       propertyPath: checkpointID

@@ -9,14 +9,14 @@ using CradleOfLight.Player;
 namespace CradleOfLight.Upgrades
 {
     /// <summary>
-    /// Quản lý 8 gói nâng cấp tại Lò rèn Boran (MEC-07).
-    /// Nên gắn cùng GameManager.prefab (DontDestroyOnLoad) để tự đồng bộ chỉ số qua mọi Scene.
+    /// Manages the 8 upgrades at Boran's Forge (MEC-07).
+    /// Should be attached alongside GameManager.prefab (DontDestroyOnLoad) to automatically sync stats across all scenes.
     /// </summary>
     public class UpgradeManager : MonoBehaviour
     {
         public static UpgradeManager Instance { get; private set; }
 
-        [Header("Catalog (Kéo đủ 8 UpgradeItemSO vào đây)")]
+        [Header("Catalog (Assign all 8 UpgradeItemSO assets here)")]
         [SerializeField] private List<UpgradeItemSO> catalog = new List<UpgradeItemSO>();
 
         [Header("Audio")]
@@ -28,7 +28,7 @@ namespace CradleOfLight.Upgrades
         public IReadOnlyList<UpgradeItemSO> Catalog => catalog;
         public IReadOnlyCollection<string> PurchasedIDs => purchasedIDs;
 
-        /// <summary>Sự kiện bắn ra mỗi khi một nâng cấp được áp lên Player (Huy có thể đăng ký gắn VFX/Anim).</summary>
+        /// <summary>Invoked whenever an upgrade is applied to the Player (can be subscribed to for VFX/Anim).</summary>
         public static event Action<UpgradeItemSO> OnUpgradeApplied;
         public static event Action<UpgradeItemSO> OnUpgradePurchased;
 
@@ -113,13 +113,13 @@ namespace CradleOfLight.Upgrades
             failReason = string.Empty;
             if (item == null)
             {
-                failReason = "Gói nâng cấp không hợp lệ.";
+                failReason = "Invalid upgrade item.";
                 return false;
             }
 
             if (IsPurchased(item.upgradeID))
             {
-                failReason = "Đã sở hữu";
+                failReason = "Already owned";
                 return false;
             }
 
@@ -127,7 +127,7 @@ namespace CradleOfLight.Upgrades
             {
                 UpgradeItemSO req = FindByID(item.requiredUpgradeID);
                 string reqName = req != null ? req.upgradeName : item.requiredUpgradeID;
-                failReason = $"Cần mua trước: {reqName}";
+                failReason = $"Requires: {reqName}";
                 return false;
             }
 
@@ -138,20 +138,20 @@ namespace CradleOfLight.Upgrades
 
             if (currentLS < item.costInShards)
             {
-                failReason = "Không đủ Mảnh Sáng (LS)";
+                failReason = "Not enough Light Shards (LS)";
                 return false;
             }
 
             return true;
         }
 
-        /// <summary>Kiểm tra điều kiện, trừ LS, lưu SaveData, áp hiệu ứng lên Player và Autosave.</summary>
+        /// <summary>Validates requirements, deducts LS, saves data, applies effects to the Player, and triggers autosave.</summary>
         public bool TryPurchaseUpgrade(UpgradeItemSO item)
         {
             if (!CanPurchase(item, out string reason))
             {
                 AudioManager.Instance?.PlaySFX(purchaseFailedSFX);
-                Debug.Log($"[UpgradeManager] Không thể mua '{item?.upgradeName}': {reason}");
+                Debug.Log($"[UpgradeManager] Cannot purchase '{item?.upgradeName}': {reason}");
                 return false;
             }
 
@@ -190,11 +190,11 @@ namespace CradleOfLight.Upgrades
             SaveManager.Instance?.TriggerAutosave();
 
             OnUpgradePurchased?.Invoke(item);
-            Debug.Log($"[UpgradeManager] Đã mua thành công: {item.upgradeName} (-{item.costInShards} LS)");
+            Debug.Log($"[UpgradeManager] Purchased upgrade: {item.upgradeName} (-{item.costInShards} LS)");
             return true;
         }
 
-        /// <summary>Áp chỉ số của 1 gói nâng cấp trực tiếp lên PlayerStats / PlayerCombat / PlayerLightAura.</summary>
+        /// <summary>Applies a single upgrade's stat modifiers directly to PlayerStats / PlayerCombat / PlayerLightAura.</summary>
         public void ApplyUpgradeEffects(UpgradeItemSO item)
         {
             if (item == null) return;
@@ -252,7 +252,7 @@ namespace CradleOfLight.Upgrades
             OnUpgradeApplied?.Invoke(item);
         }
 
-        /// <summary>Áp lại toàn bộ nâng cấp đã mua khi mới vào Scene (xếp tăng dần theo valueModifier cho MaxManaTank).</summary>
+        /// <summary>Reapplies all purchased upgrades on scene load (sorted ascending by valueModifier for MaxManaTank).</summary>
         public void ApplyAllPurchasedUpgradesToPlayer()
         {
             List<UpgradeItemSO> owned = new List<UpgradeItemSO>();
@@ -280,7 +280,7 @@ namespace CradleOfLight.Upgrades
             if (stats != null)
             {
                 stats.AddLightShards(200);
-                Debug.Log("[UpgradeManager] Debug: Đã cộng +200 LS cho Player.");
+                Debug.Log("[UpgradeManager] Debug: Added +200 LS to Player.");
             }
         }
 
@@ -289,11 +289,11 @@ namespace CradleOfLight.Upgrades
         {
             if (!Application.isPlaying)
             {
-                Debug.LogWarning("[UpgradeManager] Hãy bấm Play trước khi chạy Debug Unlock!");
+                Debug.LogWarning("[UpgradeManager] Enter Play Mode before running Debug Unlock!");
                 return;
             }
 
-            // 1. Mở toàn bộ kỹ năng cơ động (Launch, Air Dash, Kháng Gió)
+            // 1. Unlock all mobility abilities (Launch, Air Dash, Zephyr Resistance)
             PlayerAbilities abilities = FindAnyObjectByType<PlayerAbilities>();
             if (abilities != null)
             {
@@ -302,7 +302,7 @@ namespace CradleOfLight.Upgrades
                 abilities.UnlockAbility(PlayerAbilities.AbilityZephyrResistance);
             }
 
-            // 2. Mở toàn bộ 8 gói nâng cấp Lò rèn trong catalog (chỉ lưu trong RAM, không ghi đè file save)
+            // 2. Unlock all 8 Forge upgrades in the catalog (in memory only, without overwriting the save file)
             for (int i = 0; i < catalog.Count; i++)
             {
                 UpgradeItemSO item = catalog[i];
@@ -319,13 +319,13 @@ namespace CradleOfLight.Upgrades
                 }
             }
 
-            // 3. Áp toàn bộ chỉ số lên Player & hồi đầy HP/Mana
+            // 3. Apply all stat modifiers to the Player and restore full HP/Mana
             ApplyAllPurchasedUpgradesToPlayer();
 
             PlayerStats stats = FindAnyObjectByType<PlayerStats>();
             stats?.RestoreFullStats();
 
-            Debug.Log($"[UpgradeManager] Debug: Đã mở FULL kỹ năng + {purchasedIDs.Count} nâng cấp Lò rèn cho Player!");
+            Debug.Log($"[UpgradeManager] Debug: Unlocked FULL abilities + {purchasedIDs.Count} Forge upgrades for Player!");
         }
 
         [ContextMenu("Debug: Unlock Launch + AirDash Only (Test LVL-02/03)")]
@@ -333,7 +333,7 @@ namespace CradleOfLight.Upgrades
         {
             if (!Application.isPlaying)
             {
-                Debug.LogWarning("[UpgradeManager] Hãy bấm Play trước khi chạy Debug Unlock!");
+                Debug.LogWarning("[UpgradeManager] Enter Play Mode before running Debug Unlock!");
                 return;
             }
 
@@ -342,7 +342,7 @@ namespace CradleOfLight.Upgrades
             {
                 abilities.UnlockAbility(PlayerAbilities.AbilityLaunch);
                 abilities.UnlockAbility(PlayerAbilities.AbilityAirDash);
-                Debug.Log("[UpgradeManager] Debug: Đã mở Launch + AirDash (giữ nguyên sát thương/gió gốc để test chuẩn).");
+                Debug.Log("[UpgradeManager] Debug: Unlocked Launch + AirDash (keeping base damage/wind physics for standard testing).");
             }
         }
 
@@ -355,7 +355,7 @@ namespace CradleOfLight.Upgrades
                 SaveManager.Instance.CurrentData.purchasedUpgradeIDs.Clear();
                 SaveManager.Instance.CurrentData.currentMaxMana = 100f;
             }
-            Debug.Log("[UpgradeManager] Debug: Đã xóa danh sách nâng cấp đã mua.");
+            Debug.Log("[UpgradeManager] Debug: Cleared all purchased upgrades.");
         }
     }
 }

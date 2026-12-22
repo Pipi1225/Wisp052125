@@ -5,9 +5,9 @@ using CradleOfLight.Core.Audio;
 namespace CradleOfLight.Environment.Puzzles
 {
     /// <summary>
-    /// Bề mặt quang học điều hướng đạn ánh sáng (i = r).
-    /// Hỗ trợ cả 3 biến thể: Fixed_45Deg, Steerable_Pedestal và AutoRotating_Clockwise.
-    /// Trong Unity 2D: xoay cùng chiều kim đồng hồ = góc Z âm (-currentAngle).
+    /// Optical surface that reflects light projectiles (angle of incidence = angle of reflection).
+    /// Supports all 3 variants: Fixed_45Deg, Steerable_Pedestal, and AutoRotating_Clockwise.
+    /// In Unity 2D: clockwise rotation = negative Z angle (-currentAngle).
     /// </summary>
     public class ReflectionMirror : MonoBehaviour
     {
@@ -15,9 +15,9 @@ namespace CradleOfLight.Environment.Puzzles
 
         [Header("Mirror Configuration")]
         [SerializeField] private MirrorType type = MirrorType.Steerable_Pedestal;
-        [SerializeField] private float currentAngle = 45f; // Góc quay cùng chiều kim đồng hồ (độ)
-        [SerializeField] private float autoRotationSpeed = 30f; // Độ/giây (cho AutoRotating_Clockwise)
-        [SerializeField] private float rotateDuration = 0.35f; // Thời gian xoay mượt 1 bước (giây)
+        [SerializeField] private float currentAngle = 45f; // Clockwise rotation angle (deg)
+        [SerializeField] private float autoRotationSpeed = 30f; // deg/sec (for AutoRotating_Clockwise)
+        [SerializeField] private float rotateDuration = 0.35f; // Smooth rotation time per step (seconds)
 
         [Header("References")]
         [SerializeField] private Transform mirrorSurface;
@@ -72,7 +72,7 @@ namespace CradleOfLight.Environment.Puzzles
 
         private void Update()
         {
-            // Dùng Time.deltaTime (Game Time) để gương tự động xoay chậm 90% trong Bullet Time
+            // Use Time.deltaTime (Game Time) so auto-rotating mirrors slow down by 90% in Bullet Time
             if (type == MirrorType.AutoRotating_Clockwise)
             {
                 currentAngle = (currentAngle + autoRotationSpeed * Time.deltaTime) % 360f;
@@ -82,7 +82,7 @@ namespace CradleOfLight.Environment.Puzzles
             }
         }
 
-        /// <summary>Xoay gương thêm 1 bước (mặc định 45 độ cùng chiều kim đồng hồ).</summary>
+        /// <summary>Rotates the mirror by one step (default 45 deg clockwise).</summary>
         [ContextMenu("Test: Rotate Step 45-deg Clockwise")]
         public void RotateStep(float angle = 45f)
         {
@@ -104,10 +104,10 @@ namespace CradleOfLight.Environment.Puzzles
             }
 
             TriggerHitFlash();
-            Debug.Log($"[ReflectionMirror] {name} xoay tới góc {currentAngle}° (CW)");
+            Debug.Log($"[ReflectionMirror] {name} rotated to {currentAngle} deg (CW)");
         }
 
-        /// <summary>Xoay gương liên tục theo từng frame (dùng khi giữ [F] trên RemotePedestal).</summary>
+        /// <summary>Rotates the mirror continuously per frame (used when holding [F] on RemotePedestal).</summary>
         public void RotateContinuous(float deltaAngleDeg)
         {
             if (type != MirrorType.Steerable_Pedestal) return;
@@ -127,7 +127,7 @@ namespace CradleOfLight.Environment.Puzzles
             ApplyRotation(visualAngle);
         }
 
-        /// <summary>Bật/tắt viền phát sáng trắng trên gương khi người chơi đứng gần hoặc đang xoay từ RemotePedestal.</summary>
+        /// <summary>Toggles white outline glow on the mirror when the player is nearby or rotating from RemotePedestal.</summary>
         public void SetLinkedHighlight(bool highlighted, Material fallbackOutlineMaterial = null)
         {
             if (mirrorRenderer == null) return;
@@ -145,13 +145,13 @@ namespace CradleOfLight.Environment.Puzzles
             }
         }
 
-        /// <summary>Trả về vector pháp tuyến 2D (hướng trục Up màu xanh lá của mặt gương).</summary>
+        /// <summary>Returns the 2D normal vector (green local Up axis of the mirror surface).</summary>
         public Vector2 GetNormalVector()
         {
             return ((Vector2)mirrorSurface.up).normalized;
         }
 
-        /// <summary>Gọi từ LightProjectile khi đạn nảy qua bề mặt phản xạ.</summary>
+        /// <summary>Called by LightProjectile when a projectile bounces off the reflective surface.</summary>
         public void OnProjectileHit(Vector2 hitPoint)
         {
             TriggerHitFlash();
@@ -178,7 +178,7 @@ namespace CradleOfLight.Environment.Puzzles
                 ApplyRotation(visualAngle);
                 yield return null;
             }
-            // Chuẩn hóa lại về góc chính xác [0, 360) sau khi xoay xong
+            // Normalize back to exact [0, 360) angle after rotation completes
             visualAngle = currentAngle;
             targetUnwrappedAngle = currentAngle;
             ApplyRotation(visualAngle);
@@ -206,7 +206,7 @@ namespace CradleOfLight.Environment.Puzzles
             mirrorRenderer.color = normalColor;
         }
 
-        /// <summary>Vẽ mũi tên pháp tuyến màu xanh ngọc trên Scene View để dễ căn góc câu đố.</summary>
+        /// <summary>Draws a cyan normal arrow in Scene View to help align puzzle angles.</summary>
         private void OnDrawGizmos()
         {
             Transform surface = mirrorSurface != null ? mirrorSurface : transform;

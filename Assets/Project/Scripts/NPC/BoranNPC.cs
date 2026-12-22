@@ -6,11 +6,11 @@ using CradleOfLight.Upgrades;
 namespace CradleOfLight.NPC
 {
     /// <summary>
-    /// NPC Thợ rèn ánh sáng Boran (NPC Chức năng cốt lõi — không bao giờ bị đánh dấu Missed).
-    /// Animator Boran (Int "AnimState"):
-    ///   0 = Trapped (Ngồi bó gối), 1 = Rescued (Mừng rỡ), 2 = Idle (Mở shop nhìn màn hình), 3 = Hammering (Gõ búa).
-    /// Animator Lò Rèn độc lập (Bool "IsLit"):
-    ///   false = Anim_Furnace_Off (Lò nguội), true = Anim_Furnace_Lit (Lò cháy).
+    /// Lightsmith NPC Boran (Core Functional NPC - never marked as Missed).
+    /// Boran Animator (Int "AnimState"):
+    ///   0 = Trapped (Huddled), 1 = Rescued (Cheering), 2 = Idle (Shop open facing screen), 3 = Hammering.
+    /// Standalone Furnace Animator (Bool "IsLit"):
+    ///   false = Anim_Furnace_Off (Cold furnace), true = Anim_Furnace_Lit (Lit furnace).
     /// </summary>
     public class BoranNPC : NPCBase
     {
@@ -18,15 +18,15 @@ namespace CradleOfLight.NPC
         private static readonly int IsLitHash = Animator.StringToHash("IsLit");
 
         [Header("Boran Forge Configuration")]
-        [Tooltip("True nếu đặt tại Lò rèn Main Base (AREA-03); False nếu là Boran đang bị giam trong ShadowCage ở LVL-02.")]
+        [Tooltip("True if placed at the Main Base Forge (AREA-03); False if this is Boran imprisoned inside a ShadowCage in LVL-02.")]
         [SerializeField] private bool isForgeStation = true;
 
-        [Tooltip("Bật tạm True cho bản Báo cáo 16/12 để mở sẵn Lò rèn test 8 nâng cấp. Sau 16/12 tắt về False!")]
+        [Tooltip("Temporarily enable True for demo builds to unlock the Forge with all 8 upgrades. Set back to False for production!")]
         [SerializeField] private bool demoUnlockForge = true;
 
         [SerializeField] private Transform forgeLocation;
 
-        [Header("Linked Forge Station (Trong Scene Main Base — để trống nếu ở LVL-02)")]
+        [Header("Linked Forge Station (In Main Base Scene - leave empty in LVL-02)")]
         [SerializeField] private Animator furnaceAnimator;
         [SerializeField] private GameObject forgeLightVisual;
 
@@ -50,7 +50,7 @@ namespace CradleOfLight.NPC
             {
                 if (isForgeStation)
                 {
-                    return IsBoranRescued ? "Mở Lò Rèn Boran" : "Kiểm tra Lò Rèn";
+                    return IsBoranRescued ? "Open Boran's Forge" : "Inspect Forge";
                 }
                 return base.InteractionPrompt;
             }
@@ -59,10 +59,10 @@ namespace CradleOfLight.NPC
         private void Reset()
         {
             npcID = "NPC_Boran";
-            npcDisplayName = "Boran — Thợ Rèn Ánh Sáng";
+            npcDisplayName = "Boran - Lightsmith";
             isCoreFunctionalNPC = true;
             state = NPCState.Trapped;
-            rescuedLine = "Cảm ơn Tinh linh! Ta sẽ về ngay Trạm Nghỉ Đầu Gió thắp lại Lò Rèn Ánh Sáng cho ngươi!";
+            rescuedLine = "Thank you, Light Wisp! I will return to Windward Rest right away and relight the Forge of Light for you!";
         }
 
         private void Awake()
@@ -87,7 +87,7 @@ namespace CradleOfLight.NPC
                 state = NPCState.Rescued;
             }
 
-            // Nếu đây là bản thể bị nhốt trong lồng ở LVL-02 nhưng đã cứu ở lần chơi trước -> ẩn khỏi lồng
+            // If this is the caged instance in LVL-02 and Boran was already rescued previously -> hide from the cage
             if (!isForgeStation && state == NPCState.Rescued)
             {
                 gameObject.SetActive(false);
@@ -129,12 +129,12 @@ namespace CradleOfLight.NPC
             base.Interact();
         }
 
-        /// <summary>Mở giao diện Lò rèn Boran (hiển thị đủ 8 nâng cấp nếu đã cứu/demoUnlock, hoặc tooltip khóa nếu chưa cứu).</summary>
+        /// <summary>Opens Boran's Forge UI (shows all 8 upgrades if rescued/demoUnlock, or locked tooltip otherwise).</summary>
         public void OpenForgeMenu()
         {
             if (ForgeShopUI.Instance == null)
             {
-                Debug.LogWarning("[BoranNPC] Không tìm thấy ForgeShopUI trong Scene! Hãy đặt Prefab ForgeShopCanvas vào Scene.", this);
+                Debug.LogWarning("[BoranNPC] ForgeShopUI not found in Scene! Please place the ForgeShopCanvas Prefab into the Scene.", this);
                 return;
             }
 
@@ -183,11 +183,11 @@ namespace CradleOfLight.NPC
             if (isForgeStation)
             {
                 bool shopOpen = ForgeShopUI.Instance != null && ForgeShopUI.Instance.IsOpen;
-                targetState = shopOpen ? 2 : 3; // 2 = Idle nhìn màn hình khi mở shop, 3 = Hammering gõ búa
+                targetState = shopOpen ? 2 : 3; // 2 = Idle facing screen while shop is open, 3 = Hammering
             }
             else
             {
-                targetState = (state == NPCState.Rescued) ? 1 : 0; // 0 = Trapped, 1 = Rescued mừng rỡ
+                targetState = (state == NPCState.Rescued) ? 1 : 0; // 0 = Trapped, 1 = Rescued cheering
             }
 
             if (force || targetState != lastAppliedAnimState)

@@ -5,13 +5,13 @@ using UnityEngine;
 namespace CradleOfLight.Core.SaveSystem
 {
     /// <summary>
-    /// DTO tuần tự hóa JSON (chỉ dùng List và kiểu nguyên thủy để tương thích 100% UnityEngine.JsonUtility).
+    /// JSON serialization DTO (uses only Lists and primitive types for 100% compatibility with UnityEngine.JsonUtility).
     /// </summary>
     [Serializable]
     public class GameSaveData
     {
         public int saveSlotIndex = 1;
-        public string gameMode = "Campaign"; // "Campaign" hoặc "Survival"
+        public string gameMode = "Campaign"; // "Campaign" or "Survival"
         public bool usedAssistMode = false;
         public string currentSceneName = "LVL01_AwakeningHollow";
         public Vector3 lastCheckpointPosition = Vector3.zero;
@@ -23,7 +23,7 @@ namespace CradleOfLight.Core.SaveSystem
         public List<string> purchasedUpgradeIDs = new List<string>();
         public List<string> unlockedAbilityIDs = new List<string>();
 
-        // World Persistence (Mở rộng vô hạn theo ID)
+        // World Persistence (Infinitely extensible by ID)
         public List<string> openedGateIDs = new List<string>();
         public List<string> unlockedCannonIDs = new List<string>();
         public List<string> purifiedAreaIDs = new List<string>();

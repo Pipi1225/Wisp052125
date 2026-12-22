@@ -20475,7 +20475,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 5599460586208305196, guid: 087122241ee8f5846ae53163f8ef1e68, type: 3}
       propertyPath: hintText
-      value: "B\u01B0\u1EDBc v\xE0o c\xE1c c\u1ED9t gi\xF3 xanh ng\u1ECDc \u0111\u1EC3 bay l\xEAn cao \u2014 coi ch\u1EEBng nh\u1EC7n b\xF3ng t\u1ED1i \u1EA9n tr\xEAn tr\u1EA7n!"
+      value: "Step into the teal updraft columns to rise high - watch out for Shadow Weavers lurking on the ceiling!"
       objectReference: {fileID: 0}
     - target: {fileID: 5599460586208305196, guid: 087122241ee8f5846ae53163f8ef1e68, type: 3}
       propertyPath: checkpointID
@@ -25850,7 +25850,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3356356850866212508, guid: e47dbd821a6ca82499796d576ee0a0b5, type: 3}
       propertyPath: interactPromptLabel
-      value: "Tr\u1EDF v\u1EC1 lv02"
+      value: "Return to LVL-02"
       objectReference: {fileID: 0}
     - target: {fileID: 3356356850866212508, guid: e47dbd821a6ca82499796d576ee0a0b5, type: 3}
       propertyPath: spawnFacingDirection
@@ -27595,7 +27595,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 5599460586208305196, guid: 087122241ee8f5846ae53163f8ef1e68, type: 3}
       propertyPath: hintText
-      value: "C\u01A1n b\xE3o \u0111\u1ED5i chi\u1EC1u gi\xF3 li\xEAn t\u1EE5c \u2014 h\xE3y ch\u1EDD pha xu\xF4i gi\xF3 \u0111\u1EC3 Ph\xF3ng Th\xE2n qua v\u1EF1c v\xE0 v\u01B0\u01A1n t\u1EDBi Bia K\xFD \u1EE8c tr\xEAn cao!"
+      value: "The storm constantly reverses direction - wait for a tailwind to Launch across the chasm and reach the high Memory Stele!"
       objectReference: {fileID: 0}
     - target: {fileID: 5599460586208305196, guid: 087122241ee8f5846ae53163f8ef1e68, type: 3}
       propertyPath: checkpointID

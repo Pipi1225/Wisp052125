@@ -11,10 +11,10 @@ using CradleOfLight.UI;
 namespace CradleOfLight.Environment.Interactables
 {
     /// <summary>
-    /// Khẩu Đại Bác Dịch Chuyển:
-    /// - Locked: bấm [F] hiện thông báo "Tạm chưa mở khóa".
-    /// - Unlocked_Active: bấm [F] mở CannonSelectUI -> xoay nòng, hút Tinh linh, tụ lực, phóng vút lên trời và đáp xuống trạm đích.
-    /// - Hiện thực IActivatable để EnergyPylon hoặc Boss/Trigger có thể gọi Activate() mở khóa khẩu này.
+    /// Travel Cannon:
+    /// - Locked: pressing [F] shows "Currently Locked" notification.
+    /// - Unlocked_Active: pressing [F] opens CannonSelectUI -> aims barrel, pulls Wisp in, charges, launches into the sky, and lands at destination station.
+    /// - Implements IActivatable so EnergyPylon or a Boss/Trigger can call Activate() to unlock this cannon.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class TravelCannon : MonoBehaviour, IInteractable, IActivatable
@@ -23,7 +23,7 @@ namespace CradleOfLight.Environment.Interactables
         [SerializeField] private CannonStationSO stationData;
         [SerializeField] private CannonState currentState = CannonState.Locked;
 
-        [Header("Cannon Parts (Tách Base & Barrel để xoay nòng)")]
+        [Header("Cannon Parts (Separate Base & Barrel for aiming)")]
         [SerializeField] private Transform barrelPivot;
         [SerializeField] private Transform muzzlePoint;
         [SerializeField] private Transform landingPoint;
@@ -69,8 +69,8 @@ namespace CradleOfLight.Environment.Interactables
         {
             get
             {
-                if (currentState == CannonState.Unlocked_Active) return "Sử dụng Đại Bác";
-                if (currentState == CannonState.Locked) return "Kiểm tra Đại Bác";
+                if (currentState == CannonState.Unlocked_Active) return "Use Cannon";
+                if (currentState == CannonState.Locked) return "Inspect Cannon";
                 return string.Empty;
             }
         }
@@ -128,18 +128,18 @@ namespace CradleOfLight.Environment.Interactables
             }
             else if (currentState == CannonState.Unlocked_Active)
             {
-                // Đồng bộ ngược lên mạng lưới nếu khẩu pháo được đặt sẵn Unlocked_Active trong Inspector
+                // Sync back to the network if this cannon was pre-set to Unlocked_Active in the Inspector
                 CannonNetworkManager.Instance.UnlockCannon(StationID, triggerAutosave: false);
             }
         }
 
-        /// <summary>IActivatable: Mở khóa khẩu Đại Bác này (và tự kích hoạt Luật Base trên CannonNetworkManager).</summary>
+        /// <summary>IActivatable: Unlocks this Travel Cannon (and automatically triggers the Hub Base Rule on CannonNetworkManager).</summary>
         [ContextMenu("Debug: Unlock This Cannon (Activate)")]
         public void Activate()
         {
             if (stationData == null)
             {
-                Debug.LogWarning($"[TravelCannon] {name} chưa gán CannonStationSO!", this);
+                Debug.LogWarning($"[TravelCannon] {name} has no CannonStationSO assigned!", this);
                 return;
             }
 
@@ -151,7 +151,7 @@ namespace CradleOfLight.Environment.Interactables
 
         public void Deactivate()
         {
-            // Khẩu Đại Bác đã mở khóa là vĩnh viễn, không tự khóa lại
+            // Unlocked Travel Cannons stay unlocked permanently and never re-lock
         }
 
         public void Interact()
@@ -163,14 +163,14 @@ namespace CradleOfLight.Environment.Interactables
                 AudioManager.Instance?.PlaySFX(lockedSFX, transform.position);
                 string msg = stationData != null && !string.IsNullOrEmpty(stationData.lockedHintMessage)
                     ? stationData.lockedHintMessage
-                    : "Tạm chưa mở khóa";
+                    : "Currently Locked";
                 DialogueUI.Instance?.ShowNotification(msg);
                 return;
             }
 
             if (CannonNetworkManager.Instance == null || CannonSelectUI.Instance == null)
             {
-                Debug.LogWarning("[TravelCannon] Thiếu CannonNetworkManager (trên GameManager) hoặc CannonSelectUI trong Scene!", this);
+                Debug.LogWarning("[TravelCannon] Missing CannonNetworkManager (on GameManager) or CannonSelectUI in the Scene!", this);
                 return;
             }
 
@@ -178,7 +178,7 @@ namespace CradleOfLight.Environment.Interactables
             if (destinations.Count == 0)
             {
                 AudioManager.Instance?.PlaySFX(lockedSFX, transform.position);
-                DialogueUI.Instance?.ShowNotification("Chưa có trạm Đại Bác nào khác được mở khóa.");
+                DialogueUI.Instance?.ShowNotification("No other Travel Cannon stations are unlocked yet.");
                 return;
             }
 
@@ -205,7 +205,7 @@ namespace CradleOfLight.Environment.Interactables
             }
         }
 
-        /// <summary>Chuỗi bắn Tinh linh: khóa input -> xoay nòng -> hút vào nòng -> tụ lực rung -> phóng vút lên trời.</summary>
+        /// <summary>Wisp launch sequence: lock input -> aim barrel -> pull into barrel -> charge & shake -> fire skyward.</summary>
         public IEnumerator PlayLaunchSequence(CannonStationSO target)
         {
             currentState = CannonState.Launching;
@@ -222,7 +222,7 @@ namespace CradleOfLight.Environment.Interactables
                 playerRb.simulated = false;
             }
 
-            // 1. Xoay nòng lên góc launchAngle
+            // 1. Rotate barrel up to launchAngle
             float startAngle = barrelPivot != null ? barrelPivot.localEulerAngles.z : idleBarrelAngle;
             float elapsed = 0f;
             while (elapsed < aimRotateDuration)
@@ -234,7 +234,7 @@ namespace CradleOfLight.Environment.Interactables
             }
             SetBarrelAngle(launchAngle);
 
-            // 2. Hút Tinh linh vào đầu nòng
+            // 2. Pull the Wisp into the barrel muzzle
             Vector3 muzzlePos = muzzlePoint != null ? muzzlePoint.position : transform.position;
             if (player != null)
             {
@@ -253,7 +253,7 @@ namespace CradleOfLight.Environment.Interactables
                 SetRenderersVisible(playerSprites, false);
             }
 
-            // 3. Tụ năng lượng sáng + rung nòng
+            // 3. Charge light energy + shake barrel
             AudioManager.Instance?.PlaySFX(chargeSFX, muzzlePos);
             if (chargeVFX != null) chargeVFX.Play();
 
@@ -271,7 +271,7 @@ namespace CradleOfLight.Environment.Interactables
             if (barrelPivot != null) barrelPivot.localPosition = barrelRestLocalPos;
             if (chargeVFX != null) chargeVFX.Stop();
 
-            // 4. Khai hỏa phóng vút khỏi màn hình
+            // 4. Fire and launch off-screen
             AudioManager.Instance?.PlaySFX(fireSFX, muzzlePos);
             if (fireVFX != null) fireVFX.Play();
 
@@ -290,12 +290,12 @@ namespace CradleOfLight.Environment.Interactables
                 }
             }
 
-            // Trả nòng về góc nghỉ
+            // Return barrel to idle angle
             SetBarrelAngle(idleBarrelAngle);
             currentState = CannonState.Unlocked_Active;
         }
 
-        /// <summary>Chuỗi hạ cánh: đặt Tinh linh trên bầu trời phía trên landingPoint -> đáp xuống an toàn -> trả quyền điều khiển.</summary>
+        /// <summary>Landing sequence: place Wisp in the sky above landingPoint -> land safely -> restore player control.</summary>
         public IEnumerator PlayLandingSequence(PlayerController player)
         {
             currentState = CannonState.Receiving;
@@ -321,7 +321,7 @@ namespace CradleOfLight.Environment.Interactables
                 {
                     elapsed += Time.deltaTime;
                     float t = Mathf.Clamp01(elapsed / dropDuration);
-                    // Rơi nhanh rồi hãm nhẹ ngay lúc tiếp đất
+                    // Drop fast then decelerate smoothly right before touchdown
                     float eased = 1f - (1f - t) * (1f - t);
                     player.transform.position = Vector3.Lerp(skyStartPos, landPos, eased);
                     yield return null;

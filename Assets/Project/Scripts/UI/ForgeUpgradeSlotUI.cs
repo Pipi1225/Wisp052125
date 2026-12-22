@@ -7,7 +7,7 @@ using CradleOfLight.Upgrades;
 namespace CradleOfLight.UI
 {
     /// <summary>
-    /// Một dòng (Slot) hiển thị gói nâng cấp trong ForgeShopUI.
+    /// Single upgrade entry row (slot) displayed inside ForgeShopUI.
     /// </summary>
     public class ForgeUpgradeSlotUI : MonoBehaviour
     {
@@ -64,11 +64,11 @@ namespace CradleOfLight.UI
             {
                 if (costText != null)
                 {
-                    costText.text = "ĐÃ MUA";
+                    costText.text = "OWNED";
                     costText.color = purchasedColor;
                 }
                 if (buyButton != null) buyButton.interactable = false;
-                if (buyButtonLabel != null) buyButtonLabel.text = "Đã sở hữu";
+                if (buyButtonLabel != null) buyButtonLabel.text = "Purchased";
             }
             else if (!prereqMet)
             {
@@ -80,7 +80,7 @@ namespace CradleOfLight.UI
                     costText.color = lockedColor;
                 }
                 if (buyButton != null) buyButton.interactable = false;
-                if (buyButtonLabel != null) buyButtonLabel.text = $"Cần {reqName}";
+                if (buyButtonLabel != null) buyButtonLabel.text = $"Needs {reqName}";
             }
             else
             {
@@ -90,7 +90,7 @@ namespace CradleOfLight.UI
                     costText.color = canAfford ? affordableColor : unaffordableColor;
                 }
                 if (buyButton != null) buyButton.interactable = canAfford;
-                if (buyButtonLabel != null) buyButtonLabel.text = canAfford ? "Nâng cấp" : "Thiếu LS";
+                if (buyButtonLabel != null) buyButtonLabel.text = canAfford ? "Upgrade" : "Not Enough LS";
             }
         }
 
