@@ -1,5 +1,6 @@
 using UnityEngine;
 using CradleOfLight.Core.Audio;
+using CradleOfLight.Core.SaveSystem;
 using CradleOfLight.Player;
 
 namespace CradleOfLight.Projectiles
@@ -11,6 +12,12 @@ namespace CradleOfLight.Projectiles
     [RequireComponent(typeof(CircleCollider2D))]
     public class LightShardPickup : MonoBehaviour
     {
+        [Header("Persistence")]
+        [Tooltip("If enabled, map-placed Light Shards stay permanently collected across scene transitions and save loads.")]
+        [SerializeField] private bool persistCollection = true;
+        [Tooltip("Optional manual ID. Leave empty to auto-generate a stable ID from Scene + Name + Spawn Position.")]
+        [SerializeField] private string customPickupID = "";
+
         [Header("Shard Settings (GDD 4.3)")]
         [SerializeField, Min(1)] private int shardValue = 1;
         [SerializeField, Min(0.5f)] private float magnetRadius = 2.5f;
@@ -39,6 +46,7 @@ namespace CradleOfLight.Projectiles
         private float spawnTimer;
         private bool isAttracting;
         private bool isCollected;
+        private string resolvedPickupID;
 
         private float swirlSign = 1f;
         private float activeSwirlAngle;
@@ -57,11 +65,38 @@ namespace CradleOfLight.Projectiles
             }
 
             initialScale = transform.localScale;
+            resolvedPickupID = BuildPickupPersistenceID();
         }
 
         private void Start()
         {
+            if (persistCollection &&
+                SaveManager.Instance != null &&
+                SaveManager.Instance.WorldState != null &&
+                SaveManager.Instance.WorldState.IsPickupCollected(resolvedPickupID))
+            {
+                isCollected = true;
+                gameObject.SetActive(false);
+                return;
+            }
+
             ResolvePlayer();
+        }
+
+        /// <summary>
+        /// Marks dynamically spawned enemy loot drops so they do not bloat collectedPickupIDs
+        /// (their parent enemy is already tracked by defeatedEnemyIDs).
+        /// </summary>
+        public void MarkAsRuntimeDrop()
+        {
+            persistCollection = false;
+        }
+
+        private string BuildPickupPersistenceID()
+        {
+            if (!string.IsNullOrWhiteSpace(customPickupID)) return customPickupID.Trim();
+            Vector3 pos = transform.position;
+            return $"{gameObject.scene.name}_{gameObject.name}_{Mathf.RoundToInt(pos.x * 10f)}_{Mathf.RoundToInt(pos.y * 10f)}";
         }
 
         private void Update()
@@ -206,6 +241,13 @@ namespace CradleOfLight.Projectiles
             if (playerStats == null && playerTransform != null)
             {
                 playerStats = playerTransform.GetComponent<PlayerStats>();
+            }
+
+            if (persistCollection &&
+                SaveManager.Instance != null &&
+                SaveManager.Instance.WorldState != null)
+            {
+                SaveManager.Instance.WorldState.RegisterPickupCollected(resolvedPickupID);
             }
 
             playerStats?.AddLightShards(shardValue);

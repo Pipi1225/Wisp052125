@@ -102,7 +102,7 @@ MonoBehaviour:
   promptIndicator: {fileID: 0}
   rescueVFX: {fileID: 0}
   isForgeStation: 1
-  demoUnlockForge: 1
+  demoUnlockForge: 0
   forgeLocation: {fileID: 0}
   furnaceAnimator: {fileID: 0}
   forgeLightVisual: {fileID: 0}

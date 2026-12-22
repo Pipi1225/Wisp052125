@@ -11,11 +11,15 @@ namespace CradleOfLight.Core.SaveSystem
         private readonly HashSet<string> unlockedCannons = new HashSet<string>();
         private readonly HashSet<string> purifiedAreas = new HashSet<string>();
         private readonly HashSet<string> exploredRoomIDs = new HashSet<string>();
+        private readonly HashSet<string> defeatedEnemies = new HashSet<string>();
+        private readonly HashSet<string> collectedPickups = new HashSet<string>();
 
         public IReadOnlyCollection<string> OpenedGates => openedGates;
         public IReadOnlyCollection<string> UnlockedCannons => unlockedCannons;
         public IReadOnlyCollection<string> PurifiedAreas => purifiedAreas;
         public IReadOnlyCollection<string> ExploredRoomIDs => exploredRoomIDs;
+        public IReadOnlyCollection<string> DefeatedEnemies => defeatedEnemies;
+        public IReadOnlyCollection<string> CollectedPickups => collectedPickups;
 
         public void RegisterGateOpened(string gateID)
         {
@@ -45,19 +49,37 @@ namespace CradleOfLight.Core.SaveSystem
 
         public bool IsRoomExplored(string roomID) => !string.IsNullOrEmpty(roomID) && exploredRoomIDs.Contains(roomID);
 
+        public void RegisterEnemyDefeated(string enemyID)
+        {
+            if (!string.IsNullOrEmpty(enemyID)) defeatedEnemies.Add(enemyID);
+        }
+
+        public bool IsEnemyDefeated(string enemyID) => !string.IsNullOrEmpty(enemyID) && defeatedEnemies.Contains(enemyID);
+
+        public void RegisterPickupCollected(string pickupID)
+        {
+            if (!string.IsNullOrEmpty(pickupID)) collectedPickups.Add(pickupID);
+        }
+
+        public bool IsPickupCollected(string pickupID) => !string.IsNullOrEmpty(pickupID) && collectedPickups.Contains(pickupID);
+
         public void LoadFromSaveData(GameSaveData data)
         {
             openedGates.Clear();
             unlockedCannons.Clear();
             purifiedAreas.Clear();
             exploredRoomIDs.Clear();
+            defeatedEnemies.Clear();
+            collectedPickups.Clear();
 
             if (data == null) return;
 
-            foreach (var id in data.openedGateIDs) openedGates.Add(id);
-            foreach (var id in data.unlockedCannonIDs) unlockedCannons.Add(id);
-            foreach (var id in data.purifiedAreaIDs) purifiedAreas.Add(id);
-            foreach (var id in data.exploredRoomIDs) exploredRoomIDs.Add(id);
+            if (data.openedGateIDs != null) foreach (var id in data.openedGateIDs) openedGates.Add(id);
+            if (data.unlockedCannonIDs != null) foreach (var id in data.unlockedCannonIDs) unlockedCannons.Add(id);
+            if (data.purifiedAreaIDs != null) foreach (var id in data.purifiedAreaIDs) purifiedAreas.Add(id);
+            if (data.exploredRoomIDs != null) foreach (var id in data.exploredRoomIDs) exploredRoomIDs.Add(id);
+            if (data.defeatedEnemyIDs != null) foreach (var id in data.defeatedEnemyIDs) defeatedEnemies.Add(id);
+            if (data.collectedPickupIDs != null) foreach (var id in data.collectedPickupIDs) collectedPickups.Add(id);
         }
 
         public void WriteToSaveData(GameSaveData data)
@@ -68,6 +90,8 @@ namespace CradleOfLight.Core.SaveSystem
             data.unlockedCannonIDs = new List<string>(unlockedCannons);
             data.purifiedAreaIDs = new List<string>(purifiedAreas);
             data.exploredRoomIDs = new List<string>(exploredRoomIDs);
+            data.defeatedEnemyIDs = new List<string>(defeatedEnemies);
+            data.collectedPickupIDs = new List<string>(collectedPickups);
         }
     }
 }
