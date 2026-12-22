@@ -45,11 +45,11 @@ TagManager:
   - name: Background_Parallax
     uniqueID: 661151631
     locked: 0
-  - name: Environment_Tilemap
-    uniqueID: 1528560915
-    locked: 0
   - name: Props_Interactive
     uniqueID: 1580457911
+    locked: 0
+  - name: Environment_Tilemap
+    uniqueID: 1528560915
     locked: 0
   - name: Characters
     uniqueID: 189134899
