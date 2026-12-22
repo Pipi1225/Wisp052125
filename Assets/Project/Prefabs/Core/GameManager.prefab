@@ -45,6 +45,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.AudioManager
   defaultBGM: {fileID: 11400000, guid: a62ee95679e0ae9428348f434729add0, type: 2}
+  mainMenuSceneName: MainMenu
+  purifiedWindBGM: {fileID: 11400000, guid: 27ba9b426ef871a43a6bac85cc7711ad, type: 2}
+  hubSceneName: AREA02_TheCradle_Hub
+  purifiedAreaID: AREA_Wind
   bgmSource: {fileID: 0}
   sfxSource: {fileID: 0}
   lowPassFilter: {fileID: 0}
@@ -119,6 +123,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 741bffeb5d3870f41a1f0e637a126def, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.SaveSystem.SaveManager
+  encryptSaveFiles: 1
   currentData:
     saveSlotIndex: 1
     gameMode: Campaign
@@ -137,6 +142,8 @@ MonoBehaviour:
     rescuedNPCIDs: []
     missedNPCIDs: []
     collectedMemoryFragmentIDs: 
+    defeatedEnemyIDs: []
+    collectedPickupIDs: []
 --- !u!114 &4055657617480797439
 MonoBehaviour:
   m_ObjectHideFlags: 0

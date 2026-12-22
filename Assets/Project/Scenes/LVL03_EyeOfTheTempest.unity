@@ -20213,6 +20213,11 @@ MonoBehaviour:
   clearedLightIntensity: 0.85
   darkMistOverlay: {fileID: 0}
   purifyRoomVFX: {fileID: 0}
+  roomBGM: {fileID: 0}
+  clearedRoomBGM: {fileID: 0}
+  purifiedCheckAreaID: 
+  bgmFadeDuration: 1.5
+  restoreDefaultBgmOnExit: 1
 --- !u!61 &822163510
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -23163,6 +23168,11 @@ MonoBehaviour:
   clearedLightIntensity: 0.85
   darkMistOverlay: {fileID: 0}
   purifyRoomVFX: {fileID: 0}
+  roomBGM: {fileID: 0}
+  clearedRoomBGM: {fileID: 0}
+  purifiedCheckAreaID: 
+  bgmFadeDuration: 1.5
+  restoreDefaultBgmOnExit: 1
 --- !u!61 &1297944213
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -23824,6 +23834,11 @@ MonoBehaviour:
   clearedLightIntensity: 0.85
   darkMistOverlay: {fileID: 0}
   purifyRoomVFX: {fileID: 0}
+  roomBGM: {fileID: 0}
+  clearedRoomBGM: {fileID: 0}
+  purifiedCheckAreaID: 
+  bgmFadeDuration: 1.5
+  restoreDefaultBgmOnExit: 1
 --- !u!61 &1405442957
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -26159,6 +26174,11 @@ MonoBehaviour:
   clearedLightIntensity: 0.85
   darkMistOverlay: {fileID: 0}
   purifyRoomVFX: {fileID: 0}
+  roomBGM: {fileID: 11400000, guid: d5428efba9bcb6440ade47c2fdb11fbc, type: 2}
+  clearedRoomBGM: {fileID: 11400000, guid: 27ba9b426ef871a43a6bac85cc7711ad, type: 2}
+  purifiedCheckAreaID: AREA_Wind
+  bgmFadeDuration: 1.5
+  restoreDefaultBgmOnExit: 1
 --- !u!61 &1848729823
 BoxCollider2D:
   m_ObjectHideFlags: 0
