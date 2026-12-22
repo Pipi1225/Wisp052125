@@ -27425,14 +27425,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: GameManager
       objectReference: {fileID: 0}
-    - target: {fileID: 6088868766313775713, guid: b9f8ccfbb3e57ef4787606659ffeaddd, type: 3}
-      propertyPath: allStations.Array.size
-      value: 3
-      objectReference: {fileID: 0}
-    - target: {fileID: 6088868766313775713, guid: b9f8ccfbb3e57ef4787606659ffeaddd, type: 3}
-      propertyPath: 'allStations.Array.data[2]'
-      value: 
-      objectReference: {fileID: 11400000, guid: c0aa8560f51005d42822c65c3d78411f, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

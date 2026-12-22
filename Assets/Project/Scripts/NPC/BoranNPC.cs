@@ -22,7 +22,7 @@ namespace CradleOfLight.NPC
         [SerializeField] private bool isForgeStation = true;
 
         [Tooltip("Temporarily enable True for demo builds to unlock the Forge with all 8 upgrades. Set back to False for production!")]
-        [SerializeField] private bool demoUnlockForge = true;
+        [SerializeField] private bool demoUnlockForge = false;
 
         [SerializeField] private Transform forgeLocation;
 

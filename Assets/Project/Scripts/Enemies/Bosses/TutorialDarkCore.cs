@@ -18,7 +18,7 @@ namespace CradleOfLight.Enemies.Bosses
     public class TutorialDarkCore : BossBase
     {
         [Header("Arena & Activation")]
-        [SerializeField, Min(1f)] private float arenaDetectRadius = 10.0f;
+        [SerializeField, Min(0f)] private float arenaDetectRadius = 10.0f;
         [SerializeField] private bool zoomCameraInArena = true;
 
         [Header("Shockwave Attack (3.0s Cycle)")]
@@ -86,9 +86,20 @@ namespace CradleOfLight.Enemies.Bosses
             HideShockwaveRing();
         }
 
-        private void Start()
+        protected override void Start()
         {
+            base.Start();
+            if (isDead) return;
             ResolvePlayer();
+        }
+
+        protected override void OnAlreadyDefeatedOnLoad()
+        {
+            if (arenaAmbientLight != null)
+            {
+                arenaAmbientLight.intensity = purifiedLightIntensity;
+            }
+            base.OnAlreadyDefeatedOnLoad();
         }
 
         private void OnDisable()
@@ -112,10 +123,13 @@ namespace CradleOfLight.Enemies.Bosses
 
             if (!isEncounterActive)
             {
-                float distToPlayer = Vector2.Distance(transform.position, playerTransform.position);
-                if (distToPlayer <= arenaDetectRadius)
+                if (arenaDetectRadius > 0f)
                 {
-                    StartEncounter();
+                    float distToPlayer = Vector2.Distance(transform.position, playerTransform.position);
+                    if (distToPlayer <= arenaDetectRadius)
+                    {
+                        StartEncounter();
+                    }
                 }
                 return;
             }

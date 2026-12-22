@@ -175,7 +175,6 @@ MonoBehaviour:
   allStations:
   - {fileID: 11400000, guid: 44f1bf03c38447b4c86f8eced1381c7c, type: 2}
   - {fileID: 11400000, guid: ed70bb1de2a22194f86172f17562e0d0, type: 2}
-  - {fileID: 11400000, guid: c0aa8560f51005d42822c65c3d78411f, type: 2}
   pendingArrivalCannonID: 
 --- !u!114 &237813218956704129
 MonoBehaviour:
