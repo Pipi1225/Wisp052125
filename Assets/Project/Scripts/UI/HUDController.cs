@@ -10,9 +10,9 @@ using CradleOfLight.Player;
 namespace CradleOfLight.UI
 {
     /// <summary>
-    /// HUD tối giản (GDD 9.1): 3 đốm sáng HP/Lives, Thanh Mana (tự sinh vạch chia 20),
-    /// Light Shards (max 999), Nhãn tương tác [F] + thanh nạp Giữ [F], Icon hướng gió,
-    /// Vignette Bullet Time và Icon Autosave xoay 1.5s.
+    /// Minimalist HUD (GDD 9.1): 3 HP/Lives light orbs, Mana Bar (auto-generated 20-point ticks),
+    /// Light Shards (max 999), [F] interaction prompt + Hold [F] fill bar, wind direction icon,
+    /// Bullet Time vignette, and spinning 1.5s autosave indicator.
     /// </summary>
     public class HUDController : MonoBehaviour
     {
@@ -20,7 +20,7 @@ namespace CradleOfLight.UI
         [SerializeField] private CanvasGroup hudRootGroup;
         [SerializeField] private float hudFadeSpeed = 5f;
 
-        [Header("Health / Lives (3 Đốm sáng)")]
+        [Header("Health / Lives (3 Light Orbs)")]
         [SerializeField] private Image[] healthOrbs;
         [SerializeField] private Color orbActiveColor = new Color(1f, 0.9f, 0.45f, 1f);
         [SerializeField] private Color orbEmptyColor = new Color(0.35f, 0.35f, 0.4f, 0.35f);
@@ -84,7 +84,7 @@ namespace CradleOfLight.UI
 
             BindPlayerInteraction();
 
-            // Khởi tạo giá trị mặc định lúc mở game (PlayerStats.Start sẽ đồng bộ lại ngay sau đó)
+            // Initialize default HUD values on launch (PlayerStats.Start will sync right after)
             UpdateHealth(3);
             UpdateMana(100f, 100f);
             UpdateShards(0);
@@ -120,7 +120,7 @@ namespace CradleOfLight.UI
                 bulletTimeVignette.alpha = Mathf.MoveTowards(bulletTimeVignette.alpha, targetVignetteAlpha, 6f * dt);
             }
 
-            // Nhấp nháy đỏ nhẹ khi chỉ còn đúng 1 HP nguy cấp (GDD 9.1)
+            // Pulse red gently when down to 1 critical HP (GDD 9.1)
             if (isCriticalHealth && healthOrbs != null && healthOrbs.Length > 0 && healthOrbs[0] != null)
             {
                 float pulse = (Mathf.Sin(Time.unscaledTime * 8f) + 1f) * 0.5f;
@@ -132,7 +132,7 @@ namespace CradleOfLight.UI
                 autosaveIcon.transform.Rotate(0f, 0f, -autosaveSpinSpeed * dt);
             }
 
-            // Tự ẩn Interaction Prompt khi đang mở Dialogue hoặc Paused để không đè UI
+            // Automatically hide interaction prompt during dialogue or pause to prevent UI overlap
             RefreshInteractionPromptVisibility();
         }
 
@@ -178,7 +178,7 @@ namespace CradleOfLight.UI
             }
         }
 
-        /// <summary>Gọi khi bắn nhưng Mana < 20: nháy viền đỏ 0.4s (GDD 9.6).</summary>
+        /// <summary>Called when firing with Mana &lt; 20: flashes red border for 0.4s (GDD 9.6).</summary>
         [ContextMenu("Test: Low Mana Flash")]
         public void FlashLowMana()
         {
@@ -249,7 +249,7 @@ namespace CradleOfLight.UI
             if (interactionPromptText != null)
             {
                 string prompt = target.InteractionPrompt;
-                // Nếu đã gắn icon phím [F] trên HUD thì tự lược chữ "[F]" để tránh hiển thị lặp
+                // If an [F] key icon is assigned on the HUD, strip the "[F]" text to avoid duplicate display
                 if (interactionKeyIcon != null)
                 {
                     prompt = prompt.Replace("[F] ", string.Empty).Replace(" [F]", string.Empty).Replace("[F]", string.Empty).Trim();
@@ -293,7 +293,7 @@ namespace CradleOfLight.UI
         }
 
         // =====================================================================
-        // Tự sinh vạch chia mỗi 20 Mana (GDD 9.1)
+        // Auto-generate tick dividers every 20 Mana (GDD 9.1)
         // =====================================================================
 
         private void RebuildManaTicks(float maxMana)
@@ -352,13 +352,13 @@ namespace CradleOfLight.UI
             autosaveIcon.SetActive(false);
         }
 
-        [ContextMenu("Test: Set HP = 1 (Nhấp nháy nguy cấp)")]
+        [ContextMenu("Test: Set HP = 1 (Critical Pulse)")]
         private void TestCriticalHP() => UpdateHealth(1);
 
-        [ContextMenu("Test: Set HP = 3 (Đầy máu)")]
+        [ContextMenu("Test: Set HP = 3 (Full HP)")]
         private void TestFullHP() => UpdateHealth(3);
 
-        [ContextMenu("Test: Max Mana = 150 (Kiểm tra vạch chia)")]
+        [ContextMenu("Test: Max Mana = 150 (Check Tick Dividers)")]
         private void TestMana150() => UpdateMana(120f, 150f);
     }
 }

@@ -12,8 +12,8 @@ using CradleOfLight.UI;
 namespace CradleOfLight.Player
 {
     /// <summary>
-    /// Quản lý chỉ số sinh mệnh (3 HP Campaign / 3 Lives Survival), Mana (100-200),
-    /// Light Shards (0-999), khung bất tử 1.5s i-frames, knockback 0.2s và tọa độ tái tạo an toàn.
+    /// Manages health (3 HP Campaign / 3 Lives Survival), Mana (100-200),
+    /// Light Shards (0-999), 1.5s i-frames, 0.2s knockback, and safe respawn coordinates.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class PlayerStats : MonoBehaviour, IDamageable
@@ -122,14 +122,14 @@ namespace CradleOfLight.Player
             SyncAllHUD();
         }
 
-        /// <summary>Triển khai IDamageable mặc định (khi không có tọa độ nguồn sát thương).</summary>
+        /// <summary>Default IDamageable implementation (when no damage source position is provided).</summary>
         public void TakeDamage(int amount)
         {
             TakeDamage(amount, transform.position);
         }
 
         /// <summary>
-        /// Trừ HP/Life, kích hoạt đẩy lùi 0.2s, bật 1.5s i-frames và bắn OnDamaged ngắt Bullet Time.
+        /// Deducts HP/Lives, triggers 0.2s knockback, enables 1.5s i-frames, and fires OnDamaged to interrupt Bullet Time.
         /// </summary>
         public void TakeDamage(int dmg, Vector2 sourcePos)
         {
@@ -154,8 +154,8 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Rơi xuống hố sâu (DarkAbyss): Campaign tái tạo tức thì tại mỏm đất an toàn (0 mất HP);
-        /// Survival trừ 1 Mạng rồi tái tạo.
+        /// Falling into a bottomless pit (DarkAbyss): Campaign instantly respawns on safe ground (0 HP lost);
+        /// Survival deducts 1 Life before respawning.
         /// </summary>
         public void FallIntoAbyss()
         {
@@ -176,7 +176,7 @@ namespace CradleOfLight.Player
             }
             else
             {
-                // Campaign Mode: không trừ HP, vẫn ngắt ngắm bắn nếu đang giữ chuột
+                // Campaign Mode: no HP deducted, still interrupts aiming if holding mouse button
                 OnDamaged?.Invoke();
             }
 
@@ -184,7 +184,7 @@ namespace CradleOfLight.Player
             StartInvulnerability(iFrameDuration);
         }
 
-        /// <summary>Hồi lượng HP chỉ định (không vượt quá maxHealth).</summary>
+        /// <summary>Restores the specified amount of HP (clamped to maxHealth).</summary>
         public void Heal(int amount)
         {
             if (amount <= 0 || isDead) return;
@@ -198,7 +198,7 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Trừ Mana nếu đủ; trả về true nếu thành công, ngược lại nháy đỏ HUD và phát SFX cảnh báo.
+        /// Consumes Mana if sufficient; returns true on success, otherwise flashes the HUD red and plays a warning SFX.
         /// </summary>
         public bool ConsumeMana(float amount)
         {
@@ -215,7 +215,7 @@ namespace CradleOfLight.Player
             return true;
         }
 
-        /// <summary>Cảnh báo thiếu Mana (nháy viền đỏ thanh Mana trên HUD + âm thanh cảnh báo).</summary>
+        /// <summary>Notifies insufficient Mana (flashes red border on HUD Mana bar + plays warning sound).</summary>
         public void NotifyInsufficientMana()
         {
             if (cachedHud == null) cachedHud = FindAnyObjectByType<HUDController>();
@@ -224,7 +224,7 @@ namespace CradleOfLight.Player
             OnInsufficientMana?.Invoke();
         }
 
-        /// <summary>Hồi Mana theo thời gian (được PlayerCombat.UpdateManaRegen gọi).</summary>
+        /// <summary>Regenerates Mana over time (called by PlayerCombat.UpdateManaRegen).</summary>
         public void RestoreMana(float amount)
         {
             if (amount <= 0f || currentMana >= maxMana) return;
@@ -233,7 +233,7 @@ namespace CradleOfLight.Player
             NotifyManaChanged();
         }
 
-        /// <summary>Cập nhật trần Mana tối đa (Lò rèn Boran nâng cấp 125 / 150 / 200).</summary>
+        /// <summary>Updates max Mana capacity (Boran's Forge upgrades: 125 / 150 / 200).</summary>
         public void SetMaxMana(float newMaxMana, bool refillToMax = true)
         {
             maxMana = Mathf.Max(20f, newMaxMana);
@@ -254,7 +254,7 @@ namespace CradleOfLight.Player
             NotifyManaChanged();
         }
 
-        /// <summary>Cộng Light Shards (kẹp trần tối đa 999 LS).</summary>
+        /// <summary>Adds Light Shards (capped at 999 LS).</summary>
         public void AddLightShards(int amount)
         {
             if (amount <= 0) return;
@@ -269,7 +269,7 @@ namespace CradleOfLight.Player
             NotifyShardsChanged();
         }
 
-        /// <summary>Trừ Light Shards khi mua nâng cấp tại Lò rèn Boran.</summary>
+        /// <summary>Spends Light Shards when purchasing upgrades at Boran's Forge.</summary>
         public bool SpendLightShards(int cost)
         {
             if (cost <= 0) return true;
@@ -285,7 +285,7 @@ namespace CradleOfLight.Player
             return true;
         }
 
-        /// <summary>Hồi đầy 100% HP/Lives và 100% Mana (khi chạm CheckpointAltar hoặc hồi sinh).</summary>
+        /// <summary>Restores 100% HP/Lives and 100% Mana (when touching a CheckpointAltar or respawning).</summary>
         public void RestoreFullStats()
         {
             isDead = false;
@@ -297,7 +297,7 @@ namespace CradleOfLight.Player
             NotifyManaChanged();
         }
 
-        /// <summary>Cập nhật tọa độ mặt đất an toàn mỗi khi đứng vững trên Layer Ground.</summary>
+        /// <summary>Updates the safe ground coordinate whenever standing steadily on the Ground layer.</summary>
         public void SetSafeGroundedPos(Vector2 pos)
         {
             lastSafeGroundedPos = pos;
@@ -338,7 +338,7 @@ namespace CradleOfLight.Player
 
         private void HandleRoomClearReward(int rewardShards)
         {
-            // RoomController đã tự cộng vào SaveManager.CurrentData.lightShardsCount; chỉ đồng bộ UI & local
+            // RoomController already adds to SaveManager.CurrentData.lightShardsCount; sync local state & UI only
             lightShards = Mathf.Clamp(lightShards + rewardShards, 0, MaxLightShardsCap);
             if (SaveManager.Instance != null)
             {
@@ -361,7 +361,7 @@ namespace CradleOfLight.Player
             }
             else
             {
-                // Campaign Mode: hồi sinh tại Checkpoint gần nhất (hoặc lastSafeGroundedPos nếu chưa chạm Checkpoint)
+                // Campaign Mode: respawn at nearest Checkpoint (or lastSafeGroundedPos if no Checkpoint reached yet)
                 Vector2 respawnPos = (SaveManager.Instance != null && SaveManager.Instance.CurrentData.lastCheckpointPosition != Vector3.zero)
                     ? (Vector2)SaveManager.Instance.CurrentData.lastCheckpointPosition
                     : lastSafeGroundedPos;

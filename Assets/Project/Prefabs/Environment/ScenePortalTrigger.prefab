@@ -95,4 +95,4 @@ MonoBehaviour:
   targetSpawnPosition: {x: 0, y: 0, z: 0}
   saveDestinationAsCheckpoint: 1
   requireInteractKey: 0
-  interactPromptLabel: "Ti\u1EBFn t\u1EDBi C\u1ED9i Ngu\u1ED3n \xC1nh S\xE1ng"
+  interactPromptLabel: "Proceed to The Cradle of Light"

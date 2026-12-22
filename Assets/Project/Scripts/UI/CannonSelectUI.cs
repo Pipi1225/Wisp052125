@@ -10,8 +10,8 @@ using CradleOfLight.Player;
 namespace CradleOfLight.UI
 {
     /// <summary>
-    /// Bảng chọn điểm đến của Hệ thống Đại Bác Dịch Chuyển (schema_design 2.9.1).
-    /// Tự sinh danh sách động các trạm đã mở khóa + nút Exit để hủy chọn.
+    /// Destination selection panel for the Travel Cannon fast-travel system (schema_design 2.9.1).
+    /// Dynamically spawns buttons for unlocked stations plus an Exit button to cancel.
     /// </summary>
     public class CannonSelectUI : MonoBehaviour
     {
@@ -60,7 +60,7 @@ namespace CradleOfLight.UI
             }
         }
 
-        /// <summary>Mở bảng chọn các điểm đến Đại Bác đã mở khóa.</summary>
+        /// <summary>Opens the destination panel showing all unlocked Travel Cannon stations.</summary>
         public void OpenMenu(TravelCannon origin, List<CannonStationSO> destinations)
         {
             if (origin == null || destinations == null || destinations.Count == 0) return;
@@ -74,8 +74,8 @@ namespace CradleOfLight.UI
             if (panel != null) panel.SetActive(true);
             if (titleText != null)
             {
-                string fromName = origin.StationData != null ? origin.StationData.displayName : "Đại Bác";
-                titleText.text = $"CHỌN ĐIỂM ĐẾN TỪ: {fromName}";
+                string fromName = origin.StationData != null ? origin.StationData.displayName : "Travel Cannon";
+                titleText.text = $"SELECT DESTINATION FROM: {fromName}";
             }
 
             RebuildDestinationButtons(destinations);
@@ -92,7 +92,7 @@ namespace CradleOfLight.UI
             if (panel != null) panel.SetActive(false);
             ClearButtons();
 
-            // Giữ khóa Player vì CannonNetworkManager sẽ tiếp quản ngay chuỗi Cutscene bắn Đại Bác
+            // Keep player control locked because CannonNetworkManager immediately takes over the launch cutscene
             CannonNetworkManager.Instance?.StartCannonTravel(origin, dest);
         }
 

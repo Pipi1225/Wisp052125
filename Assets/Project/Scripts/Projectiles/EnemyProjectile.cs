@@ -7,8 +7,8 @@ using CradleOfLight.Player;
 namespace CradleOfLight.Projectiles
 {
     /// <summary>
-    /// Đạn gai/tơ bóng tối của kẻ địch (ShadowSlime 6 u/s, ShadowSpitter 8 u/s, ShadowWeaver).
-    /// Bị triệt tiêu tức thì thành hạt sáng khi va chạm với LightProjectile (CancelByLight).
+    /// Enemy shadow thorn/web projectile (ShadowSlime 6 u/s, ShadowSpitter 8 u/s, ShadowWeaver).
+    /// Instantly neutralized into light particles on collision with LightProjectile (CancelByLight).
     /// </summary>
     [RequireComponent(typeof(CircleCollider2D))]
     public class EnemyProjectile : MonoBehaviour
@@ -24,7 +24,7 @@ namespace CradleOfLight.Projectiles
         [Header("Collision Settings")]
         [SerializeField] private LayerMask solidObstacleMask;
 
-        [Header("Visuals & Audio (Tùy chọn)")]
+        [Header("Visuals & Audio (Optional)")]
         [SerializeField] private ParticleSystem cancelByLightVFX;
         [SerializeField] private ParticleSystem impactVFX;
         [SerializeField] private SoundData cancelSFX;
@@ -114,8 +114,8 @@ namespace CradleOfLight.Projectiles
         }
 
         /// <summary>
-        /// Điểm nhận duy nhất mang tên Initialize cho Unity SendMessage từ ShadowSpitter
-        /// (Unity SendMessage không hỗ trợ nạp chồng cùng tên nên tách bản 2 tham số ra extension method bên dưới).
+        /// Single entry point named Initialize for Unity SendMessage from ShadowSpitter
+        /// (Unity SendMessage does not support overloaded method names, so the 2-parameter overload is provided as an extension method below).
         /// </summary>
         public void Initialize(object[] args)
         {
@@ -126,7 +126,7 @@ namespace CradleOfLight.Projectiles
             Setup(dir, spd);
         }
 
-        /// <summary>Khởi tạo hướng bay và tốc độ chuẩn (bay thẳng: Spitter 8 u/s, Weaver).</summary>
+        /// <summary>Initializes flight direction and standard speed (straight flight: Spitter 8 u/s, Weaver).</summary>
         public void Setup(Vector2 dir, float spd)
         {
             direction = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.left;
@@ -140,7 +140,7 @@ namespace CradleOfLight.Projectiles
             ApplyVelocityAndRotation();
         }
 
-        /// <summary>Khởi tạo đạn bay theo quỹ đạo parabol (bắn vồng lên rồi rơi xuống, dùng cho ShadowSlime).</summary>
+        /// <summary>Initializes a projectile moving along a parabolic arc (lobbed upward then falling, used by ShadowSlime).</summary>
         public void SetupParabolic(Vector2 initialVelocity, float arcGravity, bool alignRotation = false)
         {
             currentVelocity = initialVelocity;
@@ -155,7 +155,7 @@ namespace CradleOfLight.Projectiles
             ApplyVelocityAndRotation();
         }
 
-        /// <summary>Được LightProjectile gọi khi đạn ánh sáng triệt tiêu đạn bóng tối trên không trung.</summary>
+        /// <summary>Called by LightProjectile when a light shot cancels out a shadow projectile mid-air.</summary>
         public void CancelByLight()
         {
             if (isDestroyed) return;
@@ -166,7 +166,7 @@ namespace CradleOfLight.Projectiles
         {
             if (isDestroyed || other == null) return;
 
-            // Trúng Tinh linh -> gây 1 sát thương kèm vị trí để đẩy lùi knockback
+            // Hit the Wisp -> deal 1 damage with source position for knockback
             if (other.CompareTag("Player"))
             {
                 if (other.TryGetComponent<PlayerStats>(out var stats))
@@ -182,7 +182,7 @@ namespace CradleOfLight.Projectiles
                 return;
             }
 
-            // Va chạm địa hình / gương -> tan biến
+            // Hit solid terrain / mirror -> dissipate
             if (!other.isTrigger && (solidObstacleMask.value & (1 << other.gameObject.layer)) != 0)
             {
                 DestroySelf(impactVFX, hitSFX);
@@ -227,7 +227,7 @@ namespace CradleOfLight.Projectiles
 
     public static class EnemyProjectileExtensions
     {
-        /// <summary>Giữ nguyên cú pháp gọi trực tiếp enemyProjectile.Initialize(dir, speed) trong code C#.</summary>
+        /// <summary>Preserves the direct C# call syntax enemyProjectile.Initialize(dir, speed).</summary>
         public static void Initialize(this EnemyProjectile projectile, Vector2 dir, float spd)
         {
             if (projectile != null)

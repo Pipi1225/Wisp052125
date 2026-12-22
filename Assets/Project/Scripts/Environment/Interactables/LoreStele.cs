@@ -8,8 +8,8 @@ using CradleOfLight.Upgrades;
 namespace CradleOfLight.Environment.Interactables
 {
     /// <summary>
-    /// Bia Ký Ức cổ đại đặt ở nhánh phụ (LVL-02: Mảnh #01, LVL-03: Mảnh #02).
-    /// Bấm [F] mở DialogueUI đọc cốt truyện, nạp vào CodexManager và làm dịu ánh sáng bia đá.
+    /// Ancient Memory Stele placed on side branches (LVL-02: Fragment #01, LVL-03: Fragment #02).
+    /// Press [F] to open DialogueUI to read lore, register into CodexManager, and dim the stele glow.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class LoreStele : MonoBehaviour, IInteractable
@@ -52,8 +52,8 @@ namespace CradleOfLight.Environment.Interactables
 
             if (frag == null) frag = fallbackFragment;
 
-            string title = frag != null ? frag.title : $"Mảnh Ký Ức #{fragmentID:00}";
-            string content = frag != null ? frag.loreContent : "Những dòng cổ ngữ mờ nhạt về Cội Nguồn Ánh Sáng...";
+            string title = frag != null ? frag.title : $"Memory Fragment #{fragmentID:00}";
+            string content = frag != null ? frag.loreContent : "Faint ancient runes speaking of the Cradle of Light...";
 
             AudioManager.Instance?.PlaySFX(readSFX, transform.position);
 

@@ -28615,7 +28615,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 5599460586208305196, guid: 087122241ee8f5846ae53163f8ef1e68, type: 3}
       propertyPath: hintText
-      value: "Welcome to Cradle Hub. Speak with the Ancient Light Tree ahead to obtain the Launch skill (Right-Click), then head to the right and visit Boran\u2019s Forge! "
+      value: "Welcome to Cradle Hub. Speak with the Ancient Light Tree ahead to obtain the Launch skill (Right-Click), then head to the right and visit Boran's Forge!"
       objectReference: {fileID: 0}
     - target: {fileID: 5599460586208305196, guid: 087122241ee8f5846ae53163f8ef1e68, type: 3}
       propertyPath: checkpointID

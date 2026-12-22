@@ -6,8 +6,8 @@ using CradleOfLight.Player;
 namespace CradleOfLight.Environment.Hazards
 {
     /// <summary>
-    /// Bãi gai đen: gây 1 HP (Campaign) hoặc 1 Mạng (Survival), đẩy lùi 0.2s + tái tạo mỏm an toàn + 1.5s i-frames.
-    /// Hỗ trợ trừ máu liên tục sau khi hết i-frames nếu Player vẫn đứng yên trên bãi gai.
+    /// Dark spikes hazard: deals 1 HP (Campaign) or 1 Life (Survival), knockback 0.2s + safe ledge respawn + 1.5s i-frames.
+    /// Supports continuous damage after i-frames expire if the Player remains standing on the spikes.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class DarkSpikes : MonoBehaviour
@@ -17,7 +17,7 @@ namespace CradleOfLight.Environment.Hazards
         [SerializeField] private bool respawnToSafeGround = true;
 
         /// <summary>
-        /// PlayerStats sẽ đăng ký event này khi ghép code (player, damage, sourcePos, respawnToSafeGround).
+        /// PlayerStats subscribes to this event when integrated (player, damage, sourcePos, respawnToSafeGround).
         /// </summary>
         public static event Action<GameObject, int, Vector2, bool> OnPlayerHitSpikes;
 
@@ -97,7 +97,7 @@ namespace CradleOfLight.Environment.Hazards
                 if (stats.IsInvulnerable || stats.IsDead) return;
             }
 
-            Debug.Log($"[DarkSpikes] Player chạm gai! Sát thương: {damageAmount} | RespawnSafeGround: {respawnToSafeGround}");
+            Debug.Log($"[DarkSpikes] Player hit spikes! Damage: {damageAmount} | RespawnSafeGround: {respawnToSafeGround}");
             if (OnPlayerHitSpikes != null)
             {
                 OnPlayerHitSpikes.Invoke(player, damageAmount, transform.position, respawnToSafeGround);

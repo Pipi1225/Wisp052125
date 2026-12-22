@@ -6,8 +6,8 @@ using CradleOfLight.UI;
 namespace CradleOfLight.Core.CameraSystem
 {
     /// <summary>
-    /// Camera 2D Orthographic bám mượt theo Tinh linh bằng SmoothDamp, hỗ trợ Look-ahead theo hướng di chuyển/chuột,
-    /// giới hạn biên phòng tùy chọn và Screen Shake có công tắc chống say chuyển động (Settings).
+    /// 2D Orthographic camera smoothly following the Wisp via SmoothDamp, supporting movement/mouse look-ahead,
+    /// optional room bounds clamping, and screen shake with a motion-sickness accessibility toggle (Settings).
     /// </summary>
     public class CameraFollow2D : MonoBehaviour
     {
@@ -88,7 +88,7 @@ namespace CradleOfLight.Core.CameraSystem
             FollowUpdate();
         }
 
-        /// <summary>Cập nhật vị trí bám mượt, Look-ahead và Screen Shake mỗi khung hình LateUpdate.</summary>
+        /// <summary>Updates smooth follow position, look-ahead, and screen shake every LateUpdate frame.</summary>
         public void FollowUpdate()
         {
             if (targetPlayer == null)
@@ -127,7 +127,7 @@ namespace CradleOfLight.Core.CameraSystem
             transform.position = logicalPosition + shakeOffset;
         }
 
-        /// <summary>Tạm thời lia mượt Camera về một điểm cố định (VD: tâm phòng khi Hoa Soi Sáng đang nở).</summary>
+        /// <summary>Temporarily pans the camera smoothly to a fixed world point (e.g., room center while Radiant Bloom is active).</summary>
         public void SetFocusOverride(Vector2 worldCenter, float customSmoothTime = -1f)
         {
             hasFocusOverride = true;
@@ -135,14 +135,14 @@ namespace CradleOfLight.Core.CameraSystem
             focusOverrideSmoothTime = customSmoothTime;
         }
 
-        /// <summary>Trả Camera về chế độ bám mượt theo Tinh linh.</summary>
+        /// <summary>Returns the camera to smoothly following the Wisp.</summary>
         public void ClearFocusOverride()
         {
             hasFocusOverride = false;
             focusOverrideSmoothTime = -1f;
         }
 
-        /// <summary>Gán mục tiêu mới cho Camera (dùng khi Respawn hoặc đổi chủ thể Cutscene).</summary>
+        /// <summary>Assigns a new camera target (used on respawn or cutscene focus changes).</summary>
         public void SetTarget(Transform newTarget, bool snapImmediately = false)
         {
             targetPlayer = newTarget;
@@ -156,7 +156,7 @@ namespace CradleOfLight.Core.CameraSystem
             }
         }
 
-        /// <summary>Bật/tắt tùy chọn rung màn hình từ Settings.</summary>
+        /// <summary>Enables or disables screen shake from Settings.</summary>
         public void SetScreenShakeEnabled(bool enabled)
         {
             enableScreenShake = enabled;
@@ -167,7 +167,7 @@ namespace CradleOfLight.Core.CameraSystem
             }
         }
 
-        /// <summary>Kích hoạt rung màn hình nhẹ (khi bị đánh, nổ đạn, Boss gầm) nếu enableScreenShake == true.</summary>
+        /// <summary>Triggers a brief screen shake (on hit, projectile blast, boss roar) if enableScreenShake is true.</summary>
         public void TriggerShake(float intensity = 0.2f, float duration = 0.18f)
         {
             if (!enableScreenShake || intensity <= 0f || duration <= 0f) return;
@@ -186,7 +186,7 @@ namespace CradleOfLight.Core.CameraSystem
 
         private Vector2 ComputeDesiredLookAhead()
         {
-            // Khi đang ngắm bắn Bullet Time: ưu tiên lệch nhẹ về phía con trỏ chuột để dễ quan sát gương
+            // While aiming in Bullet Time: bias look-ahead slightly toward the mouse cursor to inspect mirrors easily
             if (targetCombat != null && targetCombat.IsAiming && cachedCam != null && Mouse.current != null)
             {
                 Vector2 screenPos = Mouse.current.position.ReadValue();

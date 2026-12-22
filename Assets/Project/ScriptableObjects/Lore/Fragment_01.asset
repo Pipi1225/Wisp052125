@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Fragment_01
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Upgrades.MemoryFragmentSO
   fragmentID: 1
-  title: "M\u1EA3nh K\xFD \u1EE8c #01 \u2014 Ti\u1EBFng \u0110\u1EE5c Ng\u1EEBng L\u1EA1i Gi\u1EEFa H\u1EBBm Gi\xF3"
-  areaName: "H\u1EBBm N\xFAi Th\xEC Th\u1EA7m (LVL-02)"
-  loreContent: "Khi m\xE0n s\u01B0\u01A1ng \u0111en tr\xE0n xu\u1ED1ng t\u1EEB \u0110\u1EC9nh Gi\xF3 G\u1EA7m, c\xE1c th\u1EE3 \u0111\xE1 \u0111\xE3 \u0111i v\u1EC1 ph\xEDa m\xE0n s\u01B0\u01A1ng, c\u1ED1 g\u1EAFng x\xE2y d\u1EF1ng l\xEAn nh\u1EEFng c\xF4ng tr\xECnh ng\u0103n ch\u1EB7n s\u1EF1 lan r\u1ED9ng c\u1EE7a ch\xFAng. Khu v\u1EF1c l\xE0ng r\xE8n tr\u01B0\u1EDBc kia lu\xF4n r\u1EF1c l\xEAn \xE1nh l\u1EEDa, nay ch\u1EC9 c\xF2n m\u1ED9t m\xE0u than mu\u1ED9i x\xE1m x\u1ECBt u t\u1ED1i."
+  title: "Memory Fragment #01 - The Silent Chisels of the Gorge"
+  areaName: "Whispering Caverns (LVL-02)"
+  loreContent: "When the dark mist rolled down from the Eye of the Tempest, the stonemasons marched into the fog, striving to build barriers to halt its spread. The forge village that once blazed with firelight now remains nothing but cold ash and gloom."

@@ -10,8 +10,8 @@ using CradleOfLight.Core.SaveSystem;
 namespace CradleOfLight.Player
 {
     /// <summary>
-    /// Quản lý năng lực cơ động của Tinh linh theo hệ thống Ability ID mở rộng:
-    /// Ground Dash (Ctrl — P0-M1), cùng khung sẵn sàng cho Launch & Air Dash (P0-M2).
+    /// Manages the Wisp's mobility abilities via an extensible Ability ID system:
+    /// Ground Dash (Ctrl - P0-M1), along with Launch and Air Dash (P0-M2).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(PlayerMovement))]
     public class PlayerAbilities : MonoBehaviour
@@ -33,7 +33,7 @@ namespace CradleOfLight.Player
         [SerializeField, Min(1f)] private float minLaunchSpeed = 11.0f;
         [SerializeField] private float launchStraightDuration = 0.2f;
         [SerializeField] private float launchGravityBlendDuration = 0.15f;
-        [Tooltip("Giữ khóa input di chuyển (A/D, Jump) và IsLaunching cho tới khi qua đỉnh parabol (vy < ngưỡng) hoặc chạm đất.")]
+        [Tooltip("Keeps movement input (A/D, Jump) locked and IsLaunching true until past the parabolic apex (vy < threshold) or grounded.")]
         [SerializeField] private bool lockMovementUntilApex = true;
         [SerializeField] private float launchApexVelocityY = -0.01f;
         [SerializeField, Min(0.1f)] private float maxLaunchCoastDuration = 1.0f;
@@ -143,13 +143,13 @@ namespace CradleOfLight.Player
             StopLaunchAimSFX(immediate: true);
         }
 
-        /// <summary>Kiểm tra người chơi đã mở khóa kỹ năng theo mã Ability ID hay chưa.</summary>
+        /// <summary>Checks whether the player has unlocked the ability matching the given Ability ID.</summary>
         public bool HasAbility(string abilityID)
         {
             return !string.IsNullOrEmpty(abilityID) && unlockedAbilities.Contains(abilityID);
         }
 
-        /// <summary>Mở khóa kỹ năng mới và đồng bộ vào GameSaveData.unlockedAbilityIDs.</summary>
+        /// <summary>Unlocks a new ability and syncs it to GameSaveData.unlockedAbilityIDs.</summary>
         public void UnlockAbility(string abilityID)
         {
             if (string.IsNullOrWhiteSpace(abilityID)) return;
@@ -165,12 +165,12 @@ namespace CradleOfLight.Player
             }
 
             OnAbilityUnlocked?.Invoke(abilityID);
-            Debug.Log($"[PlayerAbilities] Đã mở khóa kỹ năng: {abilityID}");
+            Debug.Log($"[PlayerAbilities] Unlocked ability: {abilityID}");
         }
 
         /// <summary>
-        /// Thực thi Ground Dash khi chạm đất (cooldown 0.6s, 13 u/s trong 0.2s)
-        /// hoặc Air Dash trên không nếu đã mở khóa Ability_AirDash và còn lượt.
+        /// Executes Ground Dash when grounded (0.6s cooldown, 13 u/s for 0.2s)
+        /// or Air Dash mid-air if Ability_AirDash is unlocked and still available.
         /// </summary>
         public void TryExecuteDash()
         {
@@ -193,7 +193,7 @@ namespace CradleOfLight.Player
                 return;
             }
 
-            // Air Dash (P0-M2): 1 lần mỗi lượt nhảy, có thể nối combo sau Launch
+            // Air Dash (P0-M2): once per jump, can chain as a combo after Launch
             if (HasAbility(AbilityAirDash) && canAirDash)
             {
                 if (isLaunching)
@@ -207,8 +207,8 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Bắt đầu tụ lực Launch khi nhấn giữ Chuột phải: dừng di chuyển và hiện mũi tên xoay theo chuột.
-        /// Nếu tắt useChargeLaunch sẽ phóng ngay lập tức như chế độ cũ.
+        /// Starts charging Launch when holding Right Mouse Button: stops movement and shows the aim arrow following the cursor.
+        /// If useChargeLaunch is disabled, launches immediately in legacy mode.
         /// </summary>
         public void BeginLaunchCharge(Vector2 mouseWorldPos, bool isAiming = false)
         {
@@ -252,7 +252,7 @@ namespace CradleOfLight.Player
             OnLaunchChargeStarted?.Invoke();
         }
 
-        /// <summary>Cập nhật góc mũi tên chỉ hướng, Bullet Time và tự động phóng khi quá thời gian tối đa.</summary>
+        /// <summary>Updates the aim arrow angle, Bullet Time, and auto-launches when max hold duration is exceeded.</summary>
         public void UpdateLaunchChargeAim(Vector2 mouseWorldPos)
         {
             if (!isChargingLaunch || movement == null || IsGameplayBlocked()) return;
@@ -289,7 +289,7 @@ namespace CradleOfLight.Player
             }
         }
 
-        /// <summary>Thả Chuột phải: nếu tụ đủ ngưỡng tối thiểu sẽ thoát Bullet Time và phóng đi theo lực tụ, ngược lại hủy.</summary>
+        /// <summary>Releases Right Mouse Button: exits Bullet Time and launches with charged force if past the minimum threshold, otherwise cancels.</summary>
         public void ReleaseLaunchCharge(Vector2 mouseWorldPos)
         {
             if (!isChargingLaunch) return;
@@ -323,7 +323,7 @@ namespace CradleOfLight.Player
             launchRoutine = StartCoroutine(LaunchRoutine(dir, effectiveSpeed));
         }
 
-        /// <summary>Hủy tụ lực Launch (khi bấm [X], bị trúng đòn, Dash hoặc rời mặt đất).</summary>
+        /// <summary>Cancels Launch charge (when pressing [X], taking damage, dashing, or leaving the ground).</summary>
         public void CancelLaunchCharge()
         {
             if (!isChargingLaunch) return;
@@ -339,7 +339,7 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Phóng thân thể tức thì theo hướng con trỏ chuột (dùng khi tắt useChargeLaunch hoặc gọi test trực tiếp).
+        /// Immediately launches the body toward the mouse cursor (used when useChargeLaunch is disabled or for direct testing).
         /// </summary>
         public void TryExecuteLaunch(Vector2 mouseWorldPos, bool isAiming = false)
         {
@@ -354,7 +354,7 @@ namespace CradleOfLight.Player
 
             Vector2 dir = ComputeClampedLaunchDirection(mouseWorldPos);
 
-            // Đồng bộ luôn FacingDirection theo hướng phóng chuột để Air Dash / Dash / Camera không bị giật ngược về hướng bấm phím cũ
+            // Sync FacingDirection to the mouse launch direction so Air Dash / Dash / Camera do not snap back to the old key direction
             if (Mathf.Abs(dir.x) > 0.01f)
             {
                 movement.SetFacingDirection(dir.x > 0f ? 1 : -1);
@@ -363,13 +363,13 @@ namespace CradleOfLight.Player
             launchRoutine = StartCoroutine(LaunchRoutine(dir, launchSpeed));
         }
 
-        /// <summary>Hồi lượt Air Dash duy nhất khi Tinh linh chạm đất (nối với movement.OnLanded).</summary>
+        /// <summary>Restores the single Air Dash charge when the Wisp lands (wired to movement.OnLanded).</summary>
         public void ResetAirDash()
         {
             canAirDash = true;
         }
 
-        /// <summary>Hủy ngang Dash/Launch/Charge khi bị trúng đòn hoặc khóa điều khiển.</summary>
+        /// <summary>Interrupts active Dash/Launch/Charge when damaged or when controls are locked.</summary>
         public void CancelActiveMobility()
         {
             CancelLaunchCharge();
@@ -673,7 +673,7 @@ namespace CradleOfLight.Player
             AudioManager.Instance?.PlaySFX(launchSFX, transform.position);
             OnLaunchStarted?.Invoke(direction);
 
-            // Pha 1: bay thẳng tắp bỏ qua trọng lực
+            // Phase 1: straight-line flight ignoring gravity
             float elapsed = 0f;
             while (elapsed < launchStraightDuration)
             {
@@ -686,7 +686,7 @@ namespace CradleOfLight.Player
                 elapsed += Time.fixedDeltaTime;
             }
 
-            // Pha 2: kéo dần trọng lực thành quỹ đạo parabol
+            // Phase 2: smoothly blend gravity back in to form a parabolic arc
             float blendElapsed = 0f;
             while (blendElapsed < launchGravityBlendDuration)
             {
@@ -698,7 +698,7 @@ namespace CradleOfLight.Player
 
             movement.ResetGravityMultiplier();
 
-            // Pha 3: Giữ khóa di chuyển & IsLaunching cho tới khi qua đỉnh parabol (vy < launchApexVelocityY) hoặc chạm đất
+            // Phase 3: keep movement locked and IsLaunching true until past the parabolic apex (vy < launchApexVelocityY) or grounded
             if (lockMovementUntilApex && rb != null)
             {
                 float coastElapsed = 0f;

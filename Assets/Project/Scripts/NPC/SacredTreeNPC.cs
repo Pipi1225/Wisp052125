@@ -8,11 +8,11 @@ using CradleOfLight.UI;
 namespace CradleOfLight.NPC
 {
     /// <summary>
-    /// Cổ Thụ Ánh Sáng (Cây Thế Giới) tại trung tâm Main Base (AREA-02):
-    /// - Lần đầu trò chuyện: giới thiệu thế giới và ban phúc mở khóa vĩnh viễn Phóng Thân (Ability_Launch).
-    /// - Animator chuẩn Unity (Bool "IsRestored"):
-    ///     false = Anim_SacredTree_Start (Khởi đầu — lá thưa, sáng nhạt)
-    ///     true  = Anim_SacredTree_Restored (Hết Vùng Gió — mọc thêm cành lá, sáng rực)
+    /// Sacred Tree of Light (World Tree) at the center of the Main Base (AREA-02):
+    /// - First conversation: introduces the world and bestows a blessing permanently unlocking Launch (Ability_Launch).
+    /// - Standard Unity Animator (Bool "IsRestored"):
+    ///     false = Anim_SacredTree_Start (Start - sparse foliage, faint glow)
+    ///     true  = Anim_SacredTree_Restored (After Wind Region - lush branches, radiant glow)
     /// </summary>
     public class SacredTreeNPC : NPCBase
     {
@@ -30,9 +30,9 @@ namespace CradleOfLight.NPC
         [SerializeField] private Material defaultMaterial;
         [SerializeField] private Material outlineMaterial;
 
-        [Header("First-Talk Blessing (Mở khóa Launch)")]
+        [Header("First-Talk Blessing (Unlock Launch)")]
         [SerializeField] private string blessingAbilityID = PlayerAbilities.AbilityLaunch;
-        [SerializeField] private string blessingNotification = "Đã mở khóa kỹ năng: PHÓNG THÂN (Chuột Phải)!";
+        [SerializeField] private string blessingNotification = "Ability Unlocked: LAUNCH (Right-Click)!";
         [SerializeField] private float notificationDuration = 4.0f;
         [SerializeField] private SoundData blessingSFX;
         [SerializeField] private ParticleSystem blessingVFX;
@@ -41,24 +41,24 @@ namespace CradleOfLight.NPC
         [TextArea(2, 4)]
         [SerializeField] private string[] firstTalkBlessingLines = new[]
         {
-            "Chào mừng ngươi trở về, Tinh Linh Ánh Sáng. Đây là Cội Nguồn Ánh Sáng — nơi từng nuôi dưỡng cả vương quốc.",
-            "Con đường phía trước còn nhiều vực sâu và bão gió. Hãy nhận lấy chút tàn quang cuối cùng của ta như một món quà trợ giúp nhỏ...",
-            "Từ giờ, khi đứng trên mặt đất, hãy nhấn CHUỘT PHẢI để Phóng Thân (Launch) thẳng về phía con trỏ chuột!",
-            "Hãy đi sang bên phải thử sức qua Trạm Nghỉ Đầu Gió và ghé thăm Lò Rèn của Boran."
+            "Welcome back, Wisp of Light. This is the Cradle of Light - the sanctuary that once nourished the entire realm.",
+            "Deep chasms and fierce gales lie ahead. Take my last remaining embers of radiance as a small gift to aid your journey...",
+            "From now on, while standing on solid ground, press RIGHT-CLICK to Launch yourself straight toward your cursor!",
+            "Head right to test your strength at Windward Rest and visit Boran's Forge."
         };
 
         [TextArea(2, 4)]
         [SerializeField] private string[] afterBlessingLines = new[]
         {
-            "Hãy nhớ: đứng vững trên mặt đất rồi nhấn CHUỘT PHẢI để Phóng Thân vượt qua các bục cao.",
-            "Lò Rèn của Boran nằm ở phía bên phải hành lang — hãy mang Mảnh Sáng tới đó rèn thêm sức mạnh trước khi tiến vào Vùng Gió."
+            "Remember: stand firmly on solid ground, then press RIGHT-CLICK to Launch across high ledges.",
+            "Boran's Forge lies down the corridor to the right - bring Light Shards there to forge upgrades before entering the Wind Region."
         };
 
         [TextArea(2, 4)]
         [SerializeField] private string[] restoredLines = new[]
         {
-            "Ngọn gió tinh khiết đã quay trở lại! Tán lá Cổ Thụ đang bừng sáng rực rỡ nhờ công sức của ngươi.",
-            "Hãy tiếp tục hành trình mang ánh sáng đến những vùng đất còn lại!"
+            "The pure winds have returned! Thanks to your efforts, the canopy of the Sacred Tree shines brightly once more.",
+            "Continue your journey and bring the light back to the remaining lands!"
         };
 
         [Header("Prosperity Thresholds")]
@@ -70,7 +70,7 @@ namespace CradleOfLight.NPC
         private void Reset()
         {
             npcID = "NPC_SacredTree";
-            npcDisplayName = "Cổ Thụ Ánh Sáng";
+            npcDisplayName = "Sacred Tree of Light";
             isCoreFunctionalNPC = true;
             state = NPCState.Rescued;
         }
@@ -86,7 +86,7 @@ namespace CradleOfLight.NPC
         protected override void Start()
         {
             isCoreFunctionalNPC = true;
-            state = NPCState.Rescued; // Cổ Thụ luôn sẵn sàng tương tác tại Hub
+            state = NPCState.Rescued; // Sacred Tree is always ready to interact at the Hub
             if (defaultMaterial == null && npcRenderer != null) defaultMaterial = npcRenderer.sharedMaterial;
 
             base.Start();
@@ -95,8 +95,8 @@ namespace CradleOfLight.NPC
         }
 
         /// <summary>
-        /// Đánh giá mức độ Phồn Vinh dựa trên số vùng đã thanh tẩy và số NPC đã cứu:
-        /// trả về "Desolate", "Restored", hoặc "RadiantDawn".
+        /// Evaluates prosperity tier based on purified areas and rescued NPCs:
+        /// returns "Desolate", "Restored", or "RadiantDawn".
         /// </summary>
         public string EvaluateProsperity()
         {
@@ -186,7 +186,7 @@ namespace CradleOfLight.NPC
                 DialogueUI.Instance.ShowNotification(blessingNotification, notificationDuration);
             }
 
-            Debug.Log($"[SacredTreeNPC] Cổ Thụ đã ban phúc mở khóa kỹ năng: {blessingAbilityID}");
+            Debug.Log($"[SacredTreeNPC] Sacred Tree bestowed blessing unlocking ability: {blessingAbilityID}");
         }
 
         public override void Highlight(bool highlightState)
@@ -207,10 +207,10 @@ namespace CradleOfLight.NPC
             }
         }
 
-        [ContextMenu("Debug: Preview Start (Khởi đầu)")]
+        [ContextMenu("Debug: Preview Start")]
         private void DebugPreviewStart() => ApplyTreeStageVisuals(false);
 
-        [ContextMenu("Debug: Preview Restored (Hết Vùng Gió)")]
+        [ContextMenu("Debug: Preview Restored (Post Wind Region)")]
         private void DebugPreviewRestored() => ApplyTreeStageVisuals(true);
     }
 }

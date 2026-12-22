@@ -2,10 +2,10 @@ namespace CradleOfLight.Environment.Interfaces
 {
     public interface IInteractable
     {
-        /// <summary>Nhãn hiển thị trên UI (VD: "[F] Vặn cần xoay", "[F] Use Cannon", "Giữ [F] Giải cứu")</summary>
+        /// <summary>Label shown on UI (e.g. "[F] Turn Crank", "[F] Use Cannon", "Hold [F] Rescue")</summary>
         string InteractionPrompt { get; }
 
-        /// <summary>0f = bấm [F] ăn ngay; >0f = nhấn giữ [F] (VD: 2.0f cho ShadowCage)</summary>
+        /// <summary>0f = instant tap [F]; >0f = hold [F] (e.g. 2.0f for ShadowCage)</summary>
         float HoldDuration { get; }
 
         void Interact();

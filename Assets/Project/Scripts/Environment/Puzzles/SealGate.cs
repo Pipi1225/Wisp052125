@@ -7,7 +7,7 @@ using CradleOfLight.Environment.Interfaces;
 namespace CradleOfLight.Environment.Puzzles
 {
     /// <summary>
-    /// Cửa phong ấn đá 2 chiều: mở vĩnh viễn và kích hoạt Autosave khi Player đi qua.
+    /// Two-way stone seal gate: stays permanently open once unlocked and triggers Autosave when the Player passes through.
     /// </summary>
     public class SealGate : MonoBehaviour, IActivatable
     {
@@ -20,12 +20,12 @@ namespace CradleOfLight.Environment.Puzzles
         [Header("Movement & Colliders")]
         [SerializeField] private Transform gateDoorTransform;
         [SerializeField] private Collider2D barrierCollider;
-        [Tooltip("False = tắt collider khi mở (cửa bình thường). True = giữ nguyên collider Ground để dùng cửa làm cầu/bệ đứng sau khi nâng lên.")]
+        [Tooltip("False = disable collider when opened (standard gate). True = keep Ground collider so the raised gate acts as a bridge/platform.")]
         [SerializeField] private bool keepColliderWhenOpen = false;
         [SerializeField] private Vector3 openOffset = new Vector3(0f, 3.0f, 0f);
         [SerializeField] private float slideSpeed = 4.0f;
 
-        [Header("Animation (Chuẩn Unity Animator)")]
+        [Header("Animation (Standard Unity Animator)")]
         [SerializeField] private Animator gateAnimator;
         [SerializeField] private SpriteRenderer gateRenderer;
 
@@ -57,7 +57,7 @@ namespace CradleOfLight.Environment.Puzzles
 
         private void Start()
         {
-            // Tự động mở lại cửa nếu file Save / WorldState đã ghi nhận mở trước đó
+            // Automatically reopen the gate if Save / WorldState recorded it as already opened
             if (SaveManager.Instance != null && SaveManager.Instance.WorldState.IsGateOpened(gateID))
             {
                 OpenGate(instant: true);
@@ -71,8 +71,8 @@ namespace CradleOfLight.Environment.Puzzles
 
         public void Deactivate()
         {
-            // Cửa phong ấn 2 chiều giữ mở vĩnh viễn sau khi đã mở (theo GDD 4.1)
-            // Chỉ đóng lại nếu bạn tạo biến thể cổng hẹn giờ không có gateID
+            // Two-way seal gates remain permanently open once unlocked (per GDD 4.1).
+            // Only closes if this is a timed gate variant with an empty gateID.
             if (string.IsNullOrEmpty(gateID))
             {
                 CloseGate();
@@ -128,7 +128,7 @@ namespace CradleOfLight.Environment.Puzzles
             gateDoorTransform.localPosition = targetLocalPos;
         }
 
-        /// <summary>Gắn một BoxCollider2D (IsTrigger = true) ở khung cửa để bắt sự kiện Player đi qua</summary>
+        /// <summary>Attach a BoxCollider2D (IsTrigger = true) at the gate frame to detect when the Player passes through.</summary>
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (!isOpen) return;

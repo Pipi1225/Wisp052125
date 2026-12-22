@@ -4,7 +4,7 @@ using CradleOfLight.Core.SaveSystem;
 namespace CradleOfLight.NPC
 {
     /// <summary>
-    /// NPC Sự kiện (VD: NPC_Tut_Room4 ở Phòng 4 LVL-01).
+    /// Event NPC (e.g. NPC_Tut_Room4 in Room 4 of LVL-01).
     /// Animator Parameter: Int "AnimState" (0 = Trapped, 1 = Happy Bounce, 2 = Base Idle).
     /// </summary>
     public class EventNPC : NPCBase
@@ -13,7 +13,7 @@ namespace CradleOfLight.NPC
 
         [Header("Animation & Mode")]
         [SerializeField] private Animator npcAnimator;
-        [Tooltip("False: đặt trong ShadowCage ở LVL-01 (Trapped -> Happy). True: đặt ở Main Base (chỉ hiện khi đã cứu, chạy Idle).")]
+        [Tooltip("False: placed inside a ShadowCage in LVL-01 (Trapped -> Happy). True: placed in Main Base (visible only if rescued, plays Idle).")]
         [SerializeField] private bool isBaseResident = false;
 
         [Header("Outline Highlight")]
@@ -23,7 +23,7 @@ namespace CradleOfLight.NPC
         private void Reset()
         {
             npcID = "NPC_Tut_Room4";
-            npcDisplayName = "Lữ Khách Lạc Lối";
+            npcDisplayName = "Lost Traveler";
             isCoreFunctionalNPC = false;
         }
 
@@ -36,21 +36,21 @@ namespace CradleOfLight.NPC
 
             if (isBaseResident)
             {
-                // Ở Main Base: chỉ xuất hiện nếu người chơi đã giải cứu NPC này trước đó
+                // In Main Base: appear only if the player has already rescued this NPC
                 bool rescued = state == NPCState.Rescued;
                 gameObject.SetActive(rescued);
                 if (rescued) SetAnimState(2); // Base Idle
                 return;
             }
 
-            // Ở màn chơi (LVL-01): Trapped -> 0, nếu đã cứu -> 1 (Happy)
+            // In level (LVL-01): Trapped -> 0, already rescued -> 1 (Happy)
             SetAnimState(state == NPCState.Rescued ? 1 : 0);
         }
 
         public override void OnRescued()
         {
             base.OnRescued();
-            SetAnimState(1); // Chuyển ngay sang nhảy tưng tưng vui mừng!
+            SetAnimState(1); // Switch immediately to happy bounce animation!
         }
 
         public override void Highlight(bool highlightState)
@@ -71,7 +71,7 @@ namespace CradleOfLight.NPC
             }
         }
 
-        [ContextMenu("Test: Mark As Missed (Rời phòng chưa cứu)")]
+        [ContextMenu("Test: Mark As Missed (Left Room Without Rescuing)")]
         public void MarkAsMissed()
         {
             if (isCoreFunctionalNPC || state != NPCState.Trapped) return;
@@ -87,7 +87,7 @@ namespace CradleOfLight.NPC
                 }
             }
 
-            Debug.Log($"[EventNPC] Đã bỏ lỡ NPC sự kiện: {npcID} -> Missed!");
+            Debug.Log($"[EventNPC] Missed event NPC: {npcID} -> Missed!");
             gameObject.SetActive(false);
         }
 

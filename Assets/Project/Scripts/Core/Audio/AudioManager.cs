@@ -1,21 +1,27 @@
+using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace CradleOfLight.Core.Audio
 {
     /// <summary>
-    /// Điều phối BGM (fade 2.0s), SFX (2D spatial panning), Low-pass filter Bullet Time (0.2s)
-    /// và cài đặt âm lượng từ PauseMenuUI / MainMenuUI.
+    /// Coordinates BGM (2.0s fade), SFX (2D spatial panning), Bullet Time low-pass filter (0.2s),
+    /// and volume settings from PauseMenuUI / MainMenuUI.
     /// </summary>
     public class AudioManager : MonoBehaviour
     {
         public static AudioManager Instance { get; private set; }
 
-        /// <summary>Âm lượng SFX tổng hợp (Master * SFX, về 0 khi Mute) để các AudioSource lặp cục bộ như WindZone đồng bộ theo PauseMenuUI.</summary>
+        /// <summary>Effective SFX volume (Master * SFX, 0 when muted) so local looping AudioSources like WindZone stay synced with PauseMenuUI.</summary>
         public float EffectiveSFXVolume => isMuted ? 0f : sfxVolume * masterVolume;
 
-        [Header("Default BGM (Tự phát khi bắt đầu)")]
+        /// <summary>Default gameplay BGM (used as fallback and automatically resumed when leaving MainMenu into gameplay).</summary>
+        public SoundData DefaultBGM => defaultBGM;
+
+        [Header("Default BGM (Auto-plays when starting Gameplay)")]
         [SerializeField] private SoundData defaultBGM;
+        [SerializeField] private string mainMenuSceneName = "MainMenu";
 
         [Header("Audio Sources & Filters")]
         [SerializeField] private AudioSource bgmSource;
@@ -35,6 +41,7 @@ namespace CradleOfLight.Core.Audio
 
         private float currentBgmDataVolume = 1f;
         private float bgmDuckMultiplier = 1f;
+        private bool wasInMainMenu = false;
         private Coroutine bgmFadeRoutine;
         private Coroutine lowPassRoutine;
 
@@ -51,6 +58,17 @@ namespace CradleOfLight.Core.Audio
 
             EnsureAudioComponents();
             LoadVolumeSettings();
+            wasInMainMenu = IsMainMenuScene(SceneManager.GetActiveScene().name);
+        }
+
+        private void OnEnable()
+        {
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+        }
+
+        private void OnDisable()
+        {
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
         }
 
         private void Start()
@@ -61,10 +79,37 @@ namespace CradleOfLight.Core.Audio
                 GameManager.Instance.OnStateChanged += HandleGameStateChanged;
             }
 
-            if (defaultBGM != null)
+            // Do not override MainMenu music when starting the game from MainMenu.unity
+            bool inMainMenu = IsMainMenuScene(SceneManager.GetActiveScene().name);
+            if (!inMainMenu && defaultBGM != null && !bgmSource.isPlaying)
             {
                 PlayBGM(defaultBGM, 1.0f);
             }
+        }
+
+        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            bool isNowMainMenu = IsMainMenuScene(scene.name);
+
+            if (isNowMainMenu)
+            {
+                bgmDuckMultiplier = 1.0f;
+                SetLowPassFilter(false);
+                ApplyBgmVolume();
+            }
+            else if (wasInMainMenu && defaultBGM != null)
+            {
+                // Transitioning from MainMenu into Gameplay -> smoothly crossfade to default gameplay BGM
+                PlayBGM(defaultBGM, 1.5f);
+            }
+
+            wasInMainMenu = isNowMainMenu;
+        }
+
+        private bool IsMainMenuScene(string sceneName)
+        {
+            return !string.IsNullOrEmpty(mainMenuSceneName) &&
+                   string.Equals(sceneName, mainMenuSceneName, StringComparison.OrdinalIgnoreCase);
         }
 
         private void OnDestroy()
@@ -122,7 +167,7 @@ namespace CradleOfLight.Core.Audio
 
             float finalVolume = data.volume * sfxVolume * masterVolume;
 
-            // Nếu có tùy chỉnh đoạn cắt (startTime / maxDuration) -> phát bằng AudioSource tạm kèm fade-out mượt
+            // If trim bounds (startTime / maxDuration) are set -> play via temporary AudioSource with smooth fade-out
             if (data.startTime > 0f || data.maxDuration > 0f)
             {
                 StartCoroutine(PlayTrimmedSFXRoutine(data, finalVolume, pan));
@@ -154,7 +199,7 @@ namespace CradleOfLight.Core.Audio
             src.time = startSec;
             src.Play();
 
-            // Tính thời gian thực tế theo pitch để cắt chính xác
+            // Calculate real-time duration accounting for pitch to trim accurately
             float realPlayDur = playDur / Mathf.Max(0.1f, Mathf.Abs(data.pitch));
             float fadeDur = Mathf.Clamp(data.fadeOutDuration, 0f, realPlayDur * 0.5f);
             float holdDur = Mathf.Max(0f, realPlayDur - fadeDur);
@@ -200,9 +245,10 @@ namespace CradleOfLight.Core.Audio
                 bgmDuckMultiplier = 0.5f;
                 ApplyBgmVolume();
             }
-            else if (state == GameState.Gameplay)
+            else if (state == GameState.Gameplay || state == GameState.MainMenu)
             {
                 bgmDuckMultiplier = 1.0f;
+                if (state == GameState.MainMenu) SetLowPassFilter(false);
                 ApplyBgmVolume();
             }
         }

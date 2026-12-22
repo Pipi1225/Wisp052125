@@ -9,8 +9,8 @@ using CradleOfLight.Player;
 namespace CradleOfLight.UI
 {
     /// <summary>
-    /// Menu Tạm Dừng (Phím Esc): đóng băng thời gian, hạ 50% nhạc nền,
-    /// khóa input Player, quản lý Resume, Controls & Hints, Settings và Return to Title.
+    /// Pause Menu (Esc key): freezes time, ducks BGM by 50%,
+    /// locks player input, and manages Resume, Controls &amp; Hints, Settings, and Return to Title.
     /// </summary>
     public class PauseMenuUI : MonoBehaviour
     {
@@ -36,7 +36,7 @@ namespace CradleOfLight.UI
         private GameObject currentSubPanel;
         private PlayerController cachedPlayer;
 
-        /// <summary>CameraFollow2D của Huy đăng ký lắng nghe để bật/tắt rung màn hình.</summary>
+        /// <summary>CameraFollow2D subscribes to this event to toggle screen shake.</summary>
         public static event Action<bool> OnScreenShakeSettingChanged;
 
         private void Start()
@@ -105,9 +105,9 @@ namespace CradleOfLight.UI
         {
             if (!Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
             {
-                Debug.LogWarning($"[PauseMenuUI] Scene '{mainMenuSceneName}' chưa có trong Build Settings.");
+                Debug.LogWarning($"[PauseMenuUI] Scene '{mainMenuSceneName}' is not in Build Settings.");
                 ShowSubPanel(mainButtonsPanel);
-                DialogueUI.Instance?.ShowNotification("Scene Main Menu sẽ có ở bản hoàn chỉnh!", 2f);
+                DialogueUI.Instance?.ShowNotification("Main Menu scene is not available in this build!", 2f);
                 return;
             }
 

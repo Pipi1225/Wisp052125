@@ -4,13 +4,13 @@ using UnityEngine;
 namespace CradleOfLight.Environment.Hazards
 {
     /// <summary>
-    /// Hố sâu vực thẳm: Campaign Mode tái tạo tức thì tại mỏm đất an toàn gần nhất (0 mất HP);
-    /// Survival Mode trừ 1 Mạng rồi tái tạo.
+    /// Dark abyss pit: in Campaign Mode, immediately respawns at the nearest safe ledge (0 HP lost);
+    /// in Survival Mode, deducts 1 Life before respawning.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class DarkAbyss : MonoBehaviour
     {
-        /// <summary>PlayerStats đăng ký event này để gọi FallIntoAbyss().</summary>
+        /// <summary>PlayerStats subscribes to this event to invoke FallIntoAbyss().</summary>
         public static event Action<GameObject> OnPlayerFellIntoAbyss;
 
         private void Awake()
@@ -22,7 +22,7 @@ namespace CradleOfLight.Environment.Hazards
         {
             if (!other.CompareTag("Player")) return;
 
-            Debug.Log("[DarkAbyss] Player rơi xuống vực sâu -> Kích hoạt tái tạo tại mỏm đất an toàn gần nhất!");
+            Debug.Log("[DarkAbyss] Player fell into the abyss -> Triggering respawn at the nearest safe ledge!");
             OnPlayerFellIntoAbyss?.Invoke(other.gameObject);
         }
     }

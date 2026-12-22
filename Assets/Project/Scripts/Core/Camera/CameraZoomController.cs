@@ -7,10 +7,10 @@ using CradleOfLight.Environment.Puzzles;
 namespace CradleOfLight.Core.CameraSystem
 {
     /// <summary>
-    /// Điều khiển Dynamic Zoom cho Camera 2D Orthographic:
-    /// phóng to +10% (baseOrthoSize * 0.9f) khi vào Bullet Time / thoại NPC,
-    /// thu lùi -15% (baseOrthoSize * 1.15f) khi vào đấu trường Boss,
-    /// và tự động zoom vừa khít căn phòng khi Hoa Soi Sáng (RadiantBloom) đang phát sáng.
+    /// Controls dynamic zoom for the 2D Orthographic camera:
+    /// zooms in +10% (baseOrthoSize * 0.9f) during Bullet Time / NPC dialogue,
+    /// zooms out -15% (baseOrthoSize * 1.15f) inside Boss arenas,
+    /// and automatically zooms to fit the full room while RadiantBloom is flaring.
     /// </summary>
     public class CameraZoomController : MonoBehaviour
     {
@@ -22,8 +22,8 @@ namespace CradleOfLight.Core.CameraSystem
         [SerializeField] private bool useCurrentOrthoAsBaseOnAwake = false;
 
         [Header("Dynamic Zoom Multipliers")]
-        [SerializeField] private float bulletTimeMultiplier = 0.9f;  // Phóng to +10%
-        [SerializeField] private float bossArenaMultiplier = 1.15f;  // Thu lùi -15%
+        [SerializeField] private float bulletTimeMultiplier = 0.9f;  // Zoom in +10%
+        [SerializeField] private float bossArenaMultiplier = 1.15f;  // Zoom out -15%
         [SerializeField, Min(0.1f)] private float zoomSmoothSpeed = 6.0f;
 
         [Header("Radiant Bloom Room Overview")]
@@ -115,14 +115,14 @@ namespace CradleOfLight.Core.CameraSystem
             cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, targetOrthoSize, 1f - Mathf.Exp(-activeSmoothSpeed * dt));
         }
 
-        /// <summary>Phóng to +10% (baseOrthoSize * 0.9f) khi vào Bullet Time hoặc hội thoại NPC.</summary>
+        /// <summary>Zooms in +10% (baseOrthoSize * 0.9f) during Bullet Time or NPC dialogue.</summary>
         public void ZoomBulletTime(bool inBulletTime)
         {
             isBulletTimeZoomed = inBulletTime;
             RecalculateTargetZoom();
         }
 
-        /// <summary>Thu phóng lùi -15% (baseOrthoSize * 1.15f) để mở rộng tầm nhìn khi đấu Boss.</summary>
+        /// <summary>Zooms out -15% (baseOrthoSize * 1.15f) to widen visibility during Boss fights.</summary>
         public void ZoomBossArena(bool inArena)
         {
             isBossArenaZoomed = inArena;
@@ -140,7 +140,7 @@ namespace CradleOfLight.Core.CameraSystem
             }
         }
 
-        /// <summary>Quét và đăng ký lắng nghe tất cả RadiantBloom trong Scene hiện tại.</summary>
+        /// <summary>Scans and subscribes to all RadiantBloom instances in the current scene.</summary>
         public void RefreshRadiantBloomBindings()
         {
             UnbindAllRadiantBlooms();
@@ -164,7 +164,7 @@ namespace CradleOfLight.Core.CameraSystem
             }
         }
 
-        /// <summary>Thoát chế độ nhìn toàn phòng và trả Camera về theo dõi Tinh linh.</summary>
+        /// <summary>Exits room overview mode and returns the camera to follow the Wisp.</summary>
         public void ClearRoomOverview()
         {
             bool wasActive = isRoomOverviewActive;
@@ -264,7 +264,7 @@ namespace CradleOfLight.Core.CameraSystem
                 }
             }
 
-            // Nếu Player bước trở lại vào phòng trong lúc Hoa Soi Sáng vẫn đang phát sáng -> tự động phóng xa lại
+            // If the player re-enters the room while Radiant Bloom is still active -> automatically zoom back out
             for (int i = 0; i < bloomBindings.Count; i++)
             {
                 RadiantBloom bloom = bloomBindings[i].Bloom;
@@ -281,7 +281,7 @@ namespace CradleOfLight.Core.CameraSystem
                     bloomBindings[i] = updated;
                 }
 
-                // Dùng margin = 0 khi bước vào lại (hysteresis với roomExitMargin khi bước ra) để tránh giật ngay cửa phòng
+                // Use margin = 0 on re-entry (hysteresis with roomExitMargin on exit) to prevent jitter at doorways
                 if (IsPlayerInsideBounds(roomCollider.bounds, 0f))
                 {
                     ActivateRoomOverview(bloom, roomCollider);

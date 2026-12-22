@@ -8,8 +8,8 @@ using CradleOfLight.Environment.Interfaces;
 namespace CradleOfLight.Environment.Puzzles
 {
     /// <summary>
-    /// Hoa Soi Sáng (GDD 5.2 / QA-ENV-01): KHÔNG tương tác [F], chỉ kích hoạt khi trúng LightProjectile.
-    /// 8.0s chiếu rọi (1s bùng nổ + 5s sáng cực đại + 2s mờ dần héo xám) -> 60.0s hồi phục về Ready.
+    /// Radiant Bloom (GDD 5.2 / QA-ENV-01): NO [F] interaction; activates only when hit by a LightProjectile.
+    /// 8.0s illumination (1s burst + 5s peak brightness + 2s fade into withered grey) -> 60.0s recharge back to Ready.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class RadiantBloom : MonoBehaviour, IDamageable
@@ -28,12 +28,12 @@ namespace CradleOfLight.Environment.Puzzles
         [SerializeField] private float darkIntensity = 0.2f;
         [SerializeField] private float peakIntensity = 1.0f;
 
-        [Header("Local Bloom Glow (Giúp thấy hoa sáng dịu trong phòng tối)")]
+        [Header("Local Bloom Glow (Makes the bloom softly visible in dark rooms)")]
         [SerializeField] private Light2D bloomLocalLight;
         [SerializeField] private float readyLocalIntensity = 0.5f;
         [SerializeField] private float flareLocalIntensity = 1.5f;
 
-        [Header("Animation & Visuals (Chuẩn Unity Animator - Int 'BloomState': 0/1/2)")]
+        [Header("Animation & Visuals (Standard Unity Animator - Int 'BloomState': 0/1/2)")]
         [SerializeField] private Animator bloomAnimator;
         [SerializeField] private SpriteRenderer bloomRenderer;
         [SerializeField] private Color readyColor = new Color(0.25f, 0.95f, 0.85f);
@@ -61,13 +61,13 @@ namespace CradleOfLight.Environment.Puzzles
             if (ambientRoomLight != null) ambientRoomLight.intensity = darkIntensity;
         }
 
-        /// <summary>LightProjectile gọi qua IDamageable hoặc gọi thẳng OnHitByLightProjectile().</summary>
+        /// <summary>LightProjectile invokes this via IDamageable or calls OnHitByLightProjectile() directly.</summary>
         public void TakeDamage(int amount)
         {
             OnHitByLightProjectile();
         }
 
-        [ContextMenu("Test: Hit By LightProjectile (Kích hoạt 8s -> Hồi 60s)")]
+        [ContextMenu("Test: Hit By LightProjectile (8s Flare -> 60s Recharge)")]
         public void OnHitByLightProjectile()
         {
             if (state != BloomState.Ready) return;
@@ -82,17 +82,17 @@ namespace CradleOfLight.Environment.Puzzles
             AudioManager.Instance?.PlaySFX(bloomFlareSFX, transform.position);
             if (shockwaveVFX != null) shockwaveVFX.Play();
 
-            // Pha 1 (0 -> 1s): Bùng nổ sóng sáng 0.2 -> 1.0
+            // Phase 1 (0 -> 1s): Burst light wave from 0.2 -> 1.0
             yield return LerpLightIntensity(darkIntensity, peakIntensity, burstInDuration);
 
-            // Pha 2 (1 -> 6s): Duy trì sáng cực đại đúng 5.0s
+            // Phase 2 (1 -> 6s): Hold peak brightness for exactly 5.0s
             yield return WaitGameTime(peakHoldDuration);
 
-            // Pha 3 (6 -> 8s): Mờ dần về tối 1.0 -> 0.2 và héo xám
+            // Phase 3 (6 -> 8s): Fade back to dark 1.0 -> 0.2 and wither grey
             yield return LerpLightIntensity(peakIntensity, darkIntensity, fadeOutDuration);
             SetState(BloomState.Withered);
 
-            // Pha 4: Chờ hồi phục đúng 60.0s rồi trở về Ready
+            // Phase 4: Wait exactly 60.0s to recharge then return to Ready
             yield return WaitGameTime(rechargeDuration);
             ResetToReady();
         }
@@ -129,7 +129,7 @@ namespace CradleOfLight.Environment.Puzzles
             }
         }
 
-        [ContextMenu("Test: Reset To Ready Ngay Lập Tức")]
+        [ContextMenu("Test: Reset To Ready Immediately")]
         public void ResetToReady()
         {
             if (bloomRoutine != null)

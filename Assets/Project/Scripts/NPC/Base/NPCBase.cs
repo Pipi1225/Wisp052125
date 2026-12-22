@@ -7,20 +7,20 @@ using CradleOfLight.UI;
 namespace CradleOfLight.NPC
 {
     /// <summary>
-    /// Lớp cơ sở đa hình cho mọi NPC (Boran, SacredTree, EventNPC...).
-    /// ShadowCage gọi hàm ảo OnRescued() mà không cần biết lớp con cụ thể.
+    /// Polymorphic base class for all NPCs (Boran, SacredTree, EventNPC, etc.).
+    /// ShadowCage invokes the virtual OnRescued() without needing to know the concrete subclass.
     /// </summary>
     public abstract class NPCBase : MonoBehaviour, IInteractable
     {
         [Header("NPC Identity")]
         [SerializeField] protected string npcID = "NPC_Default";
-        [SerializeField] protected string npcDisplayName = "Cư Dân Ánh Sáng";
+        [SerializeField] protected string npcDisplayName = "Citizen of Light";
         [SerializeField] protected NPCState state = NPCState.Trapped;
         [SerializeField] protected bool isCoreFunctionalNPC = false;
 
         [Header("Dialogue")]
         [TextArea(2, 4)]
-        [SerializeField] protected string rescuedLine = "Cảm ơn Tinh linh ánh sáng! Hẹn gặp lại.";
+        [SerializeField] protected string rescuedLine = "Thank you, Light Wisp! See you again soon.";
         [TextArea(2, 4)]
         [SerializeField] protected string[] idleDialogueLines;
 
@@ -82,7 +82,7 @@ namespace CradleOfLight.NPC
             }
 
             OnNPCRescued?.Invoke(this);
-            Debug.Log($"[NPCBase] Đã giải cứu NPC: {npcID} ({npcDisplayName})");
+            Debug.Log($"[NPCBase] Rescued NPC: {npcID} ({npcDisplayName})");
         }
 
         public virtual void Interact()

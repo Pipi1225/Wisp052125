@@ -11,9 +11,9 @@ using CradleOfLight.NPC;
 namespace CradleOfLight.Core
 {
     /// <summary>
-    /// Quản lý từng phòng: Fog of War (exploredRoomIDs), Gợi ý 3 cấp (30s / 60s-3 trượt / 90s),
-    /// xử lý EventNPC thành Missed khi rời phòng và thưởng 5 LS khi thanh tẩy phòng.
-    /// Implement IActivatable để kéo thẳng vào targetBehaviours của LightPressurePad / EnergyPylon.
+    /// Manages each room: Fog of War (exploredRoomIDs), 3-tier hints (30s / 60s or 3 misses / 90s),
+    /// marking EventNPCs as Missed when leaving the room, and awarding 5 LS upon room purification.
+    /// Implements IActivatable so it can be linked directly to targetBehaviours of LightPressurePad / EnergyPylon.
     /// </summary>
     [RequireComponent(typeof(BoxCollider2D))]
     public class RoomController : MonoBehaviour, IActivatable
@@ -49,10 +49,10 @@ namespace CradleOfLight.Core
         public bool IsCleared => isCleared;
         public int CurrentHintTier => currentHintTier;
 
-        /// <summary>PlayerCombat đăng ký để đổi màu tia laser sang xanh ngọc ở Gợi ý Cấp 2.</summary>
+        /// <summary>PlayerCombat subscribes to change the aiming laser to teal at Hint Tier 2.</summary>
         public static event Action<RoomController, bool> OnHintTier2Changed;
 
-        /// <summary>PlayerStats đăng ký để cộng 5 Light Shards khi hoàn thành phòng.</summary>
+        /// <summary>PlayerStats subscribes to award 5 Light Shards when the room is cleared.</summary>
         public static event Action<int> OnRoomClearedShardReward;
 
         private void Awake()
@@ -87,7 +87,7 @@ namespace CradleOfLight.Core
                 SaveManager.Instance.WorldState.RegisterRoomExplored(roomID);
             }
 
-            Debug.Log($"[RoomController] Vào phòng: {roomID}");
+            Debug.Log($"[RoomController] Entered room: {roomID}");
         }
 
         public void OnPlayerExitRoom()
@@ -99,7 +99,7 @@ namespace CradleOfLight.Core
                 OnHintTier2Changed?.Invoke(this, false);
             }
 
-            // Luật EventNPC (GDD 3.1 / QA-QST-01): rời phòng chưa cứu -> Missed
+            // EventNPC rule (GDD 3.1 / QA-QST-01): leaving room without rescuing -> Missed
             foreach (var npc in roomEventNPCs)
             {
                 if (npc != null && npc.State == NPCState.Trapped)
@@ -108,7 +108,7 @@ namespace CradleOfLight.Core
                 }
             }
 
-            Debug.Log($"[RoomController] Rời phòng: {roomID}");
+            Debug.Log($"[RoomController] Exited room: {roomID}");
         }
 
         [ContextMenu("Test: Register Missed Shot (+1)")]
@@ -123,7 +123,7 @@ namespace CradleOfLight.Core
         {
             if (isCleared) return;
 
-            // Cấp 1 (30s): Nhấp nháy EnergyPylon
+            // Tier 1 (30s): Pulse EnergyPylon highlight
             if (currentHintTier < 1 && stuckTimer >= tier1HintTime)
             {
                 currentHintTier = 1;
@@ -134,18 +134,18 @@ namespace CradleOfLight.Core
                         if (pylon != null) pylon.SetHintHighlight(true);
                     }
                 }
-                Debug.Log($"[RoomController] {roomID} -> Gợi ý Cấp 1 (30s): Nhấp nháy Pylon.");
+                Debug.Log($"[RoomController] {roomID} -> Hint Tier 1 (30s): Pulsing EnergyPylons.");
             }
 
-            // Cấp 2 (60s hoặc trượt 3 lần): Bật tia laser xanh ngọc
+            // Tier 2 (60s or 3 missed shots): Enable teal aiming laser
             if (currentHintTier < 2 && (stuckTimer >= tier2HintTime || missedShotCount >= tier2MissedShotsThreshold))
             {
                 currentHintTier = 2;
                 OnHintTier2Changed?.Invoke(this, true);
-                Debug.Log($"[RoomController] {roomID} -> Gợi ý Cấp 2 (60s / trượt {missedShotCount} lần): Laser xanh ngọc.");
+                Debug.Log($"[RoomController] {roomID} -> Hint Tier 2 (60s / {missedShotCount} missed shots): Teal laser enabled.");
             }
 
-            // Cấp 3 (90s): Bật lửa vàng gợi ý trên CheckpointAltar
+            // Tier 3 (90s): Enable golden hint flame on CheckpointAltar
             if (currentHintTier < 3 && stuckTimer >= tier3HintTime)
             {
                 currentHintTier = 3;
@@ -156,7 +156,7 @@ namespace CradleOfLight.Core
                         if (cp != null) cp.ActivateHintMode();
                     }
                 }
-                Debug.Log($"[RoomController] {roomID} -> Gợi ý Cấp 3 (90s): Bật lửa vàng Checkpoint.");
+                Debug.Log($"[RoomController] {roomID} -> Hint Tier 3 (90s): Checkpoint golden hint flame enabled.");
             }
         }
 
@@ -167,16 +167,16 @@ namespace CradleOfLight.Core
 
         public void Deactivate()
         {
-            // Phòng đã thanh tẩy không quay lại trạng thái tối
+            // Once purified, a room does not revert to darkness
         }
 
-        [ContextMenu("Test: Clear Room (+5 LS & Thanh tẩy)")]
+        [ContextMenu("Test: Clear Room (+5 LS & Purify)")]
         public void ClearRoom()
         {
             if (isCleared) return;
             isCleared = true;
 
-            // Tắt toàn bộ gợi ý
+            // Clear all active hint indicators
             if (roomPylons != null)
             {
                 foreach (var pylon in roomPylons) pylon?.SetHintHighlight(false);
@@ -187,12 +187,12 @@ namespace CradleOfLight.Core
             }
             OnHintTier2Changed?.Invoke(this, false);
 
-            // Chuyển hóa ánh sáng & xua sương phòng
+            // Brighten room ambient light and dispel dark mist
             if (roomAmbientLight != null) roomAmbientLight.intensity = clearedLightIntensity;
             if (darkMistOverlay != null) darkMistOverlay.SetActive(false);
             if (purifyRoomVFX != null) purifyRoomVFX.Play();
 
-            // Thưởng 5 Light Shards
+            // Award 5 Light Shards
             if (clearRewardShards > 0)
             {
                 if (SaveManager.Instance != null)
@@ -205,7 +205,7 @@ namespace CradleOfLight.Core
                 OnRoomClearedShardReward?.Invoke(clearRewardShards);
             }
 
-            Debug.Log($"[RoomController] Thanh tẩy phòng {roomID} thành công! (+{clearRewardShards} LS)");
+            Debug.Log($"[RoomController] Purified room {roomID} successfully! (+{clearRewardShards} LS)");
         }
     }
 }

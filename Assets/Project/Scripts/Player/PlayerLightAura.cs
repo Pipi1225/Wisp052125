@@ -5,8 +5,8 @@ using UnityEngine.Rendering.Universal;
 namespace CradleOfLight.Player
 {
     /// <summary>
-    /// Quản lý quầng sáng URP 2D Light của Tinh linh (bán kính gốc 4.0 units, mở rộng 1.5x = 6.0 units)
-    /// và hiệu ứng chớp nháy thu hẹp diegetic khi mất máu.
+    /// Manages the Wisp's URP 2D Point Light aura (base radius 4.0 units, expandable 1.5x to 6.0 units)
+    /// and diegetic shrink/flicker feedback when taking damage.
     /// </summary>
     public class PlayerLightAura : MonoBehaviour
     {
@@ -57,14 +57,14 @@ namespace CradleOfLight.Player
             RestoreNormalLight();
         }
 
-        /// <summary>Mở rộng bán kính chiếu sáng (được UpgradeManager gọi với mult = 1.5f -> 6.0 units).</summary>
+        /// <summary>Scales the light aura radius (called by UpgradeManager with mult = 1.5f -> 6.0 units).</summary>
         public void SetAuraScale(float mult)
         {
             currentRadius = baseRadius * Mathf.Max(0.1f, mult);
             ApplyRadius(currentRadius);
         }
 
-        /// <summary>Thu hẹp nhẹ và chớp nháy quầng sáng khi Tinh linh trúng sát thương (nối với stats.OnDamaged).</summary>
+        /// <summary>Briefly shrinks and flickers the light aura when the Wisp takes damage (wired to stats.OnDamaged).</summary>
         public void TriggerDamageFlicker()
         {
             if (pointLight == null) return;

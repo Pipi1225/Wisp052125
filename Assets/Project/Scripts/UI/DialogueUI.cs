@@ -9,8 +9,8 @@ using CradleOfLight.Player;
 namespace CradleOfLight.UI
 {
     /// <summary>
-    /// Khung thoại & Thông báo dùng chung toàn game (NPC, Checkpoint Hint, LoreStele, TravelCannon).
-    /// Tự động khóa điều khiển Player khi hội thoại mở và chống skip nhầm ở frame mở đầu.
+    /// Shared dialogue box and notification banner used across the game (NPCs, Checkpoint Hints, LoreStele, TravelCannon).
+    /// Automatically locks player controls while dialogue is open and prevents accidental skip on the opening frame.
     /// </summary>
     public class DialogueUI : MonoBehaviour
     {
@@ -23,7 +23,7 @@ namespace CradleOfLight.UI
         [SerializeField] private TextMeshProUGUI continueHintText;
         [SerializeField] private float charsPerSecond = 45f;
 
-        [Header("Toast / Notification Banner (VD: 'Tạm chưa mở khóa')")]
+        [Header("Toast / Notification Banner (e.g. 'Locked for now')")]
         [SerializeField] private GameObject notificationPanel;
         [SerializeField] private TextMeshProUGUI notificationText;
 
@@ -58,7 +58,7 @@ namespace CradleOfLight.UI
         {
             if (!isShowingDialogue) return;
 
-            // Không nhận input chuyển thoại khi game đang Pause hoặc đúng frame vừa mở thoại
+            // Ignore advance input while paused or on the exact frame the dialogue opened
             if (Time.frameCount == openedFrame) return;
             if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Paused) return;
 
@@ -185,7 +185,7 @@ namespace CradleOfLight.UI
             if (visible)
             {
                 bool isLastLine = currentLines != null && currentLineIndex >= currentLines.Length - 1;
-                continueHintText.text = isLastLine ? "Press [F] / Space to close" : "Press [F] / Space to continue ▼";
+                continueHintText.text = isLastLine ? "Press [F] / Space to close" : "Press [F] / Space to continue v";
             }
         }
 
@@ -220,13 +220,13 @@ namespace CradleOfLight.UI
         }
 
         [ContextMenu("Test: Show Sample Dialogue")]
-        private void TestSampleDialogue() => ShowDialogueSequence("Thợ Đá Boran", new[]
+        private void TestSampleDialogue() => ShowDialogueSequence("Blacksmith Boran", new[]
         {
-            "Chào Tinh linh nhỏ! Rất vui được thấy ánh sáng quay lại hang động này.",
-            "Hãy thử giữ Chuột Trái để bật Bullet Time và bắn phản xạ qua gương nhé!"
+            "Hello Little Wisp! It is wonderful to see light returning to these caverns.",
+            "Try holding Left Mouse Button to enter Bullet Time and bounce your shot off mirrors!"
         });
 
         [ContextMenu("Test: Show Locked Cannon Notification")]
-        private void TestLockedNotification() => ShowNotification("Tạm chưa mở khóa");
+        private void TestLockedNotification() => ShowNotification("Not unlocked yet");
     }
 }

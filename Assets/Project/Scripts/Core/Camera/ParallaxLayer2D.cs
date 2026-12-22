@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CradleOfLight.Core.CameraSystem
 {
     /// <summary>
-    /// Hiệu ứng Background Parallax 2D gọn nhẹ (chạy sau CameraFollow2D) và hỗ trợ lặp ngang vô tận.
+    /// Lightweight 2D background parallax effect (runs after CameraFollow2D) with optional infinite horizontal looping.
     /// </summary>
     [DefaultExecutionOrder(50)]
     public class ParallaxLayer2D : MonoBehaviour

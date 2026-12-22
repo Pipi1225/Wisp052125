@@ -5,8 +5,8 @@ using CradleOfLight.Player;
 namespace CradleOfLight.Projectiles
 {
     /// <summary>
-    /// Mảnh Sáng tiền tệ (Light Shards) rơi ra từ kẻ địch (1-3 LS):
-    /// tự động bay hút về tâm Tinh linh bằng attractSpeed kèm đường lượn xoáy nhẹ khi trong bán kính 2.5 units (GDD 4.3).
+    /// Light Shard currency dropped by enemies (1-3 LS):
+    /// automatically homes toward the Wisp at attractSpeed with a gentle spiral curve when within 2.5 units (GDD 4.3).
     /// </summary>
     [RequireComponent(typeof(CircleCollider2D))]
     public class LightShardPickup : MonoBehaviour
@@ -20,13 +20,13 @@ namespace CradleOfLight.Projectiles
 
         [Header("Spiral Absorption Effect")]
         [SerializeField] private bool useSpiralAbsorption = true;
-        [Tooltip("Khoảng góc xoáy ngẫu nhiên (độ) cho từng mảnh. Hỗ trợ tới 150° để lượn vòng rộng trước khi hút vào tâm.")]
+        [Tooltip("Random swirl angle range (deg) per shard. Supports up to 150 deg for a wide arc before pulling into the center.")]
         [SerializeField, Range(0f, 150f)] private float minSwirlAngle = 35f;
         [SerializeField, Range(0f, 150f)] private float maxSwirlAngle = 115f;
         [SerializeField] private bool randomizeOrbitDirection = true;
         [SerializeField] private bool shrinkOnAbsorb = true;
 
-        [Header("Visuals & Audio (Tùy chọn)")]
+        [Header("Visuals & Audio (Optional)")]
         [SerializeField] private float bobAmplitude = 0.06f;
         [SerializeField] private float bobFrequency = 4.0f;
         [SerializeField] private ParticleSystem collectVFX;
@@ -97,7 +97,7 @@ namespace CradleOfLight.Projectiles
         }
 
         /// <summary>
-        /// Bay hút về tâm Tinh linh bằng đúng tốc độ attractSpeed, kết hợp góc lệch xoáy nhẹ giảm dần khi vào sát người.
+        /// Homes toward the Wisp center at attractSpeed with a gentle swirl offset that fades as it approaches.
         /// </summary>
         public void AttractToPlayer(Transform player)
         {
@@ -126,7 +126,7 @@ namespace CradleOfLight.Projectiles
             {
                 attractElapsed += Time.deltaTime;
 
-                // Tự tính nhịp duỗi góc từ magnetRadius / attractSpeed để góc > 90° vẫn luôn uốn vòng quay lại tâm
+                // Auto-compute angle straightening time from magnetRadius / attractSpeed so angles > 90 deg still curve back to center
                 float autoDecayTime = Mathf.Max(0.25f, (magnetRadius / Mathf.Max(1f, attractSpeed)) * 1.8f);
                 float timeFade = 1f - Mathf.Clamp01(attractElapsed / autoDecayTime);
                 float distFade = Mathf.Clamp01((dist - collectDistance) / Mathf.Max(0.1f, magnetRadius - collectDistance));
@@ -161,7 +161,7 @@ namespace CradleOfLight.Projectiles
         {
             isAttracting = true;
 
-            // Tắt mô phỏng va chạm vật lý khi đang bay hút để không bị vướng cạnh sàn/tường
+            // Disable physics collision while homing so shards do not snag on floors or walls
             if (rb != null)
             {
                 rb.linearVelocity = Vector2.zero;

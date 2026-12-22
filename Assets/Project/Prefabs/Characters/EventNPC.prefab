@@ -93,10 +93,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.NPC.EventNPC
   npcID: NPC_Tut_Room4
-  npcDisplayName: "L\u1EEF Kh\xE1ch L\u1EA1c L\u1ED1i"
+  npcDisplayName: "Lost Traveler"
   state: 0
   isCoreFunctionalNPC: 0
-  rescuedLine: "C\u1EA3m \u01A1n Tinh linh \xE1nh s\xE1ng! H\u1EB9n g\u1EB7p l\u1EA1i!"
+  rescuedLine: "Thank you, Light Wisp! See you again!"
   idleDialogueLines: []
   npcRenderer: {fileID: 5414321253974158452}
   promptIndicator: {fileID: 0}

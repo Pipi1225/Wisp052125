@@ -5,8 +5,8 @@ using CradleOfLight.Environment.Interfaces;
 namespace CradleOfLight.Player
 {
     /// <summary>
-    /// Quét vật thể IInteractable gần nhất trong bán kính 1.8 units (OverlapCircle),
-    /// bật/tắt White Glowing Outline + prompt cho duy nhất 1 mục tiêu gần nhất và hỗ trợ Tap & Hold [F].
+    /// Scans for the nearest IInteractable within a 1.8-unit radius (OverlapCircle),
+    /// toggles the White Glowing Outline + prompt on only the single closest target, and supports Tap & Hold [F].
     /// </summary>
     public class PlayerInteraction : MonoBehaviour
     {
@@ -57,7 +57,7 @@ namespace CradleOfLight.Player
             HandleInteractionInput(isHoldingInteract);
         }
 
-        /// <summary>Gọi khi vừa nhấn phím [F] (Interact.started).</summary>
+        /// <summary>Called when [F] is initially pressed (Interact.started).</summary>
         public void BeginInteractInput()
         {
             if (isHoldingInteract) return;
@@ -68,7 +68,7 @@ namespace CradleOfLight.Player
 
             if (currentTarget == null) return;
 
-            // Tương tác tức thì (HoldDuration == 0): thực thi ngay khi bấm [F]
+            // Instant interaction (HoldDuration == 0): execute immediately on [F] press
             if (currentTarget.HoldDuration <= 0f)
             {
                 hasTriggeredHold = true;
@@ -76,14 +76,14 @@ namespace CradleOfLight.Player
             }
         }
 
-        /// <summary>Gọi khi nhả phím [F] (Interact.canceled).</summary>
+        /// <summary>Called when [F] is released (Interact.canceled).</summary>
         public void EndInteractInput()
         {
             ResetHoldState();
         }
 
         /// <summary>
-        /// Quét OverlapCircle bán kính 1.8 units và chọn duy nhất 1 IInteractable gần nhất còn hiệu lực.
+        /// Performs an OverlapCircle scan within 1.8 units and selects only the single closest valid IInteractable.
         /// </summary>
         public void ScanForInteractables()
         {
@@ -109,7 +109,7 @@ namespace CradleOfLight.Player
                 IInteractable candidate = col.GetComponent<IInteractable>() ?? col.GetComponentInParent<IInteractable>();
                 if (candidate == null) continue;
 
-                // Bỏ qua vật thể đang không sẵn sàng tương tác (VD: Checkpoint chưa mở Hint, ShadowCage đã vỡ)
+                // Skip objects that are not currently interactable (e.g., Checkpoint without Hint unlocked, broken ShadowCage)
                 if (string.IsNullOrEmpty(candidate.InteractionPrompt)) continue;
 
                 Component candidateComp = candidate as Component;
@@ -131,7 +131,7 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Xử lý nạp tiến trình giữ phím [F] (VD: ShadowCage cần giữ 2.0s).
+        /// Advances [F] hold progress (e.g., ShadowCage requires holding for 2.0s).
         /// </summary>
         public void HandleInteractionInput(bool isHeld)
         {

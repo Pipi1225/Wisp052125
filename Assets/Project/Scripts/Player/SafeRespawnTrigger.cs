@@ -4,15 +4,15 @@ using UnityEngine;
 namespace CradleOfLight.Player
 {
     /// <summary>
-    /// Vạch kích hoạt bằng EdgeCollider2D (IsTrigger) nối với 1 điểm Respawn đặt có chủ đích.
-    /// Khi Tinh linh đi vào hoặc rời khỏi vạch này, điểm respawn an toàn (lastSafeGroundedPos)
-    /// của PlayerStats sẽ được cập nhật chính xác tới respawnPoint.
+    /// Trigger line using EdgeCollider2D (IsTrigger) linked to an intentional Respawn point.
+    /// When the Wisp enters or exits this line, PlayerStats's safe respawn point (lastSafeGroundedPos)
+    /// is updated accurately to respawnPoint.
     /// </summary>
     [RequireComponent(typeof(EdgeCollider2D))]
     public class SafeRespawnTrigger : MonoBehaviour
     {
         [Header("Respawn Point")]
-        [Tooltip("Kéo Transform đánh dấu vị trí hồi sinh an toàn vào đây. Để trống sẽ dùng vị trí của chính object này.")]
+        [Tooltip("Drag a Transform marking the safe respawn position here. Leave empty to use this object's position.")]
         [SerializeField] private Transform respawnPoint;
 
         [Header("Trigger Settings")]
@@ -29,7 +29,7 @@ namespace CradleOfLight.Player
 
         public Vector2 RespawnPosition => respawnPoint != null ? (Vector2)respawnPoint.position : (Vector2)transform.position;
 
-        /// <summary>PlayerStats lắng nghe sự kiện này để cập nhật lastSafeGroundedPos có chủ đích.</summary>
+        /// <summary>PlayerStats subscribes to this event to explicitly update lastSafeGroundedPos.</summary>
         public static event Action<GameObject, Vector2> OnRespawnPointTriggered;
 
         private void Reset()
@@ -94,7 +94,7 @@ namespace CradleOfLight.Player
             Gizmos.DrawLine(target + Vector3.left * 0.2f, target + Vector3.right * 0.2f);
             Gizmos.DrawLine(target + Vector3.down * 0.2f, target + Vector3.up * 0.2f);
 
-            // Vẽ dây nối giữa vạch EdgeCollider2D và điểm Respawn
+            // Draw connecting line between the EdgeCollider2D trigger and the Respawn point
             if (respawnPoint != null)
             {
                 Gizmos.color = new Color(pointColor.r, pointColor.g, pointColor.b, 0.5f);

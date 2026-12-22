@@ -9,10 +9,10 @@ using CradleOfLight.UI;
 namespace CradleOfLight.Environment.Interactables
 {
     /// <summary>
-    /// Bệ thờ Checkpoint (GDD 4.7 & 5.6): lướt qua hồi 100% HP/Mana + Autosave.
-    /// Khi bế tắc > 90s chuyển sang pha lê vàng cho phép bấm [F] đọc gợi ý.
-    /// Hỗ trợ chuẩn Unity Animator (Int "AltarState": 0=Inactive, 1=ActiveBlue, 2=HintGold)
-    /// cho cả phần đá bao quanh (stoneAnimator) và viên pha lê xoay giữa (crystalAnimator).
+    /// Checkpoint Altar (GDD 4.7 & 5.6): passing through restores 100% HP/Mana + Autosave.
+    /// When stuck > 90s, switches to golden crystal allowing [F] to read a hint.
+    /// Supports standard Unity Animator (Int "AltarState": 0=Inactive, 1=ActiveBlue, 2=HintGold)
+    /// for both the surrounding stone (stoneAnimator) and the center spinning crystal (crystalAnimator).
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class CheckpointAltar : MonoBehaviour, IInteractable
@@ -26,9 +26,9 @@ namespace CradleOfLight.Environment.Interactables
         [Header("Hint Tier 3 (>90s)")]
         [SerializeField] private bool isHintActive = false;
         [TextArea(2, 4)]
-        [SerializeField] private string hintText = "Ánh sáng sẽ đổi hướng khi chạm mặt pha lê cổ đại...";
+        [SerializeField] private string hintText = "Light changes direction when it strikes an ancient crystal face...";
 
-        [Header("Animation (Chuẩn Unity Animator - Int 'AltarState': 0/1/2)")]
+        [Header("Animation (Standard Unity Animator - Int 'AltarState': 0/1/2)")]
         [SerializeField] private Animator stoneAnimator;
         [SerializeField] private Animator crystalAnimator;
 
@@ -44,7 +44,7 @@ namespace CradleOfLight.Environment.Interactables
         private bool isActivated = false;
         private float lastSaveTimestamp = -10f;
 
-        /// <summary>PlayerStats đăng ký event này để gọi RestoreFullStats().</summary>
+        /// <summary>PlayerStats subscribes to this event to invoke RestoreFullStats().</summary>
         public static event Action<GameObject, Vector3> OnCheckpointReached;
 
         public string InteractionPrompt => isHintActive ? "Read Hint" : string.Empty;
@@ -83,7 +83,7 @@ namespace CradleOfLight.Environment.Interactables
 
             OnCheckpointReached?.Invoke(other.gameObject, RespawnPosition);
 
-            // Chống spam Autosave liên tục nếu người chơi đi qua lại trong 2 giây
+            // Prevent Autosave spam if the player passes back and forth within 2 seconds
             if (Time.unscaledTime - lastSaveTimestamp >= 2.0f)
             {
                 lastSaveTimestamp = Time.unscaledTime;
@@ -95,15 +95,15 @@ namespace CradleOfLight.Environment.Interactables
                 }
             }
 
-            Debug.Log($"[CheckpointAltar] Kích hoạt Checkpoint: {checkpointID} tại {RespawnPosition}");
+            Debug.Log($"[CheckpointAltar] Activated Checkpoint: {checkpointID} at {RespawnPosition}");
         }
 
-        [ContextMenu("Test: Activate Hint Mode (Bế tắc > 90s)")]
+        [ContextMenu("Test: Activate Hint Mode (Stuck > 90s)")]
         public void ActivateHintMode()
         {
             isHintActive = true;
             UpdateVisuals();
-            Debug.Log($"[CheckpointAltar] {checkpointID} bật lửa vàng Gợi ý Cấp 3!");
+            Debug.Log($"[CheckpointAltar] {checkpointID} activated Tier 3 golden hint flame!");
         }
 
         public void ClearHintMode()
@@ -113,14 +113,14 @@ namespace CradleOfLight.Environment.Interactables
             UpdateVisuals();
         }
 
-        [ContextMenu("Test: Interact [F] (Đọc gợi ý)")]
+        [ContextMenu("Test: Interact [F] (Read Hint)")]
         public void Interact()
         {
             if (!isHintActive) return;
 
             if (DialogueUI.Instance != null)
             {
-                DialogueUI.Instance.ShowDialogue("Cổ Ngữ Bệ Thờ", hintText);
+                DialogueUI.Instance.ShowDialogue("Altar Inscription", hintText);
             }
             else
             {

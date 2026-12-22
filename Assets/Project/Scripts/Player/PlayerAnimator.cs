@@ -5,15 +5,15 @@ using CradleOfLight.Core;
 namespace CradleOfLight.Player
 {
     /// <summary>
-    /// Module SRP chuyên phụ trách Animation & hướng xoay hình ảnh (Visuals) của Tinh linh:
-    /// - Lắng nghe các event từ PlayerMovement, PlayerAbilities, PlayerCombat, PlayerStats để điều khiển Animator.
-    /// - Xoay visualRoot 360 độ theo hướng Launch (mà không cần vẽ thêm sprite hướng khác).
-    /// - Chạy mượt Aim animation theo UnscaledTime trong Bullet Time và tự dừng khi Pause.
-    /// - An toàn khi chưa gán Animator hoặc mới tạo một phần Parameter (không spam warning Console).
+    /// SRP module dedicated to the Wisp's Animation and visual rotation (Visuals):
+    /// - Listens to events from PlayerMovement, PlayerAbilities, PlayerCombat, and PlayerStats to drive the Animator.
+    /// - Rotates visualRoot 360 deg along the Launch direction without needing extra directional sprites.
+    /// - Runs Aim animations smoothly in UnscaledTime during Bullet Time and pauses automatically when Paused.
+    /// - Safe when Animator is unassigned or only a subset of Parameters exist (no Console warning spam).
     /// </summary>
     public class PlayerAnimator : MonoBehaviour
     {
-        // Tên Parameter chuẩn dùng trong Animator Controller
+        // Standard Parameter names used in the Animator Controller
         public const string ParamSpeedX = "SpeedX";
         public const string ParamVelocityY = "VelocityY";
         public const string ParamIsMoving = "IsMoving";
@@ -63,10 +63,10 @@ namespace CradleOfLight.Player
         [SerializeField, Min(0.01f)] private float moveSpeedThreshold = 0.15f;
         [SerializeField] private bool useUnscaledTimeDuringBulletTime = true;
 
-        [Header("Launch 360° Visual Rotation")]
+        [Header("Launch 360 deg Visual Rotation")]
         [SerializeField] private bool rotateVisualOnLaunch = true;
         [SerializeField] private bool followVelocityDuringLaunch = true;
-        [Tooltip("Giữ trạng thái xoay & IsLaunching cho đến khi vận tốc Y rơi xuống dưới ngưỡng này (sau khi hết 0.35s Launch).")]
+        [Tooltip("Keeps visual rotation and IsLaunching active until Y velocity drops below this threshold (after the 0.35s Launch ends).")]
         [SerializeField] private float launchArcEndVelocityY = -0.01f;
         [SerializeField, Min(60f)] private float launchRotationSpeed = 1080f;
         [SerializeField, Min(60f)] private float resetRotationSpeed = 720f;
@@ -120,7 +120,7 @@ namespace CradleOfLight.Player
             UpdateVisualRotation();
         }
 
-        /// <summary>Làm mới danh sách Parameter hiện có trong Animator Controller (gọi lại nếu đổi Controller lúc runtime).</summary>
+        /// <summary>Refreshes the cached list of Parameters in the Animator Controller (call again if swapped at runtime).</summary>
         public void RefreshAnimatorParameters()
         {
             availableParamHashes.Clear();
@@ -289,7 +289,7 @@ namespace CradleOfLight.Player
                         movement?.SetFacingDirection(launchFacingDirection);
                     }
 
-                    // Giữ thành phần X tối thiểu theo vận tốc ngang ban đầu của Launch để tránh bị phanh ngang làm góc Atan2 giật thẳng lên 90°
+                    // Preserve a minimum X component based on initial Launch horizontal speed so horizontal braking does not snap Atan2 straight to 90 deg
                     float effectiveX = Mathf.Max(Mathf.Abs(vel.x), launchInitialSpeedX);
                     Vector2 curvedDir = new Vector2(launchFacingDirection * effectiveX, vel.y);
                     if (curvedDir.sqrMagnitude > 0.0001f)
@@ -303,7 +303,7 @@ namespace CradleOfLight.Player
                 return;
             }
 
-            // Trả mượt góc xoay về 0 độ sau khi kết thúc Launch
+            // Smoothly return visual rotation to 0 deg after Launch ends
             if (Quaternion.Angle(visualRoot.localRotation, Quaternion.identity) > 0.1f)
             {
                 visualRoot.localRotation = Quaternion.RotateTowards(
@@ -411,7 +411,7 @@ namespace CradleOfLight.Player
 
         private void HandleLaunchEnded()
         {
-            // Giữ isInLaunchArc cho tới khi VelocityY < launchArcEndVelocityY (đỉnh parabol) rồi LateUpdate mới trả mượt góc về 0 độ
+            // Keep isInLaunchArc active until VelocityY < launchArcEndVelocityY (parabolic apex), then LateUpdate smoothly resets rotation to 0 deg
         }
 
         private void HandleDamaged()

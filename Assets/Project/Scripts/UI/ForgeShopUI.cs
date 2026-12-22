@@ -11,9 +11,9 @@ using CradleOfLight.Upgrades;
 namespace CradleOfLight.UI
 {
     /// <summary>
-    /// Giao diện Lò rèn Boran (MEC-07):
-    /// - Khi đã cứu Boran (hoặc bật demoUnlockForge): hiện 8 gói nâng cấp, trừ LS & áp chỉ số tức thì.
-    /// - Khi chưa cứu Boran: hiện bảng khóa + tooltip gợi ý giải cứu Boran ở LVL-02.
+    /// Boran's Forge shop UI (MEC-07):
+    /// - When Boran is rescued (or demoUnlockForge is enabled): displays 8 upgrades, deducts LS, and applies stats immediately.
+    /// - When Boran is not yet rescued: displays the locked panel with a hint to rescue Boran in LVL-02.
     /// </summary>
     public class ForgeShopUI : MonoBehaviour
     {
@@ -38,7 +38,7 @@ namespace CradleOfLight.UI
         [Header("Locked Tooltip Default")]
         [TextArea(2, 3)]
         [SerializeField] private string defaultLockedMessage =
-            "Lò rèn đã nguội lạnh...\nHãy tìm và giải cứu Thợ rèn Boran bị giam giữ trong Hẻm Núi Thì Thầm (LVL-02) để mở khóa nâng cấp!";
+            "The forge has gone cold...\nFind and rescue Blacksmith Boran trapped in the Whispering Caverns (LVL-02) to unlock upgrades!";
 
         private readonly List<ForgeUpgradeSlotUI> spawnedSlots = new List<ForgeUpgradeSlotUI>();
         private UpgradeManager currentManager;
@@ -76,7 +76,7 @@ namespace CradleOfLight.UI
             }
         }
 
-        /// <summary>Mở giao diện Lò rèn (được BoranNPC gọi khi bấm [F]).</summary>
+        /// <summary>Opens the Forge UI (called by BoranNPC when pressing [F]).</summary>
         public void OpenShop(UpgradeManager mgr, bool isBoranRescued)
         {
             currentManager = mgr != null ? mgr : UpgradeManager.Instance;
@@ -86,7 +86,7 @@ namespace CradleOfLight.UI
             LockPlayerControl(true);
 
             if (shopPanel != null) shopPanel.SetActive(true);
-            if (titleText != null) titleText.text = isBoranRescued ? "LÒ RÈN ÁNH SÁNG — BORAN" : "LÒ RÈN ĐÃ TẮT LỬA";
+            if (titleText != null) titleText.text = isBoranRescued ? "FORGE OF LIGHT - BORAN" : "EXTINGUISHED FORGE";
             if (feedbackText != null) feedbackText.text = string.Empty;
 
             if (unlockedContentRoot != null) unlockedContentRoot.SetActive(isBoranRescued);
@@ -139,7 +139,7 @@ namespace CradleOfLight.UI
             {
                 if (feedbackText != null)
                 {
-                    feedbackText.text = $"Đã rèn thành công: {item.upgradeName}!";
+                    feedbackText.text = $"Successfully forged: {item.upgradeName}!";
                 }
             }
             else if (currentManager.CanPurchase(item, out string failReason) == false)
@@ -179,7 +179,7 @@ namespace CradleOfLight.UI
         {
             if (currentShardsText != null)
             {
-                currentShardsText.text = $"Mảnh Sáng: {GetCurrentShards()} LS";
+                currentShardsText.text = $"Light Shards: {GetCurrentShards()} LS";
             }
         }
 
@@ -201,7 +201,7 @@ namespace CradleOfLight.UI
 
         [ContextMenu("Test: Open Shop (Unlocked - 8 Items)")]
         private void TestOpenUnlocked() => OpenShop(UpgradeManager.Instance, true);
-        [ContextMenu("Test: Open Shop (Locked - Chưa cứu Boran)")]
+        [ContextMenu("Test: Open Shop (Locked - Boran Not Rescued)")]
         private void TestOpenLocked() => OpenShop(UpgradeManager.Instance, false);
     }
 }

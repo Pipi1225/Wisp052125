@@ -10,9 +10,9 @@ using WindZone = CradleOfLight.Environment.Puzzles.WindZone;
 namespace CradleOfLight.Projectiles
 {
     /// <summary>
-    /// Thực thể Đạn Ánh Sáng di chuyển bằng Physics2D.CircleCast:
-    /// phản xạ tối đa 3 lần qua MirrorSurface, lần va chạm thứ 4 tự nổ AOE 1.5u (QA-PHY-01),
-    /// triệt tiêu EnemyProjectile, bị uốn cong bởi WindZone và hỗ trợ nâng cấp Lò rèn Boran.
+    /// Light Projectile entity driven by Physics2D.CircleCast:
+    /// reflects up to 3 times off MirrorSurface, explodes in a 1.5u AOE on the 4th hit (QA-PHY-01),
+    /// cancels EnemyProjectile mid-air, bends inside WindZone, and supports Boran's Forge upgrades.
     /// </summary>
     [RequireComponent(typeof(CircleCollider2D))]
     public class LightProjectile : MonoBehaviour
@@ -83,7 +83,7 @@ namespace CradleOfLight.Projectiles
             WindZone.OnProjectileWindDeflect -= HandleWindDeflect;
         }
 
-        /// <summary>Khởi tạo hướng bay, cấu hình SO và các cờ nâng cấp từ PlayerCombat.</summary>
+        /// <summary>Initializes flight direction, SO config, and upgrade flags from PlayerCombat.</summary>
         public void Initialize(Vector2 dir, ProjectileDataSO cfg, bool empowered = false, bool burst = false)
         {
             if (cfg != null) config = cfg;
@@ -124,7 +124,7 @@ namespace CradleOfLight.Projectiles
             FixedUpdateSweep();
         }
 
-        /// <summary>Quét CircleCast2D dọc quãng đường mỗi bước vật lý để chống xuyên gương/tường.</summary>
+        /// <summary>Sweeps Physics2D.CircleCast along each physics step to prevent tunneling through mirrors/walls.</summary>
         public void FixedUpdateSweep()
         {
             float speed = config != null ? config.baseSpeed : 16.0f;
@@ -159,7 +159,7 @@ namespace CradleOfLight.Projectiles
                     break;
                 }
 
-                // Di chuyển tới điểm va chạm
+                // Move to the impact point
                 float travelDist = Mathf.Max(0f, validHit.distance);
                 currentPos += moveDirection * travelDist;
                 transform.position = currentPos;
@@ -178,7 +178,7 @@ namespace CradleOfLight.Projectiles
             }
         }
 
-        /// <summary>Phản xạ quang học qua mặt gương; lần chạm thứ 4 (bounceCount >= maxBounceLimit) nổ AOE 1.5u.</summary>
+        /// <summary>Optically reflects off a mirror surface; explodes in a 1.5u AOE on the 4th hit (bounceCount >= maxBounceLimit).</summary>
         public void Reflect(Vector2 hitNormal)
         {
             int maxBounces = config != null ? config.maxBounceLimit : 3;
@@ -194,13 +194,13 @@ namespace CradleOfLight.Projectiles
             UpdateVisualRotation();
         }
 
-        /// <summary>Nổ AOE gây sát thương cho mọi IDamageable trong bán kính baseExplosionRadius (1.5u) và hủy đạn.</summary>
+        /// <summary>Triggers an AOE explosion damaging all IDamageable targets within baseExplosionRadius (1.5u) and destroys the projectile.</summary>
         public void Explode()
         {
             ExplodeInternal(null);
         }
 
-        /// <summary>Cộng vector lệch hướng từ WindZone (uốn cong quỹ đạo đạn theo gió).</summary>
+        /// <summary>Adds a deflection vector from WindZone (curving projectile trajectory with the wind).</summary>
         public void ApplyWindForce(Vector2 windDelta)
         {
             if (isDestroyed || windDelta.sqrMagnitude <= 0f) return;
@@ -214,7 +214,7 @@ namespace CradleOfLight.Projectiles
             Collider2D hitCol = hit.collider;
             int hitLayer = hitCol.gameObject.layer;
 
-            // 1. Khung viền gương -> Hấp thụ đạn, không phản xạ
+            // 1. Mirror frame -> Absorbs projectile without reflection
             if (mirrorFrameLayer >= 0 && hitLayer == mirrorFrameLayer)
             {
                 if (hasRadiantBurst) Explode();
@@ -222,7 +222,7 @@ namespace CradleOfLight.Projectiles
                 return false;
             }
 
-            // 2. Mặt kính phản xạ -> Phản xạ i = r (hoặc nổ ở lần chạm thứ 4)
+            // 2. Reflective mirror surface -> Reflects (i = r) or explodes on the 4th hit
             bool isMirrorSurface = (mirrorSurfaceLayer >= 0 && hitLayer == mirrorSurfaceLayer);
             ReflectionMirror mirror = isMirrorSurface
                 ? hitCol.GetComponentInParent<ReflectionMirror>()
@@ -238,7 +238,7 @@ namespace CradleOfLight.Projectiles
                 return !isDestroyed;
             }
 
-            // 3. Đạn kẻ địch -> Triệt tiêu đạn địch trên không
+            // 3. Enemy projectile -> Neutralizes enemy shot mid-air
             if (enemyProjectileLayer >= 0 && hitLayer == enemyProjectileLayer)
             {
                 hasHitValidTarget = true;
@@ -250,7 +250,7 @@ namespace CradleOfLight.Projectiles
                 return false;
             }
 
-            // 4. Mục tiêu nhận sát thương / kích hoạt (EnemyBase, BossBase, EnergyPylon, RadiantBloom, ShadowCage)
+            // 4. Damageable / activatable target (EnemyBase, BossBase, EnergyPylon, RadiantBloom, ShadowCage)
             IDamageable damageable = hitCol.GetComponent<IDamageable>() ?? hitCol.GetComponentInParent<IDamageable>();
             if (damageable != null)
             {
@@ -262,7 +262,7 @@ namespace CradleOfLight.Projectiles
                 return false;
             }
 
-            // 5. Địa hình / vật cản cứng (bỏ qua Trigger khác không phải IDamageable/Mirror/EnemyProjectile)
+            // 5. Solid terrain / obstacle (ignores other triggers that are not IDamageable/Mirror/EnemyProjectile)
             if (hitCol.isTrigger)
             {
                 currentPos += moveDirection * surfaceSkinOffset;
@@ -345,7 +345,7 @@ namespace CradleOfLight.Projectiles
                 if (col == null || col.gameObject == gameObject) continue;
                 if (col.CompareTag("Player")) continue;
 
-                // Bỏ qua các vùng trigger không liên quan (RoomController, WindZone, CheckpointAltar...)
+                // Ignore unrelated trigger zones (RoomController, WindZone, CheckpointAltar...)
                 if (col.isTrigger)
                 {
                     int layer = col.gameObject.layer;

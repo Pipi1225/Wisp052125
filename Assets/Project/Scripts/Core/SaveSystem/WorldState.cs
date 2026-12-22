@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace CradleOfLight.Core.SaveSystem
 {
     /// <summary>
-    /// Quản lý trạng thái thế giới lúc chạy game (RAM) bằng HashSet để tra cứu O(1).
+    /// Manages runtime world state in memory (RAM) using HashSets for O(1) lookups.
     /// </summary>
     public class WorldState
     {

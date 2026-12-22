@@ -39,7 +39,7 @@ namespace CradleOfLight.Core.SaveSystem
         public GameSaveData CurrentData => currentData;
         public WorldState WorldState => worldState;
 
-        /// <summary>HUDController đăng ký sự kiện này để hiện icon đốm sáng xoay 1.5s.</summary>
+        /// <summary>HUDController subscribes to this event to display the spinning light orb icon for 1.5s.</summary>
         public event Action OnAutosaveTriggered;
 
         private void Awake()
@@ -105,7 +105,7 @@ namespace CradleOfLight.Core.SaveSystem
 
             if (!File.Exists(filePath))
             {
-                Debug.LogWarning($"[SaveManager] Slot {clamped} không tồn tại, tạo dữ liệu mới.");
+                Debug.LogWarning($"[SaveManager] Slot {clamped} does not exist; creating fresh save data.");
                 currentData = new GameSaveData { saveSlotIndex = clamped };
                 worldState.LoadFromSaveData(currentData);
                 return currentData;
@@ -114,14 +114,14 @@ namespace CradleOfLight.Core.SaveSystem
             GameSaveData loaded = ReadDataFromDisk(filePath, out bool corrupted);
             if (corrupted || loaded == null)
             {
-                Debug.LogError($"[SaveManager] File save slot {clamped} bị hỏng định dạng!");
+                Debug.LogError($"[SaveManager] Save slot {clamped} file is corrupted!");
                 return null;
             }
 
             loaded.saveSlotIndex = clamped;
             currentData = loaded;
             worldState.LoadFromSaveData(currentData);
-            Debug.Log($"[SaveManager] Loaded slot {clamped} thành công (Scene: {currentData.currentSceneName}).");
+            Debug.Log($"[SaveManager] Loaded slot {clamped} successfully (Scene: {currentData.currentSceneName}).");
             return currentData;
         }
 
@@ -133,11 +133,11 @@ namespace CradleOfLight.Core.SaveSystem
                 try
                 {
                     File.Delete(filePath);
-                    Debug.Log($"[SaveManager] Đã xóa save slot {slotIndex}.");
+                    Debug.Log($"[SaveManager] Deleted save slot {slotIndex}.");
                 }
                 catch (Exception e)
                 {
-                    Debug.LogError($"[SaveManager] Lỗi xóa slot {slotIndex}: {e.Message}");
+                    Debug.LogError($"[SaveManager] Failed to delete slot {slotIndex}: {e.Message}");
                 }
             }
         }
@@ -171,7 +171,7 @@ namespace CradleOfLight.Core.SaveSystem
             return summary;
         }
 
-        /// <summary>Tìm slot hợp lệ được lưu gần nhất cho nút Continue ở MainMenuUI (trả -1 nếu trống).</summary>
+        /// <summary>Finds the most recently saved valid slot for the MainMenuUI Continue button (returns -1 if none).</summary>
         public int GetMostRecentValidSlot()
         {
             int bestSlot = -1;
@@ -239,7 +239,7 @@ namespace CradleOfLight.Core.SaveSystem
             }
             catch (Exception e)
             {
-                Debug.LogError($"[SaveManager] Lỗi đọc/giải mã save file '{filePath}': {e.Message}");
+                Debug.LogError($"[SaveManager] Failed to read/decrypt save file '{filePath}': {e.Message}");
                 isCorrupted = true;
                 return null;
             }
@@ -268,7 +268,7 @@ namespace CradleOfLight.Core.SaveSystem
             return Encoding.UTF8.GetString(dataBytes);
         }
 
-        // ==================== CONTEXT MENU TEST NHANH (PHASE 2 QA) ====================
+        // ==================== QUICK CONTEXT MENU TESTS (PHASE 2 QA) ====================
 
         [ContextMenu("Debug: Print All 3 Save Slots Summary")]
         private void DebugPrintAllSlots()
@@ -278,11 +278,11 @@ namespace CradleOfLight.Core.SaveSystem
                 SaveSlotSummary s = GetSlotSummary(i);
                 if (!s.exists)
                 {
-                    Debug.Log($"[SaveManager] Slot {i}: [TRỐNG] ({GetSlotFilePath(i)})");
+                    Debug.Log($"[SaveManager] Slot {i}: [EMPTY] ({GetSlotFilePath(i)})");
                 }
                 else if (s.isCorrupted)
                 {
-                    Debug.LogWarning($"[SaveManager] Slot {i}: [FILE HỎNG] ({GetSlotFilePath(i)})");
+                    Debug.LogWarning($"[SaveManager] Slot {i}: [CORRUPTED FILE] ({GetSlotFilePath(i)})");
                 }
                 else
                 {
