@@ -2990,7 +2990,7 @@ MonoBehaviour:
   moveSpeed: 4.5
   accelTime: 0.15
   decelTime: 0.1
-  jumpForce: 12
+  jumpForce: 13
   gravity: 25
   coyoteDuration: 0.1
   jumpBufferDuration: 0.073
