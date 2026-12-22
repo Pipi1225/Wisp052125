@@ -4348,8 +4348,8 @@ MonoBehaviour:
   muteMasterToggle: {fileID: 713314769}
   screenShakeToggle: {fileID: 2141896601}
   codexContentText: {fileID: 1419465915}
-  mainMenuBGM: {fileID: 0}
-  buttonClickSFX: {fileID: 0}
+  mainMenuBGM: {fileID: 11400000, guid: 43736890a6031874295e723b2552394a, type: 2}
+  buttonClickSFX: {fileID: 11400000, guid: d0a49a3a30346224bb7fd3ab549f53f4, type: 2}
 --- !u!1 &898852914
 GameObject:
   m_ObjectHideFlags: 0

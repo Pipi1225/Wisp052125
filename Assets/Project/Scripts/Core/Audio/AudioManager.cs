@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using CradleOfLight.Core.SaveSystem;
+using CradleOfLight.Enemies.Base;
 
 namespace CradleOfLight.Core.Audio
 {
@@ -22,6 +24,11 @@ namespace CradleOfLight.Core.Audio
         [Header("Default BGM (Auto-plays when starting Gameplay)")]
         [SerializeField] private SoundData defaultBGM;
         [SerializeField] private string mainMenuSceneName = "MainMenu";
+
+        [Header("Purified Wind / Hub BGM (M09.06)")]
+        [SerializeField] private SoundData purifiedWindBGM;
+        [SerializeField] private string hubSceneName = "AREA02_TheCradle_Hub";
+        [SerializeField] private string purifiedAreaID = "AREA_Wind";
 
         [Header("Audio Sources & Filters")]
         [SerializeField] private AudioSource bgmSource;
@@ -64,11 +71,13 @@ namespace CradleOfLight.Core.Audio
         private void OnEnable()
         {
             SceneManager.sceneLoaded += HandleSceneLoaded;
+            BossBase.OnBossDefeated += HandleBossDefeated;
         }
 
         private void OnDisable()
         {
             SceneManager.sceneLoaded -= HandleSceneLoaded;
+            BossBase.OnBossDefeated -= HandleBossDefeated;
         }
 
         private void Start()
@@ -80,10 +89,12 @@ namespace CradleOfLight.Core.Audio
             }
 
             // Do not override MainMenu music when starting the game from MainMenu.unity
-            bool inMainMenu = IsMainMenuScene(SceneManager.GetActiveScene().name);
-            if (!inMainMenu && defaultBGM != null && !bgmSource.isPlaying)
+            string activeScene = SceneManager.GetActiveScene().name;
+            bool inMainMenu = IsMainMenuScene(activeScene);
+            if (!inMainMenu && !bgmSource.isPlaying)
             {
-                PlayBGM(defaultBGM, 1.0f);
+                SoundData startBgm = ResolveSceneBGM(activeScene);
+                if (startBgm != null) PlayBGM(startBgm, 1.0f);
             }
         }
 
@@ -97,13 +108,49 @@ namespace CradleOfLight.Core.Audio
                 SetLowPassFilter(false);
                 ApplyBgmVolume();
             }
-            else if (wasInMainMenu && defaultBGM != null)
+            else
             {
-                // Transitioning from MainMenu into Gameplay -> smoothly crossfade to default gameplay BGM
-                PlayBGM(defaultBGM, 1.5f);
+                SoundData desiredBgm = ResolveSceneBGM(scene.name);
+                if (desiredBgm != null && (wasInMainMenu || bgmSource.clip != desiredBgm.clip))
+                {
+                    // Smoothly crossfade when entering gameplay from MainMenu or entering purified Hub
+                    float fade = (desiredBgm == purifiedWindBGM) ? 2.0f : 1.5f;
+                    PlayBGM(desiredBgm, fade);
+                }
             }
 
             wasInMainMenu = isNowMainMenu;
+        }
+
+        private void HandleBossDefeated(BossBase boss)
+        {
+            if (boss == null || purifiedWindBGM == null) return;
+            if (!string.IsNullOrEmpty(purifiedAreaID) &&
+                string.Equals(boss.AreaID, purifiedAreaID, StringComparison.OrdinalIgnoreCase))
+            {
+                PlayBGM(purifiedWindBGM, 2.0f);
+            }
+        }
+
+        private SoundData ResolveSceneBGM(string sceneName)
+        {
+            if (purifiedWindBGM != null &&
+                !string.IsNullOrEmpty(hubSceneName) &&
+                string.Equals(sceneName, hubSceneName, StringComparison.OrdinalIgnoreCase) &&
+                IsWindAreaPurified())
+            {
+                return purifiedWindBGM;
+            }
+
+            return defaultBGM;
+        }
+
+        private bool IsWindAreaPurified()
+        {
+            return !string.IsNullOrEmpty(purifiedAreaID) &&
+                   SaveManager.Instance != null &&
+                   SaveManager.Instance.WorldState != null &&
+                   SaveManager.Instance.WorldState.IsAreaPurified(purifiedAreaID);
         }
 
         private bool IsMainMenuScene(string sceneName)

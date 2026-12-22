@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using CradleOfLight.Core.Audio;
 using CradleOfLight.Core.SaveSystem;
 using CradleOfLight.Environment.Interactables;
 using CradleOfLight.Environment.Interfaces;
@@ -39,6 +40,15 @@ namespace CradleOfLight.Core
         [SerializeField] private float clearedLightIntensity = 0.85f;
         [SerializeField] private GameObject darkMistOverlay;
         [SerializeField] private ParticleSystem purifyRoomVFX;
+
+        [Header("Room BGM Override (Optional - e.g. Boss Arena)")]
+        [SerializeField] private SoundData roomBGM;
+        [Tooltip("Optional BGM played after this room is cleared or when re-entering after purification.")]
+        [SerializeField] private SoundData clearedRoomBGM;
+        [Tooltip("Optional purified Area ID (e.g. 'AREA_Wind'). If already purified in Save, plays clearedRoomBGM instead of roomBGM.")]
+        [SerializeField] private string purifiedCheckAreaID = "";
+        [SerializeField] private float bgmFadeDuration = 1.5f;
+        [SerializeField] private bool restoreDefaultBgmOnExit = true;
 
         private bool isPlayerInside = false;
         private float stuckTimer = 0f;
@@ -87,6 +97,8 @@ namespace CradleOfLight.Core
                 SaveManager.Instance.WorldState.RegisterRoomExplored(roomID);
             }
 
+            TriggerRoomEnterBGM();
+
             Debug.Log($"[RoomController] Entered room: {roomID}");
         }
 
@@ -99,6 +111,11 @@ namespace CradleOfLight.Core
                 OnHintTier2Changed?.Invoke(this, false);
             }
 
+            if (restoreDefaultBgmOnExit && roomBGM != null && AudioManager.Instance != null && AudioManager.Instance.DefaultBGM != null)
+            {
+                AudioManager.Instance.PlayBGM(AudioManager.Instance.DefaultBGM, bgmFadeDuration);
+            }
+
             // EventNPC rule (GDD 3.1 / QA-QST-01): leaving room without rescuing -> Missed
             foreach (var npc in roomEventNPCs)
             {
@@ -109,6 +126,28 @@ namespace CradleOfLight.Core
             }
 
             Debug.Log($"[RoomController] Exited room: {roomID}");
+        }
+
+        private void TriggerRoomEnterBGM()
+        {
+            if (AudioManager.Instance == null) return;
+
+            bool areaAlreadyPurified = !string.IsNullOrEmpty(purifiedCheckAreaID) &&
+                                       SaveManager.Instance != null &&
+                                       SaveManager.Instance.WorldState != null &&
+                                       SaveManager.Instance.WorldState.IsAreaPurified(purifiedCheckAreaID);
+
+            if (isCleared || areaAlreadyPurified)
+            {
+                if (clearedRoomBGM != null)
+                {
+                    AudioManager.Instance.PlayBGM(clearedRoomBGM, bgmFadeDuration);
+                }
+            }
+            else if (roomBGM != null)
+            {
+                AudioManager.Instance.PlayBGM(roomBGM, bgmFadeDuration);
+            }
         }
 
         [ContextMenu("Test: Register Missed Shot (+1)")]
@@ -191,6 +230,11 @@ namespace CradleOfLight.Core
             if (roomAmbientLight != null) roomAmbientLight.intensity = clearedLightIntensity;
             if (darkMistOverlay != null) darkMistOverlay.SetActive(false);
             if (purifyRoomVFX != null) purifyRoomVFX.Play();
+
+            if (clearedRoomBGM != null && AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayBGM(clearedRoomBGM, 2.0f);
+            }
 
             // Award 5 Light Shards
             if (clearRewardShards > 0)
