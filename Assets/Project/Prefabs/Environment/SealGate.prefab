@@ -81,7 +81,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 1580457911
   m_SortingLayer: 3
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 6c6e10c0f24be3a4985c6cd7426d813e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -212,6 +212,7 @@ MonoBehaviour:
   isOpen: 0
   gateDoorTransform: {fileID: 6512033197045843160}
   barrierCollider: {fileID: 7429309612111147845}
+  keepColliderWhenOpen: 0
   openOffset: {x: 0, y: 3, z: 0}
   slideSpeed: 4
   gateAnimator: {fileID: 1698094336331583522}
