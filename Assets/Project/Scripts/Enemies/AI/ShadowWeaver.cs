@@ -7,14 +7,14 @@ using CradleOfLight.Projectiles;
 namespace CradleOfLight.Enemies.AI
 {
     /// <summary>
-    /// Nhện bóng tối phục kích trên trần hang (LVL-03):
-    /// - Không khiên (1 đạn tiêu diệt ngay, EnemyBase.Die() tự chạy deathVFX).
-    /// - Ngủ trên trần (IsSleeping). Khi Player vào cột cảm biến bên dưới (ceilingSensor) ->
-    ///   bắn Trigger Detect và thả dây tơ lao thẳng xuống ngang cao độ Y của Player.
-    /// - Chạm cao độ mục tiêu -> lơ lửng (IsHovering), kích hoạt Trigger Shoot theo chu kỳ.
-    ///   Clip Shoot gọi Animation Event TriggerShoot() ở frame bắn tơ và EndShoot() ở frame cuối.
-    /// - Mất dấu Player sau returnToCeilingDelay -> thu dây leo lên trần (IsRetracting -> IsSleeping).
-    /// - Sợi tơ dùng riêng 1 GameObject có SpriteRenderer (tự cấu hình Draw Mode = Tiled, Pivot Bottom-Center trên Prefab).
+    /// Ceiling-ambush shadow spider enemy (LVL-03):
+    /// - No shadow shield (defeated in 1 hit; EnemyBase.Die() triggers deathVFX automatically).
+    /// - Sleeps on the ceiling (IsSleeping). When the Player enters the vertical sensor below (ceilingSensor),
+    ///   fires the Detect trigger and drops down toward the Player's Y position.
+    /// - Upon reaching the target ambush height, rises slightly and hovers (IsHovering), periodically triggering Shoot.
+    ///   The Shoot clip invokes Animation Events TriggerShoot() on the release frame and EndShoot() at the end of the clip.
+    /// - After losing sight of the Player for returnToCeilingDelay, retracts back up to the ceiling (IsRetracting -> IsSleeping).
+    /// - Uses a dedicated silk SpriteRenderer GameObject (configured with Draw Mode = Tiled on the Prefab).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
     public class ShadowWeaver : EnemyBase
@@ -29,11 +29,11 @@ namespace CradleOfLight.Enemies.AI
 
         [Header("Ambush & Hover Settings (GDD MEC-05)")]
         [SerializeField] private float dropSpeed = 15.0f;
-        [Tooltip("Dừng cao hơn vị trí Y của Player bao nhiêu unit khi lao xuống phục kích.")]
+        [Tooltip("How many units above the Player's Y position to stop when dropping for an ambush.")]
         [SerializeField, Min(0f)] private float dropStopOffsetAbovePlayer = 0.8f;
-        [Tooltip("Sau khi lao xuống điểm phục kích, nhện sẽ thu dây nhích lên cao hơn bao nhiêu unit để lơ lửng bắn tơ.")]
+        [Tooltip("How many units to reel upward after reaching the ambush point before hovering and shooting.")]
         [SerializeField, Min(0f)] private float postDropRiseHeight = 1.8f;
-        [Tooltip("Tốc độ kéo dây nhích lên vị trí lơ lửng sau cú phục kích.")]
+        [Tooltip("Speed used to reel upward to the hover height after the drop ambush.")]
         [SerializeField, Min(0.1f)] private float postDropRiseSpeed = 5.5f;
         [SerializeField] private float retractSpeed = 5.0f;
         [SerializeField] private float returnToCeilingDelay = 5.0f;
@@ -55,17 +55,17 @@ namespace CradleOfLight.Enemies.AI
         [SerializeField] private string shootTriggerName = "Shoot";
 
         [Header("Hitbox Colliders")]
-        [Tooltip("Collider dùng cho các trạng thái bình thường (Idle / Hover / Shoot / Retract) — VD: CapsuleCollider2D gọn.")]
+        [Tooltip("Collider used during normal states (Idle / Hover / Shoot / Retract), e.g., a compact CapsuleCollider2D.")]
         [SerializeField] private Collider2D defaultBodyCollider;
-        [Tooltip("Collider dùng riêng lúc đang Detect / Dropping (chân nhện dang rộng) — VD: CircleCollider2D.")]
+        [Tooltip("Collider used exclusively while Detecting / Dropping (legs flared wide), e.g., a CircleCollider2D.")]
         [SerializeField] private Collider2D dropBodyCollider;
 
         [Header("Ceiling Sensor & Silk Visual")]
-        [Tooltip("BoxCollider2D (Is Trigger = true) kéo dài dọc xuống phía dưới nhện để phát hiện Player.")]
+        [Tooltip("Trigger BoxCollider2D extending downward beneath the spider to detect the Player.")]
         [SerializeField] private BoxCollider2D ceilingSensor;
-        [Tooltip("SpriteRenderer của GameObject sợi tơ riêng (tự cấu hình Draw Mode = Tiled, Pivot Top-Center trên Prefab).")]
+        [Tooltip("SpriteRenderer of the dedicated silk thread GameObject (configure Draw Mode = Tiled and Pivot Top-Center on the Prefab).")]
         [SerializeField] private SpriteRenderer silkRenderer;
-        [Tooltip("Độ lệch Y điểm cắm đầu dưới sợi tơ so với tâm ShadowWeaver (0 = cắm thẳng vào giữa thân, che sau Visuals).")]
+        [Tooltip("Vertical Y offset of the silk thread's bottom anchor relative to ShadowWeaver's center (0 = center of body, hidden behind Visuals).")]
         [SerializeField] private float silkBottomOffsetY = 0f;
         [SerializeField] private Transform firePoint;
         [SerializeField] private GameObject enemyProjectilePrefab;
@@ -165,7 +165,7 @@ namespace CradleOfLight.Enemies.AI
                 return ceilingSensor.bounds.Contains(playerTransform.position);
             }
 
-            // Fallback nếu chưa gán ceilingSensor: cột rộng 2.5u dọc xuống maxDropDistance
+            // Fallback when ceilingSensor is unassigned: 2.5u-wide column extending down by maxDropDistance
             float dx = Mathf.Abs(playerTransform.position.x - transform.position.x);
             float dy = transform.position.y - playerTransform.position.y;
             return dx <= 1.25f && dy >= 0f && dy <= maxDropDistance;
@@ -249,7 +249,7 @@ namespace CradleOfLight.Enemies.AI
         }
 
         /// <summary>
-        /// Gọi từ Animation Event tại đúng frame nhả tơ trong clip Shoot.
+        /// Invoked by an Animation Event on the exact web release frame of the Shoot clip.
         /// </summary>
         public void TriggerShoot()
         {
@@ -258,7 +258,7 @@ namespace CradleOfLight.Enemies.AI
         }
 
         /// <summary>
-        /// Gọi từ Animation Event ở frame cuối clip Shoot để kết thúc đòn bắn và đếm lại chu kỳ nghỉ.
+        /// Invoked by an Animation Event near the end of the Shoot clip to finish attacking and restart the cooldown.
         /// </summary>
         public void EndShoot()
         {
@@ -330,9 +330,9 @@ namespace CradleOfLight.Enemies.AI
 
             if (shouldShow)
             {
-                // Tự khớp theo Pivot của Sprite:
-                // - Pivot Top-Center (1.0): SilkVisual đứng yên tuyệt đối tại silkAnchorWorldPos trên trần, chỉ tăng size.y hướng xuống tới tâm nhện.
-                // - Pivot Center (0.5) hoặc Bottom (0.0): vẫn giữ mép trên khóa chặt ở trần và mép dưới bám sát thân nhện.
+                // Automatically aligns to the Sprite's vertical pivot:
+                // - Top-Center pivot (1.0): keeps SilkVisual anchored at silkAnchorWorldPos on the ceiling while growing size.y downward.
+                // - Center (0.5) or Bottom (0.0) pivot: still pins the top edge to the ceiling and the bottom edge to the spider's body.
                 float pivotNormY = 1f;
                 if (silkRenderer.sprite != null && silkRenderer.sprite.rect.height > 0f)
                 {
@@ -435,7 +435,7 @@ namespace CradleOfLight.Enemies.AI
             if (isDead || isStunned || Time.time < nextContactDamageTime) return;
             if (!other.CompareTag("Player")) return;
 
-            // Chỉ trừ máu khi Player chạm trực tiếp collider thân nhện (bỏ qua Trigger của con CeilingSensor)
+            // Only deal contact damage when touching the spider's active body collider (ignore child CeilingSensor trigger)
             if (bodyCollider != null && !bodyCollider.IsTouching(other)) return;
 
             if (other.TryGetComponent<PlayerStats>(out var stats))

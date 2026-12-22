@@ -3,8 +3,8 @@ using UnityEngine;
 namespace CradleOfLight.Enemies.AI
 {
     /// <summary>
-    /// Cầu nối Animation Event gắn lên object con Visuals (cùng chỗ với Animator của ShadowWeaver):
-    /// - Shoot.anim: gọi TriggerShoot() ở frame nhả tơ, gọi EndShoot() ở frame cuối clip.
+    /// Animation Event bridge attached to the Visuals child GameObject (alongside ShadowWeaver's Animator):
+    /// - Shoot.anim: calls TriggerShoot() on the web-release frame and EndShoot() at the end of the clip.
     /// </summary>
     public class ShadowWeaverAnimEvents : MonoBehaviour
     {
@@ -18,14 +18,14 @@ namespace CradleOfLight.Enemies.AI
             }
         }
 
-        /// <summary>Animation Event trên clip Shoot: bắn đạn tơ đúng tại frame này.</summary>
+        /// <summary>Animation Event on Shoot.anim: fires the web projectile on this frame.</summary>
         public void TriggerShoot()
         {
             if (shadowWeaver == null) shadowWeaver = GetComponentInParent<ShadowWeaver>();
             shadowWeaver?.TriggerShoot();
         }
 
-        /// <summary>Animation Event ở frame cuối clip Shoot: kết thúc đòn bắn để đếm lại chu kỳ nghỉ.</summary>
+        /// <summary>Animation Event at the end of Shoot.anim: finishes the attack to restart the hover cooldown.</summary>
         public void EndShoot()
         {
             if (shadowWeaver == null) shadowWeaver = GetComponentInParent<ShadowWeaver>();
