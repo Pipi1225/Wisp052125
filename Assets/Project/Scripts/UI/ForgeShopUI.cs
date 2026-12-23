@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using CradleOfLight.Core;
+using CradleOfLight.Core.Audio;
 using CradleOfLight.Core.SaveSystem;
 using CradleOfLight.Player;
 using CradleOfLight.Upgrades;
@@ -79,6 +80,7 @@ namespace CradleOfLight.UI
         /// <summary>Opens the Forge UI (called by BoranNPC when pressing [F]).</summary>
         public void OpenShop(UpgradeManager mgr, bool isBoranRescued)
         {
+            AudioManager.Instance?.PlayUIClick();
             currentManager = mgr != null ? mgr : UpgradeManager.Instance;
             isOpen = true;
             openedFrame = Time.frameCount;
@@ -107,6 +109,7 @@ namespace CradleOfLight.UI
         {
             if (!isOpen) return;
 
+            AudioManager.Instance?.PlayUIClick();
             isOpen = false;
             if (shopPanel != null) shopPanel.SetActive(false);
             LockPlayerControl(false);

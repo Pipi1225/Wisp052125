@@ -417,7 +417,7 @@ namespace CradleOfLight.UI
 
         private void PlayClickSFX()
         {
-            AudioManager.Instance?.PlaySFX(buttonClickSFX);
+            AudioManager.Instance?.PlayUIClick(buttonClickSFX);
         }
 
         private static string FormatSceneLabel(string sceneName)
