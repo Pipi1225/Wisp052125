@@ -55,6 +55,7 @@ namespace CradleOfLight.UI
 
                 if (isPaused && currentSubPanel != mainButtonsPanel)
                 {
+                    AudioManager.Instance?.PlayUIClick();
                     ShowSubPanel(mainButtonsPanel);
                     return;
                 }
@@ -76,6 +77,7 @@ namespace CradleOfLight.UI
             }
 
             isPaused = !isPaused;
+            AudioManager.Instance?.PlayUIClick();
             if (pauseRootPanel != null) pauseRootPanel.SetActive(isPaused);
 
             if (isPaused)
@@ -96,13 +98,33 @@ namespace CradleOfLight.UI
             if (isPaused) TogglePause();
         }
 
-        public void OnControlsHintsClicked() => ShowSubPanel(controlsHintsPanel);
-        public void OnSettingsClicked() => ShowSubPanel(settingsPanel);
-        public void OnBackToPauseMainClicked() => ShowSubPanel(mainButtonsPanel);
-        public void OnReturnToTitleClicked() => ShowSubPanel(confirmReturnDialog);
+        public void OnControlsHintsClicked()
+        {
+            AudioManager.Instance?.PlayUIClick();
+            ShowSubPanel(controlsHintsPanel);
+        }
+
+        public void OnSettingsClicked()
+        {
+            AudioManager.Instance?.PlayUIClick();
+            ShowSubPanel(settingsPanel);
+        }
+
+        public void OnBackToPauseMainClicked()
+        {
+            AudioManager.Instance?.PlayUIClick();
+            ShowSubPanel(mainButtonsPanel);
+        }
+
+        public void OnReturnToTitleClicked()
+        {
+            AudioManager.Instance?.PlayUIClick();
+            ShowSubPanel(confirmReturnDialog);
+        }
 
         public void OnConfirmReturnToTitle()
         {
+            AudioManager.Instance?.PlayUIClick();
             if (!Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
             {
                 Debug.LogWarning($"[PauseMenuUI] Scene '{mainMenuSceneName}' is not in Build Settings.");

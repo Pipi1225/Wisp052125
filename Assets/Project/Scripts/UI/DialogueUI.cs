@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using CradleOfLight.Core;
+using CradleOfLight.Core.Audio;
 using CradleOfLight.Player;
 
 namespace CradleOfLight.UI
@@ -106,6 +107,8 @@ namespace CradleOfLight.UI
         public void AdvanceDialogue()
         {
             if (!isShowingDialogue) return;
+
+            AudioManager.Instance?.PlayUIClick();
 
             if (isTyping)
             {

@@ -18,5 +18,5 @@ MonoBehaviour:
   pitch: 1
   isLooping: 0
   startTime: 0
-  maxDuration: 0.5
+  maxDuration: 0.25
   fadeOutDuration: 0.08

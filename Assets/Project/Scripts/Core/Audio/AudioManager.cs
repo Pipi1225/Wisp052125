@@ -30,6 +30,9 @@ namespace CradleOfLight.Core.Audio
         [SerializeField] private string hubSceneName = "AREA02_TheCradle_Hub";
         [SerializeField] private string purifiedAreaID = "AREA_Wind";
 
+        [Header("Shared UI Audio")]
+        [SerializeField] private SoundData uiClickSFX;
+
         [Header("Audio Sources & Filters")]
         [SerializeField] private AudioSource bgmSource;
         [SerializeField] private AudioSource sfxSource;
@@ -199,6 +202,15 @@ namespace CradleOfLight.Core.Audio
 
             if (bgmFadeRoutine != null) StopCoroutine(bgmFadeRoutine);
             bgmFadeRoutine = StartCoroutine(FadeBgmRoutine(data, fadeDuration));
+        }
+
+        public void PlayUIClick(SoundData overrideSFX = null)
+        {
+            SoundData clipToPlay = overrideSFX != null ? overrideSFX : uiClickSFX;
+            if (clipToPlay != null)
+            {
+                PlaySFX(clipToPlay);
+            }
         }
 
         public void PlaySFX(SoundData data, Vector3? worldPosition = null)

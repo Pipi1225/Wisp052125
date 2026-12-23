@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using CradleOfLight.Core;
+using CradleOfLight.Core.Audio;
 using CradleOfLight.Environment.Interactables;
 using CradleOfLight.Player;
 
@@ -85,6 +86,7 @@ namespace CradleOfLight.UI
         {
             if (!isOpen || dest == null || currentOrigin == null) return;
 
+            AudioManager.Instance?.PlayUIClick();
             TravelCannon origin = currentOrigin;
             currentOrigin = null;
             isOpen = false;
@@ -100,6 +102,7 @@ namespace CradleOfLight.UI
         {
             if (!isOpen) return;
 
+            AudioManager.Instance?.PlayUIClick();
             isOpen = false;
             currentOrigin = null;
 

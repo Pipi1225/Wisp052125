@@ -49,6 +49,7 @@ MonoBehaviour:
   purifiedWindBGM: {fileID: 11400000, guid: 27ba9b426ef871a43a6bac85cc7711ad, type: 2}
   hubSceneName: AREA02_TheCradle_Hub
   purifiedAreaID: AREA_Wind
+  uiClickSFX: {fileID: 11400000, guid: d0a49a3a30346224bb7fd3ab549f53f4, type: 2}
   bgmSource: {fileID: 0}
   sfxSource: {fileID: 0}
   lowPassFilter: {fileID: 0}
