@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.SoundData
   soundID: BGM_WindBoss
   clip: {fileID: 8300000, guid: 5a3716f30baf59947ac57da5fa5b10e9, type: 3}
-  volume: 0.75
+  volume: 0.15
   pitch: 1
   isLooping: 1
   startTime: 0

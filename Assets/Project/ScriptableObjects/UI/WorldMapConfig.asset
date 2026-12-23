@@ -1,0 +1,126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94c34f77abaed8a44b266ab66ad7e722, type: 3}
+  m_Name: WorldMapConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.UI.WorldMap.WorldMapConfigSO
+  pixelsPerTile: 3
+  fogCellSize: 4
+  worldPadding: 6
+  totalPlayableFogCells: 553
+  regions:
+  - sceneName: LVL01_AwakeningHollow
+    sceneAssetPath: Assets/Project/Scenes/LVL01_AwakeningHollow.unity
+    displayName: Awakening Hollow
+    autoStitchToPrevious: 0
+    manualWorldOffset: {x: 0, y: 0}
+    bakedWorldOffset: {x: 0, y: 0}
+    bakedSceneBounds:
+      serializedVersion: 2
+      x: -32
+      y: -14
+      width: 192
+      height: 63
+  - sceneName: AREA02_TheCradle_Hub
+    sceneAssetPath: Assets/Project/Scenes/AREA02_TheCradle_Hub.unity
+    displayName: The Cradle (Hub)
+    autoStitchToPrevious: 1
+    manualWorldOffset: {x: 0, y: 0}
+    bakedWorldOffset: {x: 187, y: 3.395}
+    bakedSceneBounds:
+      serializedVersion: 2
+      x: -26
+      y: -13
+      width: 131
+      height: 36
+  - sceneName: LVL02_WhisperingCaverns
+    sceneAssetPath: Assets/Project/Scenes/LVL02_WhisperingCaverns.unity
+    displayName: Whispering Caverns
+    autoStitchToPrevious: 1
+    manualWorldOffset: {x: 0, y: 0}
+    bakedWorldOffset: {x: 298, y: 0.39499998}
+    bakedSceneBounds:
+      serializedVersion: 2
+      x: -5
+      y: -6
+      width: 123
+      height: 33
+  - sceneName: LVL03_EyeOfTheTempest
+    sceneAssetPath: Assets/Project/Scenes/LVL03_EyeOfTheTempest.unity
+    displayName: Eye of the Tempest
+    autoStitchToPrevious: 1
+    manualWorldOffset: {x: 0, y: 0}
+    bakedWorldOffset: {x: 422, y: 0.895}
+    bakedSceneBounds:
+      serializedVersion: 2
+      x: -5
+      y: -6
+      width: 147
+      height: 43
+  darkTerrainTexture: {fileID: 2800000, guid: 2e0477ce9e312574fa16783f28b2ee6d, type: 3}
+  litTerrainTexture: {fileID: 2800000, guid: 3f45d5a3584293a4ca40919482d45ede, type: 3}
+  worldMin: {x: -38, y: -20}
+  worldMax: {x: 570, y: 55}
+  markers:
+  - markerType: 3
+    markerID: 3
+    displayName: 'Lore: Memory Fragment #03 - The World Tree Village'
+    sceneName: LVL01_AwakeningHollow
+    scenePosition: {x: 49.41, y: 12.56}
+    cannonStation: {fileID: 0}
+  - markerType: 0
+    markerID: LANDMARK_SacredTree
+    displayName: Sacred Tree of Light
+    sceneName: AREA02_TheCradle_Hub
+    scenePosition: {x: 12, y: -2.3}
+    cannonStation: {fileID: 0}
+  - markerType: 1
+    markerID: LANDMARK_Forge
+    displayName: Boran's Forge
+    sceneName: AREA02_TheCradle_Hub
+    scenePosition: {x: 43, y: -2}
+    cannonStation: {fileID: 0}
+  - markerType: 2
+    markerID: CANNON_Hub_Base
+    displayName: The Cradle of Light
+    sceneName: AREA02_TheCradle_Hub
+    scenePosition: {x: 19, y: -1.98}
+    cannonStation: {fileID: 11400000, guid: 44f1bf03c38447b4c86f8eced1381c7c, type: 2}
+  - markerType: 4
+    markerID: NPC_Boran
+    displayName: Blacksmith Boran
+    sceneName: LVL02_WhisperingCaverns
+    scenePosition: {x: 77, y: 11}
+    cannonStation: {fileID: 0}
+  - markerType: 3
+    markerID: 1
+    displayName: 'Lore: Memory Fragment #01 - The Silent Chisels of the Gorge'
+    sceneName: LVL02_WhisperingCaverns
+    scenePosition: {x: 94.13, y: 19.59}
+    cannonStation: {fileID: 0}
+  - markerType: 2
+    markerID: CANNON_LVL03_BossPrep
+    displayName: Eye of the Tempest
+    sceneName: LVL03_EyeOfTheTempest
+    scenePosition: {x: 75.75, y: 25}
+    cannonStation: {fileID: 11400000, guid: ed70bb1de2a22194f86172f17562e0d0, type: 2}
+  - markerType: 3
+    markerID: 2
+    displayName: 'Lore: Memory Fragment #02 - The Ancient Cannon Network'
+    sceneName: LVL03_EyeOfTheTempest
+    scenePosition: {x: 47.44, y: 26.44}
+    cannonStation: {fileID: 0}
+  - markerType: 5
+    markerID: AREA_Wind
+    displayName: 'Boss: Wind Core'
+    sceneName: LVL03_EyeOfTheTempest
+    scenePosition: {x: 113, y: 26}
+    cannonStation: {fileID: 0}

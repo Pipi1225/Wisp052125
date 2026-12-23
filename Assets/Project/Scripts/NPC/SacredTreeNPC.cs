@@ -62,6 +62,8 @@ namespace CradleOfLight.NPC
         };
 
         [Header("Prosperity Thresholds")]
+        [Tooltip("Tutorial boss area ID ignored so beating LVL-01 does not prematurely revive the Sacred Tree.")]
+        [SerializeField] private string ignoredTutorialAreaID = "AREA_Tutorial";
         [SerializeField] private int radiantDawnRequiredAreas = 1;
         [SerializeField] private int radiantDawnRequiredNPCs = 2;
 
@@ -100,19 +102,44 @@ namespace CradleOfLight.NPC
         /// </summary>
         public string EvaluateProsperity()
         {
-            int purifiedCount = 0;
+            int purifiedMajorAreas = 0;
             int rescuedCount = 0;
 
-            if (SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
+            if (SaveManager.Instance != null)
             {
-                purifiedCount = SaveManager.Instance.CurrentData.purifiedAreaIDs.Count;
-                rescuedCount = SaveManager.Instance.CurrentData.rescuedNPCIDs.Count;
+                if (SaveManager.Instance.WorldState != null)
+                {
+                    foreach (string id in SaveManager.Instance.WorldState.PurifiedAreas)
+                    {
+                        if (!string.IsNullOrEmpty(id) &&
+                            !string.Equals(id, ignoredTutorialAreaID, System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            purifiedMajorAreas++;
+                        }
+                    }
+                }
+                else if (SaveManager.Instance.CurrentData != null && SaveManager.Instance.CurrentData.purifiedAreaIDs != null)
+                {
+                    foreach (string id in SaveManager.Instance.CurrentData.purifiedAreaIDs)
+                    {
+                        if (!string.IsNullOrEmpty(id) &&
+                            !string.Equals(id, ignoredTutorialAreaID, System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            purifiedMajorAreas++;
+                        }
+                    }
+                }
+
+                if (SaveManager.Instance.CurrentData != null && SaveManager.Instance.CurrentData.rescuedNPCIDs != null)
+                {
+                    rescuedCount = SaveManager.Instance.CurrentData.rescuedNPCIDs.Count;
+                }
             }
 
-            bool isRestored = purifiedCount >= 1;
+            bool isRestored = purifiedMajorAreas >= 1;
             ApplyTreeStageVisuals(isRestored);
 
-            if (purifiedCount >= radiantDawnRequiredAreas && rescuedCount >= radiantDawnRequiredNPCs)
+            if (purifiedMajorAreas >= radiantDawnRequiredAreas && rescuedCount >= radiantDawnRequiredNPCs)
             {
                 return "RadiantDawn";
             }
