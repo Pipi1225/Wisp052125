@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e67780730a5100946a056631ec01c75c, type: 3}
+  m_Name: Fragment_03
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Upgrades.MemoryFragmentSO
+  fragmentID: 3
+  title: Memory Fragment #03 - The World Tree Village
+  areaName: Awakening Hollow (LVL-01)
+  loreContent: Long before the shadows fell, a quiet village flourished beneath the boughs of the Sacred Tree. Its people tended the ancient roots and shared their hearth with newborn wisps. When the final storm struck, the Tree hid its last fading spark within this hollow, waiting for one tiny light to awaken.

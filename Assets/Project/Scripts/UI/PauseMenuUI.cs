@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using CradleOfLight.Core;
 using CradleOfLight.Core.Audio;
 using CradleOfLight.Player;
+using CradleOfLight.UI.WorldMap;
 
 namespace CradleOfLight.UI
 {
@@ -52,6 +53,7 @@ namespace CradleOfLight.UI
                 if (DialogueUI.Instance != null && DialogueUI.Instance.IsShowingDialogue) return;
                 if (ForgeShopUI.Instance != null && ForgeShopUI.Instance.IsOpen) return;
                 if (CannonSelectUI.Instance != null && CannonSelectUI.Instance.IsOpen) return;
+                if (WorldMapUI.Instance != null && WorldMapUI.Instance.IsOpen) return;
 
                 if (isPaused && currentSubPanel != mainButtonsPanel)
                 {

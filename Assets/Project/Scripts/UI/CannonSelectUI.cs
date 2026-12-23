@@ -7,6 +7,7 @@ using CradleOfLight.Core;
 using CradleOfLight.Core.Audio;
 using CradleOfLight.Environment.Interactables;
 using CradleOfLight.Player;
+using CradleOfLight.UI.WorldMap;
 
 namespace CradleOfLight.UI
 {
@@ -61,10 +62,16 @@ namespace CradleOfLight.UI
             }
         }
 
-        /// <summary>Opens the destination panel showing all unlocked Travel Cannon stations.</summary>
+        /// <summary>Opens the destination selector: delegates to the interactive World Map if available, falling back to the classic button list.</summary>
         public void OpenMenu(TravelCannon origin, List<CannonStationSO> destinations)
         {
             if (origin == null || destinations == null || destinations.Count == 0) return;
+
+            if (WorldMapUI.Instance != null)
+            {
+                WorldMapUI.Instance.OpenForCannonTravel(origin, destinations);
+                return;
+            }
 
             currentOrigin = origin;
             isOpen = true;

@@ -33,5 +33,6 @@ namespace CradleOfLight.Core.SaveSystem
         public List<int> collectedMemoryFragmentIDs = new List<int>();
         public List<string> defeatedEnemyIDs = new List<string>();
         public List<string> collectedPickupIDs = new List<string>();
+        public List<string> exploredMapCells = new List<string>();
     }
 }

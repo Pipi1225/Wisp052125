@@ -168,9 +168,9 @@ namespace CradleOfLight.Environment.Interactables
                 return;
             }
 
-            if (CannonNetworkManager.Instance == null || CannonSelectUI.Instance == null)
+            if (CannonNetworkManager.Instance == null || (CradleOfLight.UI.WorldMap.WorldMapUI.Instance == null && CannonSelectUI.Instance == null))
             {
-                Debug.LogWarning("[TravelCannon] Missing CannonNetworkManager (on GameManager) or CannonSelectUI in the Scene!", this);
+                Debug.LogWarning("[TravelCannon] Missing CannonNetworkManager (on GameManager) or WorldMapUI / CannonSelectUI!", this);
                 return;
             }
 
@@ -182,7 +182,14 @@ namespace CradleOfLight.Environment.Interactables
                 return;
             }
 
-            CannonSelectUI.Instance.OpenMenu(this, destinations);
+            if (CradleOfLight.UI.WorldMap.WorldMapUI.Instance != null)
+            {
+                CradleOfLight.UI.WorldMap.WorldMapUI.Instance.OpenForCannonTravel(this, destinations);
+            }
+            else
+            {
+                CannonSelectUI.Instance.OpenMenu(this, destinations);
+            }
         }
 
         public void Highlight(bool state)
