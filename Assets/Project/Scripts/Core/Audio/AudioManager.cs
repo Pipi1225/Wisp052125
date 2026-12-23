@@ -240,6 +240,18 @@ namespace CradleOfLight.Core.Audio
 
         private IEnumerator PlayTrimmedSFXRoutine(SoundData data, float startVolume, float pan)
         {
+            if (data.clip.loadState == AudioDataLoadState.Unloaded)
+            {
+                data.clip.LoadAudioData();
+            }
+
+            while (data.clip != null && data.clip.loadState == AudioDataLoadState.Loading)
+            {
+                yield return null;
+            }
+
+            if (data.clip == null || data.clip.loadState != AudioDataLoadState.Loaded) yield break;
+
             float clipLen = data.clip.length;
             float startSec = Mathf.Clamp(data.startTime, 0f, Mathf.Max(0f, clipLen - 0.05f));
             float remaining = clipLen - startSec;

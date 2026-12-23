@@ -78730,7 +78730,7 @@ Tilemap:
     m_Data: {fileID: 1106000980, guid: e155c8665f6c8754788667937d72cd5b, type: 3}
   m_TileMatrixArray:
   - serializedVersion: 2
-    m_RefCount: 7203
+    m_RefCount: 7195
     m_Data:
       e00: 1
       e01: 0
@@ -83692,6 +83692,11 @@ MonoBehaviour:
   clearedLightIntensity: 0.85
   darkMistOverlay: {fileID: 0}
   purifyRoomVFX: {fileID: 0}
+  roomBGM: {fileID: 0}
+  clearedRoomBGM: {fileID: 0}
+  purifiedCheckAreaID: 
+  bgmFadeDuration: 1.5
+  restoreDefaultBgmOnExit: 1
 --- !u!61 &804766094
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -86334,6 +86339,11 @@ MonoBehaviour:
   clearedLightIntensity: 0.85
   darkMistOverlay: {fileID: 0}
   purifyRoomVFX: {fileID: 0}
+  roomBGM: {fileID: 0}
+  clearedRoomBGM: {fileID: 0}
+  purifiedCheckAreaID: 
+  bgmFadeDuration: 1.5
+  restoreDefaultBgmOnExit: 1
 --- !u!61 &1339290287
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -88736,6 +88746,11 @@ MonoBehaviour:
   clearedLightIntensity: 0.85
   darkMistOverlay: {fileID: 0}
   purifyRoomVFX: {fileID: 0}
+  roomBGM: {fileID: 0}
+  clearedRoomBGM: {fileID: 0}
+  purifiedCheckAreaID: 
+  bgmFadeDuration: 1.5
+  restoreDefaultBgmOnExit: 1
 --- !u!61 &1790692475
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -88969,6 +88984,11 @@ MonoBehaviour:
   clearedLightIntensity: 0.85
   darkMistOverlay: {fileID: 0}
   purifyRoomVFX: {fileID: 0}
+  roomBGM: {fileID: 0}
+  clearedRoomBGM: {fileID: 0}
+  purifiedCheckAreaID: 
+  bgmFadeDuration: 1.5
+  restoreDefaultBgmOnExit: 1
 --- !u!61 &1839306286
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -90328,6 +90348,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 804766092}
     m_Modifications:
+    - target: {fileID: 3132479426546112701, guid: 813ae3c05e4362e44a77106cac3cf1b4, type: 3}
+      propertyPath: m_SortingLayer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 3132479426546112701, guid: 813ae3c05e4362e44a77106cac3cf1b4, type: 3}
+      propertyPath: m_SortingLayerID
+      value: 569016925
+      objectReference: {fileID: 0}
+    - target: {fileID: 4097313544905422525, guid: 813ae3c05e4362e44a77106cac3cf1b4, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4592720026991364578, guid: 813ae3c05e4362e44a77106cac3cf1b4, type: 3}
       propertyPath: m_Name
       value: ShadowCrawler
