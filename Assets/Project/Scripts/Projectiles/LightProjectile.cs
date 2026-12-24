@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using CradleOfLight.Core;
 using CradleOfLight.Core.Audio;
+using CradleOfLight.Enemies.Bosses;
 using CradleOfLight.Environment.Interfaces;
 using CradleOfLight.Environment.Puzzles;
 using WindZone = CradleOfLight.Environment.Puzzles.WindZone;
@@ -248,6 +249,19 @@ namespace CradleOfLight.Projectiles
                 if (hasRadiantBurst) Explode();
                 else DestroyProjectile(notifyMissIfUnused: false);
                 return false;
+            }
+
+            // 3.5. Shielded WindCoreBoss -> Deflects/reflects projectile right back without taking damage
+            WindCoreBoss windBoss = hitCol.GetComponent<WindCoreBoss>() ?? hitCol.GetComponentInParent<WindCoreBoss>();
+            if (windBoss != null && windBoss.ShouldDeflectProjectile())
+            {
+                hasHitValidTarget = true;
+                windBoss.OnProjectileDeflected(hit.point);
+                currentPos = hit.point + hit.normal * (GetCastRadius() + surfaceSkinOffset);
+                transform.position = currentPos;
+
+                Reflect(hit.normal);
+                return !isDestroyed;
             }
 
             // 4. Damageable / activatable target (EnemyBase, BossBase, EnergyPylon, RadiantBloom, ShadowCage)

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.Audio.SoundData
   soundID: SFX_LightExplosion
   clip: {fileID: 8300000, guid: 54ea870fb60a1994f8fbf0c183fc25d7, type: 3}
-  volume: 0.575
+  volume: 0.4
   pitch: 1.31
   isLooping: 0
   startTime: 0

@@ -6,15 +6,16 @@ namespace CradleOfLight.Enemies.Bosses
 {
     /// <summary>
     /// Animation Event bridge attached to the Visuals child object (alongside WindCoreBoss's Animator):
-    /// - Telegraph.anim: calls TriggerShockwave() on the wave release frame and EndTelegraph() near the end of the clip.
-    /// - Shatter.anim: calls PlayShatterSFX() on the core explosion frame (works even after the parent Boss is destroyed).
+    /// - Attack.anim: calls TriggerShardAttack() on the sky-launch frame and EndAction() near the end of the clip.
+    /// - Telegraph.anim: calls TriggerShockwave() on the wave release frame and EndAction() near the end of the clip.
+    /// - Dead.anim: optionally calls PlayShatterSFX() on the collapse/fade frame (works even after parent Boss is destroyed).
     /// </summary>
     public class WindCoreBossAnimEvents : MonoBehaviour
     {
         [SerializeField] private WindCoreBoss windCoreBoss;
-        [SerializeField] private SoundData detachedShatterSFX;
-        [SerializeField] private float shatterShakeIntensity = 0.40f;
-        [SerializeField] private float shatterShakeDuration = 0.40f;
+        [SerializeField] private SoundData detachedDeadSFX;
+        [SerializeField] private float deadShakeIntensity = 0.40f;
+        [SerializeField] private float deadShakeDuration = 0.40f;
 
         private void Awake()
         {
@@ -24,30 +25,40 @@ namespace CradleOfLight.Enemies.Bosses
             }
         }
 
-        /// <summary>Called by WindCoreBoss.Die() before detaching Visuals to retain shatter audio after destruction.</summary>
-        public void PrepareDetachedShatter(SoundData shatterSFX)
+        /// <summary>Called by WindCoreBoss.Die() before detaching Visuals to retain audio after destruction.</summary>
+        public void PrepareDetachedShatter(SoundData deadSFX)
         {
-            if (shatterSFX != null)
+            if (deadSFX != null)
             {
-                detachedShatterSFX = shatterSFX;
+                detachedDeadSFX = deadSFX;
             }
         }
 
-        /// <summary>Animation Event on the Telegraph clip: releases the shockwave ring (and optional Phase 2 volley).</summary>
+        /// <summary>Animation Event on Attack.anim: spawns sky-falling shard projectiles above the Player.</summary>
+        public void TriggerShardAttack()
+        {
+            if (windCoreBoss == null) windCoreBoss = GetComponentInParent<WindCoreBoss>();
+            windCoreBoss?.TriggerShardAttack();
+        }
+
+        /// <summary>Animation Event on Telegraph.anim: releases the shockwave ring (0 damage during intro cinematic).</summary>
         public void TriggerShockwave()
         {
             if (windCoreBoss == null) windCoreBoss = GetComponentInParent<WindCoreBoss>();
             windCoreBoss?.TriggerShockwave();
         }
 
-        /// <summary>Animation Event near the end of the Telegraph clip: ends Telegraph and resumes the attack timer.</summary>
-        public void EndTelegraph()
+        /// <summary>Animation Event near the end of Attack.anim or Telegraph.anim: ends the action and restarts cooldown.</summary>
+        public void EndAction()
         {
             if (windCoreBoss == null) windCoreBoss = GetComponentInParent<WindCoreBoss>();
-            windCoreBoss?.EndTelegraph();
+            windCoreBoss?.EndAction();
         }
 
-        /// <summary>Animation Event on the explosion frame of the Shatter clip.</summary>
+        /// <summary>Backward-compatible alias for EndAction().</summary>
+        public void EndTelegraph() => EndAction();
+
+        /// <summary>Animation Event on Dead.anim if Play Dead SFX By Animation Event is enabled.</summary>
         public void PlayShatterSFX()
         {
             if (windCoreBoss != null)
@@ -56,8 +67,8 @@ namespace CradleOfLight.Enemies.Bosses
                 return;
             }
 
-            AudioManager.Instance?.PlaySFX(detachedShatterSFX, transform.position);
-            CameraFollow2D.Instance?.TriggerShake(shatterShakeIntensity, shatterShakeDuration);
+            AudioManager.Instance?.PlaySFX(detachedDeadSFX, transform.position);
+            CameraFollow2D.Instance?.TriggerShake(deadShakeIntensity, deadShakeDuration);
         }
     }
 }
