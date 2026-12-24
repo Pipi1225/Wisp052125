@@ -5,7 +5,7 @@ namespace CradleOfLight.Core.Audio
     /// <summary>
     /// ScriptableObject configuring individual SFX / BGM clips (Assets/Project/ScriptableObjects/Audio/).
     /// </summary>
-    [CreateAssetMenu(fileName = "NewSoundData", menuName = "CradleOfLight/Audio/SoundData")]
+    [CreateAssetMenu(fileName = "NewSoundData", menuName = "Cradle of Light/Audio/SoundData")]
     public class SoundData : ScriptableObject
     {
         public string soundID = "SFX_CrystalPing";

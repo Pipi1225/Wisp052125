@@ -3,6 +3,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using CradleOfLight.Core;
 using CradleOfLight.Core.Audio;
 using CradleOfLight.Player;
@@ -39,6 +40,15 @@ namespace CradleOfLight.UI
         private Coroutine typeRoutine;
         private Coroutine notifyRoutine;
 
+        // Runtime inline pixel-art keycap bar replacing plain text "[F] / Space"
+        private GameObject continueKeycapRow;
+        private CanvasGroup continueKeycapGroup;
+        private Image interactBadgeBg;
+        private TextMeshProUGUI interactBadgeText;
+        private Image jumpBadgeBg;
+        private TextMeshProUGUI jumpBadgeText;
+        private TextMeshProUGUI continueSuffixText;
+
         public bool IsShowingDialogue => isShowingDialogue;
 
         private void Awake()
@@ -55,27 +65,48 @@ namespace CradleOfLight.UI
             if (continueHintText != null) continueHintText.gameObject.SetActive(false);
         }
 
+        private void OnEnable()
+        {
+            KeyRebindManager.OnBindingsChanged += RefreshContinueKeycapBadges;
+        }
+
+        private void OnDisable()
+        {
+            KeyRebindManager.OnBindingsChanged -= RefreshContinueKeycapBadges;
+        }
+
         private void Update()
         {
             if (!isShowingDialogue) return;
 
-            // Ignore advance input while paused or on the exact frame the dialogue opened
+            // Ignore advance input while paused, rebinding, or on the exact frame the dialogue opened
             if (Time.frameCount == openedFrame) return;
+            if (KeyRebindUI.IsOpen) return;
             if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Paused) return;
 
-            if (continueHintText != null && continueHintText.gameObject.activeSelf)
+            float pulseAlpha = 0.45f + 0.55f * ((Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f);
+            if (continueKeycapGroup != null && continueKeycapRow != null && continueKeycapRow.activeSelf)
             {
-                float alpha = 0.45f + 0.55f * ((Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f);
+                continueKeycapGroup.alpha = pulseAlpha;
+            }
+            else if (continueHintText != null && continueHintText.gameObject.activeSelf)
+            {
                 Color c = continueHintText.color;
-                c.a = alpha;
+                c.a = pulseAlpha;
                 continueHintText.color = c;
             }
 
-            bool advancePressed =
-                (Keyboard.current != null && (Keyboard.current.fKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame)) ||
+            bool reboundAdvance =
+                KeyRebindManager.Instance != null &&
+                (KeyRebindManager.Instance.WasActionPressedThisFrame("Interact", 0) ||
+                 KeyRebindManager.Instance.WasActionPressedThisFrame("Jump", 0));
+
+            bool defaultAdvance =
+                (Keyboard.current != null && (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame)) ||
+                (KeyRebindManager.Instance == null && Keyboard.current != null && (Keyboard.current.fKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)) ||
                 (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
 
-            if (advancePressed)
+            if (reboundAdvance || defaultAdvance)
             {
                 AdvanceDialogue();
             }
@@ -184,12 +215,178 @@ namespace CradleOfLight.UI
         private void UpdateContinueHint(bool visible)
         {
             if (continueHintText == null) return;
+
+            EnsureContinueKeycapRow();
+
+            if (continueKeycapRow != null)
+            {
+                continueHintText.gameObject.SetActive(false);
+                continueKeycapRow.SetActive(visible);
+                if (visible)
+                {
+                    RefreshContinueKeycapBadges();
+                    bool isLastLine = currentLines != null && currentLineIndex >= currentLines.Length - 1;
+                    if (continueSuffixText != null)
+                    {
+                        continueSuffixText.text = isLastLine ? "to close" : "to continue v";
+                    }
+                }
+                return;
+            }
+
             continueHintText.gameObject.SetActive(visible);
             if (visible)
             {
+                string interactKey = KeyRebindManager.GetShortKeyLabelStatic("Interact", 0);
+                string jumpKey = KeyRebindManager.GetShortKeyLabelStatic("Jump", 0);
                 bool isLastLine = currentLines != null && currentLineIndex >= currentLines.Length - 1;
-                continueHintText.text = isLastLine ? "Press [F] / Space to close" : "Press [F] / Space to continue v";
+                continueHintText.text = isLastLine
+                    ? $"Press [{interactKey}] / [{jumpKey}] to close"
+                    : $"Press [{interactKey}] / [{jumpKey}] to continue v";
             }
+        }
+
+        private void EnsureContinueKeycapRow()
+        {
+            if (continueKeycapRow != null || continueHintText == null) return;
+
+            Transform parent = continueHintText.transform.parent;
+            if (parent == null) return;
+
+            TMP_FontAsset font = continueHintText.font;
+            Color textColor = new Color(continueHintText.color.r, continueHintText.color.g, continueHintText.color.b, 1f);
+            float fontSize = Mathf.Clamp(continueHintText.fontSize, 14f, 22f);
+
+            continueKeycapRow = new GameObject("ContinueKeycapRow", typeof(RectTransform), typeof(CanvasGroup), typeof(HorizontalLayoutGroup));
+            continueKeycapRow.transform.SetParent(parent, false);
+
+            // Mirror continueHintText's exact anchor/position inside the DialogueBox
+            RectTransform srcRt = continueHintText.rectTransform;
+            RectTransform dstRt = continueKeycapRow.GetComponent<RectTransform>();
+            dstRt.anchorMin = srcRt.anchorMin;
+            dstRt.anchorMax = srcRt.anchorMax;
+            dstRt.pivot = srcRt.pivot;
+            dstRt.anchoredPosition = srcRt.anchoredPosition;
+            dstRt.sizeDelta = new Vector2(Mathf.Max(srcRt.sizeDelta.x, 450f), Mathf.Max(srcRt.sizeDelta.y, 34f));
+
+            continueKeycapGroup = continueKeycapRow.GetComponent<CanvasGroup>();
+
+            HorizontalLayoutGroup hlg = continueKeycapRow.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 7f;
+            hlg.childAlignment = TextAnchor.MiddleRight;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            CreateInlineHintText("PrefixText", continueKeycapRow.transform, "Press", font, fontSize, textColor, 62f);
+            CreateInlineKeycap("InteractKeycap", continueKeycapRow.transform, font, out interactBadgeBg, out interactBadgeText);
+            CreateInlineHintText("SlashText", continueKeycapRow.transform, "/", font, fontSize, textColor, 14f);
+            CreateInlineKeycap("JumpKeycap", continueKeycapRow.transform, font, out jumpBadgeBg, out jumpBadgeText);
+            continueSuffixText = CreateInlineHintText("SuffixText", continueKeycapRow.transform, "to continue v", font, fontSize, textColor, 150f);
+            continueSuffixText.alignment = TextAlignmentOptions.MidlineLeft;
+
+            RefreshContinueKeycapBadges();
+            continueKeycapRow.SetActive(false);
+        }
+
+        private void RefreshContinueKeycapBadges()
+        {
+            if (continueKeycapRow == null) return;
+
+            ApplyBadgeVisual(interactBadgeBg, interactBadgeText, "Interact", 0);
+            ApplyBadgeVisual(jumpBadgeBg, jumpBadgeText, "Jump", 0);
+        }
+
+        private static void ApplyBadgeVisual(Image bg, TextMeshProUGUI lbl, string actionName, int bindingIndex)
+        {
+            if (bg == null || lbl == null) return;
+
+            const float badgeHeight = 28f;
+            Sprite realKeySprite = KeyRebindManager.GetKeySpriteStatic(actionName, bindingIndex);
+
+            if (realKeySprite != null)
+            {
+                bg.sprite = realKeySprite;
+                bg.type = Image.Type.Simple;
+                bg.preserveAspect = true;
+                bg.color = Color.white;
+                lbl.gameObject.SetActive(false);
+
+                float width = KeyRebindManager.ComputeProportionalWidth(realKeySprite, badgeHeight, 28f, 96f);
+                bg.rectTransform.sizeDelta = new Vector2(width, badgeHeight);
+            }
+            else
+            {
+                string keyText = KeyRebindManager.GetShortKeyLabelStatic(actionName, bindingIndex);
+                bg.sprite = KeyRebindManager.GetFallbackBlankKeycapSpriteStatic();
+                bg.type = Image.Type.Sliced;
+                bg.preserveAspect = false;
+                bg.color = Color.white;
+                lbl.text = keyText;
+                lbl.gameObject.SetActive(true);
+
+                float width = keyText.Length <= 1 ? 28f : Mathf.Clamp(18f + keyText.Length * 10f, 28f, 84f);
+                bg.rectTransform.sizeDelta = new Vector2(width, badgeHeight);
+            }
+        }
+
+        private static TextMeshProUGUI CreateInlineHintText(
+            string name,
+            Transform parent,
+            string text,
+            TMP_FontAsset font,
+            float size,
+            Color color,
+            float width)
+        {
+            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            obj.transform.SetParent(parent, false);
+            RectTransform rt = obj.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(width, 28f);
+
+            TextMeshProUGUI tmp = obj.GetComponent<TextMeshProUGUI>();
+            if (font != null) tmp.font = font;
+            tmp.text = text;
+            tmp.fontSize = size;
+            tmp.color = color;
+            tmp.alignment = TextAlignmentOptions.MidlineRight;
+            tmp.raycastTarget = false;
+            return tmp;
+        }
+
+        private static void CreateInlineKeycap(
+            string name,
+            Transform parent,
+            TMP_FontAsset font,
+            out Image bgImg,
+            out TextMeshProUGUI keyLbl)
+        {
+            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+            obj.transform.SetParent(parent, false);
+            RectTransform rt = obj.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(30f, 28f);
+
+            bgImg = obj.GetComponent<Image>();
+            bgImg.raycastTarget = false;
+
+            GameObject lblObj = new GameObject("KeyLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
+            lblObj.transform.SetParent(obj.transform, false);
+            RectTransform lrt = lblObj.GetComponent<RectTransform>();
+            lrt.anchorMin = Vector2.zero;
+            lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(3f, 5f);
+            lrt.offsetMax = new Vector2(-3f, -1f);
+
+            keyLbl = lblObj.GetComponent<TextMeshProUGUI>();
+            if (font != null) keyLbl.font = font;
+            keyLbl.fontStyle = FontStyles.Bold;
+            keyLbl.color = new Color(1f, 0.96f, 0.84f, 1f);
+            keyLbl.alignment = TextAlignmentOptions.Center;
+            keyLbl.enableAutoSizing = true;
+            keyLbl.fontSizeMin = 10f;
+            keyLbl.fontSizeMax = 15f;
+            keyLbl.raycastTarget = false;
         }
 
         private void LockPlayerIfNeeded()

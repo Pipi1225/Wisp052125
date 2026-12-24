@@ -5,7 +5,7 @@ namespace CradleOfLight.Upgrades
     /// <summary>
     /// Data for a single ancient Memory Fragment (Wind Region contains Fragment #01 in LVL-02 and Fragment #02 in LVL-03).
     /// </summary>
-    [CreateAssetMenu(fileName = "Fragment_01", menuName = "CradleOfLight/Lore/MemoryFragmentSO")]
+    [CreateAssetMenu(fileName = "Fragment_01", menuName = "Cradle of Light/Lore/MemoryFragmentSO")]
     public class MemoryFragmentSO : ScriptableObject
     {
         public int fragmentID = 1;

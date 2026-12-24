@@ -37,7 +37,7 @@ namespace CradleOfLight.UI
         [SerializeField] private Color manaNormalBorder = Color.white;
         [SerializeField] private Color manaLowFlashColor = Color.red;
 
-        [Header("Interaction Prompt ([F] & Hold Bar)")]
+        [Header("Interaction Prompt (Dynamic Keycap & Hold Bar)")]
         [SerializeField] private GameObject interactionPromptPanel;
         [SerializeField] private Image interactionKeyIcon;
         [SerializeField] private TextMeshProUGUI interactionPromptText;
@@ -61,6 +61,12 @@ namespace CradleOfLight.UI
 
         private PlayerInteraction cachedInteraction;
         private IInteractable activeInteractTarget;
+        private TextMeshProUGUI dynamicKeycapLabel;
+        private float baseKeycapWidth = 34f;
+        private float baseKeycapHeight = 34f;
+        private Vector2 baseKeycapAnchoredPos;
+        private Vector2 basePromptTextAnchoredPos;
+        private bool cachedPromptLayout;
 
         private void Start()
         {
@@ -81,6 +87,9 @@ namespace CradleOfLight.UI
             {
                 SaveManager.Instance.OnAutosaveTriggered += ShowAutosaveIndicator;
             }
+
+            KeyRebindManager.OnBindingsChanged += RefreshInteractKeycapVisual;
+            SetupDynamicInteractKeycap();
 
             BindPlayerInteraction();
 
@@ -103,6 +112,7 @@ namespace CradleOfLight.UI
                 SaveManager.Instance.OnAutosaveTriggered -= ShowAutosaveIndicator;
             }
 
+            KeyRebindManager.OnBindingsChanged -= RefreshInteractKeycapVisual;
             UnbindPlayerInteraction();
         }
 
@@ -234,6 +244,103 @@ namespace CradleOfLight.UI
             cachedInteraction = null;
         }
 
+        private void SetupDynamicInteractKeycap()
+        {
+            if (interactionKeyIcon == null) return;
+
+            RectTransform keyRt = interactionKeyIcon.rectTransform;
+            if (!cachedPromptLayout)
+            {
+                baseKeycapWidth = Mathf.Max(30f, keyRt.sizeDelta.x);
+                baseKeycapHeight = Mathf.Max(30f, keyRt.sizeDelta.y);
+                baseKeycapAnchoredPos = keyRt.anchoredPosition;
+                if (interactionPromptText != null)
+                {
+                    basePromptTextAnchoredPos = interactionPromptText.rectTransform.anchoredPosition;
+                }
+                cachedPromptLayout = true;
+            }
+
+            Transform existingLbl = interactionKeyIcon.transform.Find("DynamicKeyLabel");
+            if (existingLbl != null)
+            {
+                dynamicKeycapLabel = existingLbl.GetComponent<TextMeshProUGUI>();
+            }
+            else
+            {
+                GameObject lblObj = new GameObject("DynamicKeyLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
+                lblObj.transform.SetParent(interactionKeyIcon.transform, false);
+                RectTransform lrt = lblObj.GetComponent<RectTransform>();
+                lrt.anchorMin = Vector2.zero;
+                lrt.anchorMax = Vector2.one;
+                lrt.offsetMin = new Vector2(4f, 6f);
+                lrt.offsetMax = new Vector2(-4f, -2f);
+
+                dynamicKeycapLabel = lblObj.GetComponent<TextMeshProUGUI>();
+                if (interactionPromptText != null && interactionPromptText.font != null)
+                {
+                    dynamicKeycapLabel.font = interactionPromptText.font;
+                }
+                dynamicKeycapLabel.fontStyle = FontStyles.Bold;
+                dynamicKeycapLabel.color = new Color(0.92f, 0.91f, 0.97f, 1f);
+                dynamicKeycapLabel.alignment = TextAlignmentOptions.Center;
+                dynamicKeycapLabel.raycastTarget = false;
+                dynamicKeycapLabel.enableAutoSizing = true;
+                dynamicKeycapLabel.fontSizeMin = 11f;
+                dynamicKeycapLabel.fontSizeMax = 18f;
+            }
+
+            RefreshInteractKeycapVisual();
+        }
+
+        private void RefreshInteractKeycapVisual()
+        {
+            if (interactionKeyIcon == null) return;
+            if (dynamicKeycapLabel == null) SetupDynamicInteractKeycap();
+            if (dynamicKeycapLabel == null) return;
+
+            Sprite realKeySprite = KeyRebindManager.GetKeySpriteStatic("Interact", 0);
+            float targetWidth;
+
+            if (realKeySprite != null)
+            {
+                // Use the project's pre-drawn pixel-art PNG directly (no overlaid text)
+                interactionKeyIcon.sprite = realKeySprite;
+                interactionKeyIcon.type = Image.Type.Simple;
+                interactionKeyIcon.preserveAspect = true;
+                interactionKeyIcon.color = Color.white;
+                dynamicKeycapLabel.gameObject.SetActive(false);
+
+                targetWidth = KeyRebindManager.ComputeProportionalWidth(realKeySprite, baseKeycapHeight, baseKeycapWidth, 114f);
+            }
+            else
+            {
+                // Fallback matching-palette blank keycap + VCR text for keys without a PNG (e.g. V)
+                string keyText = KeyRebindManager.GetShortKeyLabelStatic("Interact", 0);
+                interactionKeyIcon.sprite = KeyRebindManager.GetFallbackBlankKeycapSpriteStatic();
+                interactionKeyIcon.type = Image.Type.Sliced;
+                interactionKeyIcon.preserveAspect = false;
+                interactionKeyIcon.color = Color.white;
+                dynamicKeycapLabel.text = keyText;
+                dynamicKeycapLabel.gameObject.SetActive(true);
+
+                targetWidth = keyText.Length <= 1
+                    ? baseKeycapWidth
+                    : Mathf.Clamp(20f + keyText.Length * 11f, baseKeycapWidth, 96f);
+            }
+
+            RectTransform keyRt = interactionKeyIcon.rectTransform;
+            float deltaW = targetWidth - baseKeycapWidth;
+            keyRt.sizeDelta = new Vector2(targetWidth, baseKeycapHeight);
+            keyRt.anchoredPosition = new Vector2(baseKeycapAnchoredPos.x + deltaW * 0.5f, baseKeycapAnchoredPos.y);
+
+            if (interactionPromptText != null && cachedPromptLayout)
+            {
+                interactionPromptText.rectTransform.anchoredPosition =
+                    new Vector2(basePromptTextAnchoredPos.x + deltaW, basePromptTextAnchoredPos.y);
+            }
+        }
+
         private void HandleInteractionTargetChanged(IInteractable target)
         {
             activeInteractTarget = target;
@@ -246,13 +353,19 @@ namespace CradleOfLight.UI
                 return;
             }
 
+            RefreshInteractKeycapVisual();
+
             if (interactionPromptText != null)
             {
                 string prompt = target.InteractionPrompt;
-                // If an [F] key icon is assigned on the HUD, strip the "[F]" text to avoid duplicate display
+                // Strip hardcoded "[F]" bracket tags because the live pixel-art keycap icon displays the bound key
                 if (interactionKeyIcon != null)
                 {
-                    prompt = prompt.Replace("[F] ", string.Empty).Replace(" [F]", string.Empty).Replace("[F]", string.Empty).Trim();
+                    prompt = prompt
+                        .Replace("[F] ", string.Empty)
+                        .Replace(" [F]", string.Empty)
+                        .Replace("[F]", string.Empty)
+                        .Trim();
                 }
                 interactionPromptText.text = prompt;
             }

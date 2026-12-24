@@ -94,11 +94,22 @@ namespace CradleOfLight.UI
             LoadSettingsToUI();
             RefreshContinueButton();
             ShowPanel(mainButtonsPanel);
+
+            if (settingsPanel != null)
+            {
+                KeyRebindUI.CreateEmbeddedOpenButton(
+                    settingsPanel.transform,
+                    "Btn_KeyBindings",
+                    new Vector2(0f, 126f),
+                    new Vector2(280f, 52f),
+                    OnKeyBindingsClicked);
+            }
         }
 
         private void Update()
         {
             if (introCutscene != null && introCutscene.IsPlaying) return;
+            if (KeyRebindUI.BlocksEscapeThisFrame) return;
 
             if (Keyboard.current != null &&
                 Keyboard.current.escapeKey.wasPressedThisFrame &&
@@ -131,6 +142,11 @@ namespace CradleOfLight.UI
             PlayClickSFX();
             LoadSettingsToUI();
             ShowPanel(settingsPanel);
+        }
+
+        public void OnKeyBindingsClicked()
+        {
+            KeyRebindUI.EnsureInstance().Open();
         }
 
         public void OnCodexClicked()

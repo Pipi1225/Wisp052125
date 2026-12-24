@@ -5,7 +5,7 @@ namespace CradleOfLight.Projectiles
     /// <summary>
     /// Data-driven configuration (ScriptableObject) for Light Projectile types (Base, Flame, Flora).
     /// </summary>
-    [CreateAssetMenu(fileName = "NewProjectileData", menuName = "CradleOfLight/Projectiles/Projectile Data")]
+    [CreateAssetMenu(fileName = "NewProjectileData", menuName = "Cradle of Light/Projectiles/Projectile Data")]
     public class ProjectileDataSO : ScriptableObject
     {
         [Header("Identity")]

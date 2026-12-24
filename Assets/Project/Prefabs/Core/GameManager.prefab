@@ -72,6 +72,7 @@ GameObject:
   - component: {fileID: 6088868766313775713}
   - component: {fileID: 237813218956704129}
   - component: {fileID: 8378817550268954216}
+  - component: {fileID: 8447708712448956103}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -218,6 +219,199 @@ MonoBehaviour:
   mapConfig: {fileID: 11400000, guid: 07008740eca24e849bf5a167fce5b937, type: 2}
   revealRadius: 11.5
   sampleInterval: 0.2
+--- !u!114 &8447708712448956103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5341071242978274194}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6634de60ded43bf48bf25741ffb71091, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.Core.KeyRebindManager
+  inputActions: {fileID: -944628639613478452, guid: 7415b0e912cb8ef4fbb1ce86123f0b49, type: 3}
+  keySpriteEntries:
+  - controlName: a
+    sprite: {fileID: 21300000, guid: 73b41f1b5cab4d64cbb62ad50ee7a163, type: 3}
+  - controlName: b
+    sprite: {fileID: 21300000, guid: 359459e6c0cec504ea2b92c3c9afcd11, type: 3}
+  - controlName: c
+    sprite: {fileID: 21300000, guid: b39a107ff9d91b644bb1380d9d89cfca, type: 3}
+  - controlName: d
+    sprite: {fileID: 21300000, guid: 0060d35a806a3da4ea6859972bbe8748, type: 3}
+  - controlName: e
+    sprite: {fileID: 21300000, guid: 3627cb301293ea541835eb03c126b115, type: 3}
+  - controlName: f
+    sprite: {fileID: 21300000, guid: ce6f2608228236d42a4025778a6bfca9, type: 3}
+  - controlName: g
+    sprite: {fileID: 21300000, guid: d0cc72e4978b34d4c89d2d607156dde5, type: 3}
+  - controlName: h
+    sprite: {fileID: 21300000, guid: 693f0ea9a8788fb4989ffb02ce82c610, type: 3}
+  - controlName: i
+    sprite: {fileID: 21300000, guid: 7a6883f6e3ee7404d8b11f5ee8b0ed68, type: 3}
+  - controlName: j
+    sprite: {fileID: 21300000, guid: 5d89e6f6ef7c871489b25f1b442e8b4d, type: 3}
+  - controlName: k
+    sprite: {fileID: 21300000, guid: 8081fc06279fe334590a2225f23571f2, type: 3}
+  - controlName: l
+    sprite: {fileID: 21300000, guid: 38f4be433dba2ee4888c842bff971451, type: 3}
+  - controlName: m
+    sprite: {fileID: 21300000, guid: c1bb94ca804e88e468ca80e077b656de, type: 3}
+  - controlName: n
+    sprite: {fileID: 21300000, guid: b76858c348ec53f4c9af4138ae5bcde6, type: 3}
+  - controlName: o
+    sprite: {fileID: 21300000, guid: bacce2b72abc9f34a952bd4d3d9f782d, type: 3}
+  - controlName: p
+    sprite: {fileID: 21300000, guid: 4ab7dfa182dc8b4498b1b2fd94f094c4, type: 3}
+  - controlName: q
+    sprite: {fileID: 21300000, guid: 4976ec57dcf64a844a30fa0c1bb53c88, type: 3}
+  - controlName: r
+    sprite: {fileID: 21300000, guid: 882d2036e4110e540baa81a36241b9bf, type: 3}
+  - controlName: s
+    sprite: {fileID: 21300000, guid: c003d732cb26e39408de670e4017f5ce, type: 3}
+  - controlName: t
+    sprite: {fileID: 21300000, guid: a9c5c339513891348888a8a78bb15c79, type: 3}
+  - controlName: u
+    sprite: {fileID: 21300000, guid: 41449cdac481d7e4c9cf56eae504ceef, type: 3}
+  - controlName: w
+    sprite: {fileID: 21300000, guid: 31864ccb003bca942917505f878c9780, type: 3}
+  - controlName: x
+    sprite: {fileID: 21300000, guid: e1915e623e10ae040a7b27bbb31d40cb, type: 3}
+  - controlName: y
+    sprite: {fileID: 21300000, guid: e4bdb4e459c2a9245b80749768a4e680, type: 3}
+  - controlName: z
+    sprite: {fileID: 21300000, guid: 18ad9c9eca7141b48bdef4b0540ff821, type: 3}
+  - controlName: space
+    sprite: {fileID: 21300000, guid: 194cda55b3e059b43a5427b379933489, type: 3}
+  - controlName: enter
+    sprite: {fileID: 21300000, guid: a4690544a95c2ea498b76cd1dd30f496, type: 3}
+  - controlName: numpadenter
+    sprite: {fileID: 21300000, guid: a4690544a95c2ea498b76cd1dd30f496, type: 3}
+  - controlName: backspace
+    sprite: {fileID: 21300000, guid: 754b3d26fffa33b4b9f9a958849c4556, type: 3}
+  - controlName: leftshift
+    sprite: {fileID: 21300000, guid: 2571e121b710c6e4aaf507c9cbe93b08, type: 3}
+  - controlName: rightshift
+    sprite: {fileID: 21300000, guid: 6fd493a39a0865142b3bbb5af207c83e, type: 3}
+  - controlName: tab
+    sprite: {fileID: 21300000, guid: 43e66ca4787f9634c88b63630ccb8b5a, type: 3}
+  - controlName: capslock
+    sprite: {fileID: 21300000, guid: 449c17fa1d0e589439084d8a7a573145, type: 3}
+  - controlName: escape
+    sprite: {fileID: 21300000, guid: 9d1197fe5df8a8e4f8a1ab966acdfc79, type: 3}
+  - controlName: alt
+    sprite: {fileID: 21300000, guid: b155af630249ed142b284e62bf7debfa, type: 3}
+  - controlName: leftalt
+    sprite: {fileID: 21300000, guid: 29f16ab6d38c47240b8c6cb30ac50a2e, type: 3}
+  - controlName: rightalt
+    sprite: {fileID: 21300000, guid: d327ebaec5ddf1b408517eecdbb6339a, type: 3}
+  - controlName: ctrl
+    sprite: {fileID: 21300000, guid: 71986d7ccff5bee4cbf0c597a1768cff, type: 3}
+  - controlName: leftctrl
+    sprite: {fileID: 21300000, guid: 400d506da6898cb45a74320fe3a54d57, type: 3}
+  - controlName: rightctrl
+    sprite: {fileID: 21300000, guid: e94a5e5ed778950428d7a77f158c7ce7, type: 3}
+  - controlName: rightarrow
+    sprite: {fileID: 21300000, guid: 51c8cca333041a046a63856862d096ee, type: 3}
+  - controlName: uparrow
+    sprite: {fileID: 21300000, guid: 9343ab18d70c5da4eb9f1f87d7e7c2fe, type: 3}
+  - controlName: leftarrow
+    sprite: {fileID: 21300000, guid: 32c3c69385e492444b46d077697b18c5, type: 3}
+  - controlName: downarrow
+    sprite: {fileID: 21300000, guid: f3c0b68e0635b1c449734185f0110840, type: 3}
+  - controlName: f1
+    sprite: {fileID: 21300000, guid: c25e76865fb53b545877ab7d304bb6f6, type: 3}
+  - controlName: f2
+    sprite: {fileID: 21300000, guid: 0b3002ffbae78e945acc94d0fa9b193e, type: 3}
+  - controlName: f3
+    sprite: {fileID: 21300000, guid: 8409dcf13e31ae644923f18e48a4f55a, type: 3}
+  - controlName: f4
+    sprite: {fileID: 21300000, guid: a02a0b43b91465342b09a7c185a139c1, type: 3}
+  - controlName: f5
+    sprite: {fileID: 21300000, guid: 3c03f7520001dc14f83c161aaeb5310d, type: 3}
+  - controlName: f6
+    sprite: {fileID: 21300000, guid: 391ee41690394814e8d26c862246dc90, type: 3}
+  - controlName: f7
+    sprite: {fileID: 21300000, guid: 39ee7a7a343e2e54db4b042e6bfa7a28, type: 3}
+  - controlName: f8
+    sprite: {fileID: 21300000, guid: c4c74b30f7f88654cb73d11733ab7864, type: 3}
+  - controlName: f9
+    sprite: {fileID: 21300000, guid: bf537d2cf4857bb4eb52568f6ddf9750, type: 3}
+  - controlName: f10
+    sprite: {fileID: 21300000, guid: 741721427a6559c4fa01a40b4a892367, type: 3}
+  - controlName: f11
+    sprite: {fileID: 21300000, guid: c22c480339080d743928c0a83981f880, type: 3}
+  - controlName: f12
+    sprite: {fileID: 21300000, guid: 182eda10df162544d96849e01f3f210b, type: 3}
+  - controlName: 0
+    sprite: {fileID: 21300000, guid: 292161cb7cd106e4faad3b42a107acd9, type: 3}
+  - controlName: 1
+    sprite: {fileID: 21300000, guid: 7f1bf8e4cad633d4e88cc29589b52d8f, type: 3}
+  - controlName: 2
+    sprite: {fileID: 21300000, guid: ad3d9e92d5d000449b46f6f34c286eb4, type: 3}
+  - controlName: 3
+    sprite: {fileID: 21300000, guid: 9670b6416f2732b4aa2253e9df64df58, type: 3}
+  - controlName: 4
+    sprite: {fileID: 21300000, guid: 1fb62256b88e72d4fbf1d6520cee7ad8, type: 3}
+  - controlName: 5
+    sprite: {fileID: 21300000, guid: d11de8d7fdcdd9b4b9e4389f03dfa28c, type: 3}
+  - controlName: 6
+    sprite: {fileID: 21300000, guid: 6af1d778ab5c4f641b707c2c41182e62, type: 3}
+  - controlName: 7
+    sprite: {fileID: 21300000, guid: ceab7b88fce36e348b1151453a2d5753, type: 3}
+  - controlName: 8
+    sprite: {fileID: 21300000, guid: 5b70607058b50f24f8f5d275e44802e9, type: 3}
+  - controlName: 9
+    sprite: {fileID: 21300000, guid: aed0cc40bc60ebb46b6cec8bbabd4009, type: 3}
+  - controlName: numpad0
+    sprite: {fileID: 21300000, guid: 292161cb7cd106e4faad3b42a107acd9, type: 3}
+  - controlName: numpad1
+    sprite: {fileID: 21300000, guid: 7f1bf8e4cad633d4e88cc29589b52d8f, type: 3}
+  - controlName: numpad2
+    sprite: {fileID: 21300000, guid: ad3d9e92d5d000449b46f6f34c286eb4, type: 3}
+  - controlName: numpad3
+    sprite: {fileID: 21300000, guid: 9670b6416f2732b4aa2253e9df64df58, type: 3}
+  - controlName: numpad4
+    sprite: {fileID: 21300000, guid: 1fb62256b88e72d4fbf1d6520cee7ad8, type: 3}
+  - controlName: numpad5
+    sprite: {fileID: 21300000, guid: d11de8d7fdcdd9b4b9e4389f03dfa28c, type: 3}
+  - controlName: numpad6
+    sprite: {fileID: 21300000, guid: 6af1d778ab5c4f641b707c2c41182e62, type: 3}
+  - controlName: numpad7
+    sprite: {fileID: 21300000, guid: ceab7b88fce36e348b1151453a2d5753, type: 3}
+  - controlName: numpad8
+    sprite: {fileID: 21300000, guid: 5b70607058b50f24f8f5d275e44802e9, type: 3}
+  - controlName: numpad9
+    sprite: {fileID: 21300000, guid: aed0cc40bc60ebb46b6cec8bbabd4009, type: 3}
+  - controlName: slash
+    sprite: {fileID: 21300000, guid: ac31bd2a943d83c468b965b6bfdcfa25, type: 3}
+  - controlName: numpaddivide
+    sprite: {fileID: 21300000, guid: ac31bd2a943d83c468b965b6bfdcfa25, type: 3}
+  - controlName: numpadmultiply
+    sprite: {fileID: 21300000, guid: 20c7a75fd5d0dca4fa56fa331a9d70b6, type: 3}
+  - controlName: minus
+    sprite: {fileID: 21300000, guid: e42dd0c80a1cdd1498c739be02bca570, type: 3}
+  - controlName: numpadminus
+    sprite: {fileID: 21300000, guid: e42dd0c80a1cdd1498c739be02bca570, type: 3}
+  - controlName: numpadplus
+    sprite: {fileID: 21300000, guid: ce6e868c2d31c504e827cf3f2ea7e7e0, type: 3}
+  - controlName: period
+    sprite: {fileID: 21300000, guid: ecec754b1f6fff04c849a918a05b1742, type: 3}
+  - controlName: numpadperiod
+    sprite: {fileID: 21300000, guid: ecec754b1f6fff04c849a918a05b1742, type: 3}
+  - controlName: equals
+    sprite: {fileID: 21300000, guid: 493a1a46470e51a4fae49e825cb9f4bb, type: 3}
+  - controlName: numpadequals
+    sprite: {fileID: 21300000, guid: 493a1a46470e51a4fae49e825cb9f4bb, type: 3}
+  - controlName: numlock
+    sprite: {fileID: 21300000, guid: 63aa1613ba2e6f54291e00c9cf34444b, type: 3}
+  - controlName: leftbutton
+    sprite: {fileID: 21300000, guid: b89312767ae5cd04eb3608bbe65bd6bf, type: 3}
+  - controlName: rightbutton
+    sprite: {fileID: 21300000, guid: 2ab09c9a0003e414588ce8da3c106d44, type: 3}
+  keyRebindUIPrefab: {fileID: 547859704332667951, guid: 267be3d69c98393419346b5c143fa6f0, type: 3}
 --- !u!1001 &6531651065471162054
 PrefabInstance:
   m_ObjectHideFlags: 0
