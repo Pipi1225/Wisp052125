@@ -3064,7 +3064,7 @@ MonoBehaviour:
   launchApexVelocityY: -0.01
   maxLaunchCoastDuration: 1
   useChargeLaunch: 1
-  minLaunchChargeTime: 0.35
+  minLaunchChargeTime: 0.25
   maxLaunchChargeTime: 1
   enableLaunchBulletTime: 1
   maxLaunchChargeHoldDuration: 1.5

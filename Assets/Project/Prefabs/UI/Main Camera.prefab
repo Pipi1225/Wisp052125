@@ -126,14 +126,14 @@ MonoBehaviour:
   baseOrthoSize: 5.5
   useCurrentOrthoAsBaseOnAwake: 0
   bulletTimeMultiplier: 0.9
-  bossArenaMultiplier: 1.15
+  bossArenaMultiplier: 1.2
   zoomSmoothSpeed: 6
   enableRadiantBloomRoomOverview: 1
   centerCameraOnRoomDuringBloom: 1
   keepFullRoomOnBulletTime: 1
   roomOverviewPadding: 0.5
-  roomOverviewZoomSpeed: 3.5
-  roomOverviewPanSmoothTime: 0.25
+  roomOverviewZoomSpeed: 1.2
+  roomOverviewPanSmoothTime: 0.7
   roomExitMargin: 1.5
 --- !u!81 &7013443594092580060
 AudioListener:
