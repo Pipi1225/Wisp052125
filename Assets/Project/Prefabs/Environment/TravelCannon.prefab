@@ -277,9 +277,9 @@ MonoBehaviour:
   fireVFX: {fileID: 0}
   landingVFX: {fileID: 0}
   lockedSFX: {fileID: 11400000, guid: 88d70ce6199e5f848b6a5d7e282d553b, type: 2}
-  chargeSFX: {fileID: 11400000, guid: ab5e90e5f4f909841be3db5c614392fe, type: 2}
-  fireSFX: {fileID: 11400000, guid: 75e2bff853a44c940873f6c443fbbe22, type: 2}
-  landingSFX: {fileID: 11400000, guid: 1729a7db9bce7ea4f92e0140fd0c8417, type: 2}
+  chargeSFX: {fileID: 11400000, guid: c4a00201e0f14a2b9c3d8e7f11223311, type: 2}
+  fireSFX: {fileID: 11400000, guid: c4a00202e0f14a2b9c3d8e7f11223312, type: 2}
+  landingSFX: {fileID: 11400000, guid: c4a00203e0f14a2b9c3d8e7f11223313, type: 2}
 --- !u!1 &5289096617547026637
 GameObject:
   m_ObjectHideFlags: 0
