@@ -25,6 +25,14 @@ namespace CradleOfLight.Projectiles
         [SerializeField, Min(0.1f)] private float collectDistance = 0.25f;
         [SerializeField, Min(0f)] private float pickupDelay = 0.25f;
 
+        [Header("Enemy/Boss Drop Auto-Homing")]
+        [Tooltip("When dropped by a defeated enemy or boss, automatically fly straight to the Player from any distance (ignoring terrain) after a short pop-out burst.")]
+        [SerializeField] private bool autoHomeOnEnemyDrop = true;
+        [Tooltip("Brief pop-out duration before enemy-dropped shards lock onto the Player and fly over.")]
+        [SerializeField, Min(0.05f)] private float enemyDropHomingDelay = 0.45f;
+        [Tooltip("Base homing speed for enemy/boss-dropped shards flying to the Player.")]
+        [SerializeField, Min(2f)] private float enemyDropHomingSpeed = 14.0f;
+
         [Header("Spiral Absorption Effect")]
         [SerializeField] private bool useSpiralAbsorption = true;
         [Tooltip("Random swirl angle range (deg) per shard. Supports up to 150 deg for a wide arc before pulling into the center.")]
@@ -44,6 +52,7 @@ namespace CradleOfLight.Projectiles
         private PlayerStats playerStats;
 
         private float spawnTimer;
+        private bool isRuntimeEnemyDrop;
         private bool isAttracting;
         private bool isCollected;
         private string resolvedPickupID;
@@ -51,6 +60,7 @@ namespace CradleOfLight.Projectiles
         private float swirlSign = 1f;
         private float activeSwirlAngle;
         private float attractElapsed;
+        private float initialAttractDistance = 2.5f;
         private Vector3 initialScale = Vector3.one;
 
         public int ShardValue => shardValue;
@@ -84,12 +94,13 @@ namespace CradleOfLight.Projectiles
         }
 
         /// <summary>
-        /// Marks dynamically spawned enemy loot drops so they do not bloat collectedPickupIDs
-        /// (their parent enemy is already tracked by defeatedEnemyIDs).
+        /// Marks dynamically spawned enemy/boss loot drops so they do not bloat collectedPickupIDs
+        /// (their parent enemy is already tracked by defeatedEnemyIDs) and automatically home to the Player.
         /// </summary>
         public void MarkAsRuntimeDrop()
         {
             persistCollection = false;
+            isRuntimeEnemyDrop = true;
         }
 
         private string BuildPickupPersistenceID()
@@ -121,7 +132,8 @@ namespace CradleOfLight.Projectiles
             Vector2 toPlayer = (Vector2)playerTransform.position - (Vector2)transform.position;
             float sqrDist = toPlayer.sqrMagnitude;
 
-            if (sqrDist <= magnetRadius * magnetRadius)
+            if (sqrDist <= magnetRadius * magnetRadius ||
+                (isRuntimeEnemyDrop && autoHomeOnEnemyDrop && spawnTimer >= enemyDropHomingDelay))
             {
                 AttractToPlayer(playerTransform);
             }
@@ -138,17 +150,20 @@ namespace CradleOfLight.Projectiles
         {
             if (isCollected || player == null) return;
 
-            if (!isAttracting)
-            {
-                BeginAttraction();
-            }
-
             Vector2 currentPos = transform.position;
             Vector2 targetPos = player.position;
             Vector2 toPlayer = targetPos - currentPos;
             float dist = toPlayer.magnitude;
 
-            float step = attractSpeed * Time.deltaTime;
+            if (!isAttracting)
+            {
+                BeginAttraction(dist);
+            }
+
+            attractElapsed += Time.deltaTime;
+            float baseSpeed = isRuntimeEnemyDrop ? Mathf.Max(attractSpeed, enemyDropHomingSpeed) : attractSpeed;
+            float currentSpeed = isRuntimeEnemyDrop ? (baseSpeed + attractElapsed * 8.0f) : baseSpeed;
+            float step = currentSpeed * Time.deltaTime;
             if (dist <= collectDistance || dist <= step)
             {
                 Collect();
@@ -159,12 +174,13 @@ namespace CradleOfLight.Projectiles
 
             if (useSpiralAbsorption && activeSwirlAngle > 0.01f)
             {
-                attractElapsed += Time.deltaTime;
-
-                // Auto-compute angle straightening time from magnetRadius / attractSpeed so angles > 90 deg still curve back to center
-                float autoDecayTime = Mathf.Max(0.25f, (magnetRadius / Mathf.Max(1f, attractSpeed)) * 1.8f);
+                // Auto-compute angle straightening time so shards curve gracefully in one arc and lock straight onto the Wisp
+                float refDist = Mathf.Max(magnetRadius, initialAttractDistance);
+                float autoDecayTime = isRuntimeEnemyDrop
+                    ? 0.45f
+                    : Mathf.Max(0.25f, (magnetRadius / Mathf.Max(1f, baseSpeed)) * 1.8f);
                 float timeFade = 1f - Mathf.Clamp01(attractElapsed / autoDecayTime);
-                float distFade = Mathf.Clamp01((dist - collectDistance) / Mathf.Max(0.1f, magnetRadius - collectDistance));
+                float distFade = Mathf.Clamp01((dist - collectDistance) / Mathf.Max(0.1f, refDist - collectDistance));
                 float angleRad = swirlSign * activeSwirlAngle * timeFade * distFade * Mathf.Deg2Rad;
 
                 float cos = Mathf.Cos(angleRad);
@@ -192,11 +208,12 @@ namespace CradleOfLight.Projectiles
             }
         }
 
-        private void BeginAttraction()
+        private void BeginAttraction(float startDistance)
         {
             isAttracting = true;
+            initialAttractDistance = Mathf.Max(magnetRadius, startDistance);
 
-            // Disable physics collision while homing so shards do not snag on floors or walls
+            // Disable physics collision while homing so shards phase cleanly out of walls/floors/spikes
             if (rb != null)
             {
                 rb.linearVelocity = Vector2.zero;
@@ -212,7 +229,9 @@ namespace CradleOfLight.Projectiles
 
             float low = Mathf.Min(minSwirlAngle, maxSwirlAngle);
             float high = Mathf.Max(minSwirlAngle, maxSwirlAngle);
-            activeSwirlAngle = UnityEngine.Random.Range(low, high);
+            activeSwirlAngle = isRuntimeEnemyDrop
+                ? UnityEngine.Random.Range(25f, 65f)
+                : UnityEngine.Random.Range(low, high);
             attractElapsed = 0f;
         }
 

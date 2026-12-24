@@ -45,6 +45,12 @@ namespace CradleOfLight.UI
         [SerializeField] private TMP_Dropdown gameModeDropdown; // Option 0: Campaign, Option 1: Survival
         [SerializeField] private string firstGameplayScene = "LVL01_AwakeningHollow";
 
+        [Header("Intro Cutscene (Played on New Game)")]
+        [SerializeField] private IntroCutsceneUI introCutscene;
+        [Tooltip("Drop the Wisp down from the overhead shaft at the start of LVL-01 right after the intro comic ends.")]
+        [SerializeField] private bool dropIntoFirstSceneOnNewGame = true;
+        [SerializeField] private Vector3 newGameOpeningDropPosition = new Vector3(3.5f, 11.5f, 0f);
+
         [Header("Settings Controls")]
         [SerializeField] private Slider masterVolumeSlider;
         [SerializeField] private Slider bgmVolumeSlider;
@@ -92,6 +98,8 @@ namespace CradleOfLight.UI
 
         private void Update()
         {
+            if (introCutscene != null && introCutscene.IsPlaying) return;
+
             if (Keyboard.current != null &&
                 Keyboard.current.escapeKey.wasPressedThisFrame &&
                 activePanel != mainButtonsPanel)
@@ -168,7 +176,27 @@ namespace CradleOfLight.UI
             UpgradeManager.Instance?.SyncFromSaveData();
             CodexManager.Instance?.SyncFromSaveData();
 
-            StartSceneTransition(firstGameplayScene, useSavedCheckpoint: false, Vector3.zero);
+            if (introCutscene == null)
+            {
+                introCutscene = GetComponent<IntroCutsceneUI>() ?? FindAnyObjectByType<IntroCutsceneUI>();
+            }
+
+            if (introCutscene != null)
+            {
+                introCutscene.PlayCutscene(() =>
+                {
+                    StartSceneTransition(
+                        firstGameplayScene,
+                        useSavedCheckpoint: dropIntoFirstSceneOnNewGame,
+                        spawnPos: newGameOpeningDropPosition);
+                });
+                return;
+            }
+
+            StartSceneTransition(
+                firstGameplayScene,
+                useSavedCheckpoint: dropIntoFirstSceneOnNewGame,
+                spawnPos: newGameOpeningDropPosition);
         }
 
         public void OnMasterVolumeChanged(float value) => AudioManager.Instance?.SetMasterVolume(value);

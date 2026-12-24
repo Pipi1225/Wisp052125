@@ -4209,6 +4209,7 @@ GameObject:
   - component: {fileID: 879340288}
   - component: {fileID: 879340287}
   - component: {fileID: 879340291}
+  - component: {fileID: 879340292}
   m_Layer: 5
   m_Name: MainMenuCanvas
   m_TagString: Untagged
@@ -4342,6 +4343,9 @@ MonoBehaviour:
     deleteButton: {fileID: 258894792}
   gameModeDropdown: {fileID: 1062006303}
   firstGameplayScene: LVL01_AwakeningHollow
+  introCutscene: {fileID: 879340292}
+  dropIntoFirstSceneOnNewGame: 1
+  newGameOpeningDropPosition: {x: 3.5, y: 11.5, z: 0}
   masterVolumeSlider: {fileID: 1234871297}
   bgmVolumeSlider: {fileID: 1803508501}
   sfxVolumeSlider: {fileID: 1366914420}
@@ -4350,6 +4354,41 @@ MonoBehaviour:
   codexContentText: {fileID: 1419465915}
   mainMenuBGM: {fileID: 11400000, guid: 43736890a6031874295e723b2552394a, type: 2}
   buttonClickSFX: {fileID: 11400000, guid: d0a49a3a30346224bb7fd3ab549f53f4, type: 2}
+--- !u!114 &879340292
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 879340286}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f83bd2821ea644e4f8fd219a58a2c03a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CradleOfLight.UI.IntroCutsceneUI
+  panelSprites:
+  - {fileID: 21300000, guid: d654c9ae132ccf5419cfce57d73d5e14, type: 3}
+  - {fileID: 21300000, guid: 243b41e847c41be44b2e1a38438ea4ed, type: 3}
+  - {fileID: 21300000, guid: b970de34bff9cce48ad7b47a030bb9d5, type: 3}
+  - {fileID: 21300000, guid: 222e2c322f5f74448a4e9cbe8b3c895b, type: 3}
+  - {fileID: 21300000, guid: a4db6a2a255039c44b39a451a1ac3b98, type: 3}
+  - {fileID: 21300000, guid: e85c4a26cd06de547975460b4fa54069, type: 3}
+  - {fileID: 21300000, guid: 278928c345002c44aa20f4f2228e6d28, type: 3}
+  - {fileID: 21300000, guid: 3e33bd6a93fa91c46ad8b1df6b78c5c8, type: 3}
+  vcrFont: {fileID: 11400000, guid: 2d4c1c486ddcd624ab6de9867f976044, type: 2}
+  panelAdvanceSFX: {fileID: 0}
+  panelCaptions:
+  - Beneath the Sacred Tree, the villagers and the little Wisp lived in warm harmony.
+  - One quiet day, a strange black speck appeared high in the golden sky...
+  - Without warning, it tore open into an abyssal rift, flooding the heavens with dark miasma!
+  - From the gaping void, shadow monsters poured down upon the peaceful cradle.
+  - Panic broke out. The Wisp fled as villagers scattered and were sealed in dark cages behind.
+  - Cornered at the jagged rim of a sheer cliff, the shadow beasts closed in...
+  - "Its footing gave way on the crumbling rock\u2014"
+  - And the little Wisp plunged down into the Awakening Hollow below.
+  panelFadeDuration: 0.28
+  typewriterCharsPerSec: 52
+  pageTransitionDuration: 0.35
 --- !u!1 &898852914
 GameObject:
   m_ObjectHideFlags: 0
