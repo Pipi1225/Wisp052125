@@ -15,7 +15,7 @@ MonoBehaviour:
   pixelsPerTile: 3
   fogCellSize: 4
   worldPadding: 6
-  totalPlayableFogCells: 756
+  totalPlayableFogCells: 701
   regions:
   - sceneName: LVL01_AwakeningHollow
     sceneAssetPath: Assets/Project/Scenes/LVL01_AwakeningHollow.unity
@@ -25,9 +25,9 @@ MonoBehaviour:
     bakedWorldOffset: {x: 0, y: 0}
     bakedSceneBounds:
       serializedVersion: 2
-      x: -32
+      x: -44
       y: -14
-      width: 192
+      width: 204
       height: 63
   - sceneName: AREA02_TheCradle_Hub
     sceneAssetPath: Assets/Project/Scenes/AREA02_TheCradle_Hub.unity
@@ -67,7 +67,7 @@ MonoBehaviour:
       height: 96
   darkTerrainTexture: {fileID: 2800000, guid: 2e0477ce9e312574fa16783f28b2ee6d, type: 3}
   litTerrainTexture: {fileID: 2800000, guid: 3f45d5a3584293a4ca40919482d45ede, type: 3}
-  worldMin: {x: -38, y: -21}
+  worldMin: {x: -50, y: -21}
   worldMax: {x: 676, y: 89}
   markers:
   - markerType: 3
