@@ -15,7 +15,7 @@ MonoBehaviour:
   pixelsPerTile: 3
   fogCellSize: 4
   worldPadding: 6
-  totalPlayableFogCells: 678
+  totalPlayableFogCells: 756
   regions:
   - sceneName: LVL01_AwakeningHollow
     sceneAssetPath: Assets/Project/Scenes/LVL01_AwakeningHollow.unity
@@ -58,17 +58,17 @@ MonoBehaviour:
     displayName: Eye of the Tempest
     autoStitchToPrevious: 1
     manualWorldOffset: {x: 0, y: 0}
-    bakedWorldOffset: {x: 470, y: 2.4699807}
+    bakedWorldOffset: {x: 494, y: 2.4699807}
     bakedSceneBounds:
       serializedVersion: 2
-      x: -19
+      x: -43
       y: -15
-      width: 161
-      height: 59
+      width: 219
+      height: 96
   darkTerrainTexture: {fileID: 2800000, guid: 2e0477ce9e312574fa16783f28b2ee6d, type: 3}
   litTerrainTexture: {fileID: 2800000, guid: 3f45d5a3584293a4ca40919482d45ede, type: 3}
   worldMin: {x: -38, y: -21}
-  worldMax: {x: 618, y: 55}
+  worldMax: {x: 676, y: 89}
   markers:
   - markerType: 3
     markerID: 3
@@ -122,5 +122,5 @@ MonoBehaviour:
     markerID: AREA_Wind
     displayName: 'Boss: Wind Core'
     sceneName: LVL03_EyeOfTheTempest
-    scenePosition: {x: 113, y: 26}
+    scenePosition: {x: 119.73, y: 33.91}
     cannonStation: {fileID: 0}
