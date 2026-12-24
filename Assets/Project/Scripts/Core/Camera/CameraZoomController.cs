@@ -50,13 +50,16 @@ namespace CradleOfLight.Core.CameraSystem
 
         private bool isBulletTimeZoomed;
         private bool isBossArenaZoomed;
+        private bool isBossRoomOverviewActive;
+        private BoxCollider2D activeBossRoomCollider;
+        private bool centerBossRoomOverview = true;
         private bool isRoomOverviewActive;
         private float roomOverviewOrthoSize;
         private float targetOrthoSize;
 
         public float BaseOrthoSize => baseOrthoSize;
         public float TargetOrthoSize => targetOrthoSize;
-        public bool IsRoomOverviewActive => isRoomOverviewActive;
+        public bool IsRoomOverviewActive => isRoomOverviewActive || isBossRoomOverviewActive;
 
         private void Awake()
         {
@@ -111,7 +114,7 @@ namespace CradleOfLight.Core.CameraSystem
             float dt = Time.unscaledDeltaTime;
             if (dt <= 0f) return;
 
-            float activeSmoothSpeed = isRoomOverviewActive ? roomOverviewZoomSpeed : zoomSmoothSpeed;
+            float activeSmoothSpeed = (isRoomOverviewActive || isBossRoomOverviewActive) ? roomOverviewZoomSpeed : zoomSmoothSpeed;
             cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, targetOrthoSize, 1f - Mathf.Exp(-activeSmoothSpeed * dt));
         }
 
@@ -126,6 +129,48 @@ namespace CradleOfLight.Core.CameraSystem
         public void ZoomBossArena(bool inArena)
         {
             isBossArenaZoomed = inArena;
+            RecalculateTargetZoom();
+        }
+
+        /// <summary>
+        /// Smoothly zooms the camera out to fit the entire Boss room collider and optionally centers on the room.
+        /// Used during the Boss intro cinematic and throughout the Boss encounter.
+        /// </summary>
+        public void EnterBossRoomOverview(BoxCollider2D roomCollider, bool centerOnRoom = true)
+        {
+            if (roomCollider == null)
+            {
+                ZoomBossArena(true);
+                return;
+            }
+
+            activeBossRoomCollider = roomCollider;
+            centerBossRoomOverview = centerOnRoom;
+            isBossRoomOverviewActive = true;
+            roomOverviewOrthoSize = ComputeFitOrthoSize(roomCollider.bounds);
+            RecalculateTargetZoom();
+
+            if (centerOnRoom)
+            {
+                CameraFollow2D follow = cachedFollow != null ? cachedFollow : CameraFollow2D.Instance;
+                follow?.SetFocusOverride(roomCollider.bounds.center, roomOverviewPanSmoothTime);
+            }
+        }
+
+        /// <summary>Exits full-room Boss overview mode and smoothly returns the camera to follow the Player.</summary>
+        public void ExitBossRoomOverview()
+        {
+            bool wasActive = isBossRoomOverviewActive;
+            isBossRoomOverviewActive = false;
+            activeBossRoomCollider = null;
+            isBossArenaZoomed = false;
+
+            if (wasActive && !isRoomOverviewActive)
+            {
+                CameraFollow2D follow = cachedFollow != null ? cachedFollow : CameraFollow2D.Instance;
+                follow?.ClearFocusOverride();
+            }
+
             RecalculateTargetZoom();
         }
 
@@ -182,6 +227,7 @@ namespace CradleOfLight.Core.CameraSystem
 
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            ExitBossRoomOverview();
             ClearRoomOverview();
             RefreshRadiantBloomBindings();
         }
@@ -235,6 +281,26 @@ namespace CradleOfLight.Core.CameraSystem
 
         private void UpdateRoomOverviewState()
         {
+            if (isBossRoomOverviewActive)
+            {
+                if (activeBossRoomCollider == null)
+                {
+                    ExitBossRoomOverview();
+                }
+                else
+                {
+                    roomOverviewOrthoSize = ComputeFitOrthoSize(activeBossRoomCollider.bounds);
+                    RecalculateTargetZoom();
+
+                    if (centerBossRoomOverview)
+                    {
+                        CameraFollow2D follow = cachedFollow != null ? cachedFollow : CameraFollow2D.Instance;
+                        follow?.SetFocusOverride(activeBossRoomCollider.bounds.center, roomOverviewPanSmoothTime);
+                    }
+                    return;
+                }
+            }
+
             if (!enableRadiantBloomRoomOverview)
             {
                 if (isRoomOverviewActive) ClearRoomOverview();
@@ -351,7 +417,7 @@ namespace CradleOfLight.Core.CameraSystem
 
         private void RecalculateTargetZoom()
         {
-            if (isRoomOverviewActive)
+            if (isRoomOverviewActive || isBossRoomOverviewActive)
             {
                 float overviewTarget = roomOverviewOrthoSize;
                 if (!keepFullRoomOnBulletTime && isBulletTimeZoomed)
