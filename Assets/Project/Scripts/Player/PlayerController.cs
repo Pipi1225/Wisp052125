@@ -212,9 +212,10 @@ namespace CradleOfLight.Player
         }
 
         /// <summary>
-        /// Locks/unlocks all Wisp Input and Physics (used by Cutscene, TravelCannon, DialogueUI, CannonSelectUI).
+        /// Locks/unlocks Wisp Input (and optionally freezes Physics).
+        /// Pass freezePhysics = false for grounded cutscenes (e.g., Boss Intro) so gravity still lands the Wisp naturally.
         /// </summary>
-        public void SetControlEnabled(bool enabled)
+        public void SetControlEnabled(bool enabled, bool freezePhysics = true)
         {
             isAutoWalking = false;
             autoWalkInputX = 0f;
@@ -235,8 +236,15 @@ namespace CradleOfLight.Player
 
                 if (rb != null)
                 {
-                    rb.linearVelocity = Vector2.zero;
-                    rb.simulated = false;
+                    if (freezePhysics)
+                    {
+                        rb.linearVelocity = Vector2.zero;
+                        rb.simulated = false;
+                    }
+                    else
+                    {
+                        rb.simulated = true;
+                    }
                 }
             }
             else
@@ -249,6 +257,13 @@ namespace CradleOfLight.Player
                 if (movement != null)
                 {
                     movement.SetMovementLock(false);
+                    InputAction liveMoveAction = moveAction ?? (playerInput != null && playerInput.actions != null
+                        ? (playerInput.actions.FindAction("Movement") ?? playerInput.actions.FindAction("Move"))
+                        : null);
+                    if (liveMoveAction != null)
+                    {
+                        currentMoveInput = liveMoveAction.ReadValue<Vector2>();
+                    }
                     movement.Move(currentMoveInput);
                 }
             }

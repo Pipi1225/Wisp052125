@@ -15,7 +15,7 @@ MonoBehaviour:
   pixelsPerTile: 3
   fogCellSize: 4
   worldPadding: 6
-  totalPlayableFogCells: 553
+  totalPlayableFogCells: 678
   regions:
   - sceneName: LVL01_AwakeningHollow
     sceneAssetPath: Assets/Project/Scenes/LVL01_AwakeningHollow.unity
@@ -46,29 +46,29 @@ MonoBehaviour:
     displayName: Whispering Caverns
     autoStitchToPrevious: 1
     manualWorldOffset: {x: 0, y: 0}
-    bakedWorldOffset: {x: 298, y: 0.39499998}
+    bakedWorldOffset: {x: 313, y: 1.9699807}
     bakedSceneBounds:
       serializedVersion: 2
-      x: -5
-      y: -6
-      width: 123
-      height: 33
+      x: -20
+      y: -17
+      width: 157
+      height: 61
   - sceneName: LVL03_EyeOfTheTempest
     sceneAssetPath: Assets/Project/Scenes/LVL03_EyeOfTheTempest.unity
     displayName: Eye of the Tempest
     autoStitchToPrevious: 1
     manualWorldOffset: {x: 0, y: 0}
-    bakedWorldOffset: {x: 422, y: 0.895}
+    bakedWorldOffset: {x: 470, y: 2.4699807}
     bakedSceneBounds:
       serializedVersion: 2
-      x: -5
-      y: -6
-      width: 147
-      height: 43
+      x: -19
+      y: -15
+      width: 161
+      height: 59
   darkTerrainTexture: {fileID: 2800000, guid: 2e0477ce9e312574fa16783f28b2ee6d, type: 3}
   litTerrainTexture: {fileID: 2800000, guid: 3f45d5a3584293a4ca40919482d45ede, type: 3}
-  worldMin: {x: -38, y: -20}
-  worldMax: {x: 570, y: 55}
+  worldMin: {x: -38, y: -21}
+  worldMax: {x: 618, y: 55}
   markers:
   - markerType: 3
     markerID: 3
