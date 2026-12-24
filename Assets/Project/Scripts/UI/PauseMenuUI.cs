@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -36,20 +37,55 @@ namespace CradleOfLight.UI
         private bool lockedPlayerControl = false;
         private GameObject currentSubPanel;
         private PlayerController cachedPlayer;
+        private TextMeshProUGUI controlsHintsBodyText;
 
         /// <summary>CameraFollow2D subscribes to this event to toggle screen shake.</summary>
         public static event Action<bool> OnScreenShakeSettingChanged;
+
+        private void OnEnable()
+        {
+            KeyRebindManager.OnBindingsChanged += RefreshControlsHintsText;
+        }
+
+        private void OnDisable()
+        {
+            KeyRebindManager.OnBindingsChanged -= RefreshControlsHintsText;
+        }
 
         private void Start()
         {
             if (pauseRootPanel != null) pauseRootPanel.SetActive(false);
             LoadSettingsToUI();
+
+            if (settingsPanel != null)
+            {
+                KeyRebindUI.CreateEmbeddedOpenButton(
+                    settingsPanel.transform,
+                    "Btn_KeyBindings",
+                    new Vector2(0f, 122f),
+                    new Vector2(260f, 50f),
+                    OnKeyBindingsClicked);
+            }
+
+            if (controlsHintsPanel != null)
+            {
+                KeyRebindUI.CreateEmbeddedOpenButton(
+                    controlsHintsPanel.transform,
+                    "Btn_KeyBindings",
+                    new Vector2(0f, 122f),
+                    new Vector2(260f, 50f),
+                    OnKeyBindingsClicked);
+
+                ResolveControlsHintsBodyText();
+                RefreshControlsHintsText();
+            }
         }
 
         private void Update()
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                if (KeyRebindUI.BlocksEscapeThisFrame) return;
                 if (DialogueUI.Instance != null && DialogueUI.Instance.IsShowingDialogue) return;
                 if (ForgeShopUI.Instance != null && ForgeShopUI.Instance.IsOpen) return;
                 if (CannonSelectUI.Instance != null && CannonSelectUI.Instance.IsOpen) return;
@@ -103,6 +139,7 @@ namespace CradleOfLight.UI
         public void OnControlsHintsClicked()
         {
             AudioManager.Instance?.PlayUIClick();
+            RefreshControlsHintsText();
             ShowSubPanel(controlsHintsPanel);
         }
 
@@ -110,6 +147,11 @@ namespace CradleOfLight.UI
         {
             AudioManager.Instance?.PlayUIClick();
             ShowSubPanel(settingsPanel);
+        }
+
+        public void OnKeyBindingsClicked()
+        {
+            KeyRebindUI.EnsureInstance().Open();
         }
 
         public void OnBackToPauseMainClicked()
@@ -182,6 +224,53 @@ namespace CradleOfLight.UI
                 cachedPlayer.SetControlEnabled(true);
                 lockedPlayerControl = false;
             }
+        }
+
+        private void ResolveControlsHintsBodyText()
+        {
+            if (controlsHintsBodyText != null || controlsHintsPanel == null) return;
+
+            TextMeshProUGUI[] tmps = controlsHintsPanel.GetComponentsInChildren<TextMeshProUGUI>(true);
+            for (int i = 0; i < tmps.Length; i++)
+            {
+                TextMeshProUGUI candidate = tmps[i];
+                if (candidate == null) continue;
+                if (candidate.GetComponentInParent<Button>() != null) continue;
+
+                string txt = candidate.text ?? string.Empty;
+                if (txt.Contains("TIPS:") || txt.Contains("Bullet Time") || txt.Contains("Move"))
+                {
+                    controlsHintsBodyText = candidate;
+                    return;
+                }
+            }
+        }
+
+        private void RefreshControlsHintsText()
+        {
+            if (controlsHintsBodyText == null) ResolveControlsHintsBodyText();
+            if (controlsHintsBodyText == null) return;
+
+            string moveLeft = KeyRebindManager.GetShortKeyLabelStatic("Movement", 1);
+            string moveRight = KeyRebindManager.GetShortKeyLabelStatic("Movement", 2);
+            string dropDown = KeyRebindManager.GetShortKeyLabelStatic("Movement", 3);
+            string jump = KeyRebindManager.GetShortKeyLabelStatic("Jump", 0);
+            string dash = KeyRebindManager.GetShortKeyLabelStatic("Dash", 0);
+            string cancelAim = KeyRebindManager.GetShortKeyLabelStatic("CancelAim", 0);
+            string interact = KeyRebindManager.GetShortKeyLabelStatic("Interact", 0);
+
+            controlsHintsBodyText.text =
+                $"- {moveLeft} / {moveRight} or Left / Right Arrows : Move\n" +
+                $"- {jump} : Jump  |  {dropDown} + {jump} : Drop through one-way platforms\n" +
+                $"- {dash} : Dash\n" +
+                "- Hold Left-Click : Aim & Bullet Time\n" +
+                $"- [{cancelAim}] Key : Cancel Aim (no Mana cost)\n" +
+                "- Right-Click : Launch (unlocked at Wind's Threshold)\n" +
+                $"- [{interact}] Key : Interact (rotate mirrors, read hints, talk, rescue)\n" +
+                "- [Esc] Key : Pause\n\n" +
+                "TIPS:\n" +
+                "- Shoot Radiant Blooms to dispel darkness for 8 seconds.\n" +
+                $"- If stuck too long, return to the golden-lit Altar and press [{interact}] for a hint!";
         }
 
         private void LoadSettingsToUI()

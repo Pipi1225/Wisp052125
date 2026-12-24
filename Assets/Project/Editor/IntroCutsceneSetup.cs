@@ -17,7 +17,7 @@ namespace CradleOfLight.EditorTools
         private const string PanelsFolder = "Assets/Project/Art/UI/IntroCutscene";
         private const string MainMenuScenePath = "Assets/Project/Scenes/MainMenu.unity";
 
-        [MenuItem("Tools/CradleOfLight/Setup Intro Cutscene in MainMenu")]
+        [MenuItem("Tools/Cradle of Light/Setup Intro Cutscene in MainMenu")]
         public static void SetupIntroCutsceneInMainMenu()
         {
             Sprite[] loadedSprites = new Sprite[8];
