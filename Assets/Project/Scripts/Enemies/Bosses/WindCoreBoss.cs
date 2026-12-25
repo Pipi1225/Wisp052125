@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Rendering.Universal;
@@ -180,10 +181,16 @@ namespace CradleOfLight.Enemies.Bosses
         [SerializeField] private SoundData phase2TransitionSFX;
         [SerializeField] private SoundData deadSFX;
 
+        private static readonly FieldInfo EnemyPersistDefeatField =
+            typeof(EnemyBase).GetField("persistDefeat", BindingFlags.Instance | BindingFlags.NonPublic);
+
         private readonly List<GameObject> summonedEnemies = new List<GameObject>();
         private readonly Dictionary<int, GameObject> activeSlotEnemies = new Dictionary<int, GameObject>();
         private readonly List<int> availableSlotIndices = new List<int>();
         private readonly List<GameObject> activeShardProjectiles = new List<GameObject>();
+
+        private Transform summonStagingRoot;
+        private int summonSerialCounter;
         private readonly RaycastHit2D[] groundCastHits = new RaycastHit2D[4];
 
         private Collider2D bossCollider;
@@ -813,7 +820,7 @@ namespace CradleOfLight.Enemies.Bosses
             bool hasDedicatedSlots = dedicatedSummonSlots != null && dedicatedSummonSlots.Length > 0;
             if (!hasDedicatedSlots && (summonEnemyPrefabs == null || summonEnemyPrefabs.Length == 0)) return;
 
-            summonedEnemies.RemoveAll(e => e == null);
+            summonedEnemies.RemoveAll(e => e == null || !e.activeInHierarchy);
             if (summonedEnemies.Count >= maxAliveSummonedEnemies) return;
 
             summonTimer += Time.deltaTime;
@@ -832,7 +839,8 @@ namespace CradleOfLight.Enemies.Bosses
 
                     if (oneAliveEnemyPerSlot &&
                         activeSlotEnemies.TryGetValue(i, out GameObject existingEnemy) &&
-                        existingEnemy != null)
+                        existingEnemy != null &&
+                        existingEnemy.activeInHierarchy)
                     {
                         continue;
                     }
@@ -860,7 +868,7 @@ namespace CradleOfLight.Enemies.Bosses
             if (prefab == null) return;
 
             summonTimer = 0f;
-            GameObject spawned = Instantiate(prefab, spawnPos, Quaternion.identity);
+            GameObject spawned = InstantiateNonPersistentSummon(prefab, spawnPos);
             summonedEnemies.Add(spawned);
             if (chosenSlotIndex >= 0)
             {
@@ -873,6 +881,38 @@ namespace CradleOfLight.Enemies.Bosses
                 summonVFX.Play();
             }
             AudioManager.Instance?.PlaySFX(summonSFX, spawnPos);
+        }
+
+        /// <summary>
+        /// Instantiates a Boss-summoned enemy under a temporarily inactive staging root so persistDefeat is disabled
+        /// BEFORE EnemyBase.Awake() runs. Prevents repeated summons at the same fixed spawn point from being
+        /// auto-deactivated by WorldState.IsEnemyDefeated() and avoids polluting the Save file with summon IDs.
+        /// </summary>
+        private GameObject InstantiateNonPersistentSummon(GameObject prefab, Vector3 spawnPos)
+        {
+            if (summonStagingRoot == null)
+            {
+                GameObject stagingObj = new GameObject("_SummonStaging");
+                stagingObj.SetActive(false);
+                stagingObj.transform.SetParent(transform, false);
+                summonStagingRoot = stagingObj.transform;
+            }
+
+            GameObject spawned = Instantiate(prefab, spawnPos, Quaternion.identity, summonStagingRoot);
+            spawned.name = $"{prefab.name}_Summon_{++summonSerialCounter}";
+
+            if (EnemyPersistDefeatField != null)
+            {
+                EnemyBase[] enemyBases = spawned.GetComponentsInChildren<EnemyBase>(includeInactive: true);
+                for (int i = 0; i < enemyBases.Length; i++)
+                {
+                    EnemyPersistDefeatField.SetValue(enemyBases[i], false);
+                }
+            }
+
+            // Detach to active scene root -> triggers Awake() now with persistDefeat = false
+            spawned.transform.SetParent(null, true);
+            return spawned;
         }
 
         private void UpdatePhase2WindSwitch()
