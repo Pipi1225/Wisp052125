@@ -6,7 +6,19 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 8c9cfa26abfee488c85f1582747f6a02
+    path: Assets/Project/Scenes/MainMenu.unity
+    guid: 39c75b0043799774ca47b0b54755ae34
+  - enabled: 1
+    path: Assets/Project/Scenes/LVL01_AwakeningHollow.unity
+    guid: 25366ca8451e64b4596e395800d69713
+  - enabled: 1
+    path: Assets/Project/Scenes/AREA02_TheCradle_Hub.unity
+    guid: e510beb0afddd634eb3d4727cb489698
+  - enabled: 1
+    path: Assets/Project/Scenes/LVL02_WhisperingCaverns.unity
+    guid: 48e45c5c5772f5f41ba27a1b5753f2a4
+  - enabled: 1
+    path: Assets/Project/Scenes/LVL03_EyeOfTheTempest.unity
+    guid: 8976b451edd781e44939a393c60eb39f
   m_configObjects:
-    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 7415b0e912cb8ef4fbb1ce86123f0b49, type: 3}
