@@ -15,7 +15,7 @@ MonoBehaviour:
   pixelsPerTile: 3
   fogCellSize: 4
   worldPadding: 6
-  totalPlayableFogCells: 701
+  totalPlayableFogCells: 712
   regions:
   - sceneName: LVL01_AwakeningHollow
     sceneAssetPath: Assets/Project/Scenes/LVL01_AwakeningHollow.unity
@@ -34,19 +34,19 @@ MonoBehaviour:
     displayName: The Cradle (Hub)
     autoStitchToPrevious: 1
     manualWorldOffset: {x: 0, y: 0}
-    bakedWorldOffset: {x: 187, y: 3.395}
+    bakedWorldOffset: {x: 206, y: 3.395}
     bakedSceneBounds:
       serializedVersion: 2
-      x: -26
-      y: -13
-      width: 131
-      height: 36
+      x: -45
+      y: -29
+      width: 157
+      height: 52
   - sceneName: LVL02_WhisperingCaverns
     sceneAssetPath: Assets/Project/Scenes/LVL02_WhisperingCaverns.unity
     displayName: Whispering Caverns
     autoStitchToPrevious: 1
     manualWorldOffset: {x: 0, y: 0}
-    bakedWorldOffset: {x: 313, y: 1.9699807}
+    bakedWorldOffset: {x: 339, y: 1.9699807}
     bakedSceneBounds:
       serializedVersion: 2
       x: -20
@@ -58,7 +58,7 @@ MonoBehaviour:
     displayName: Eye of the Tempest
     autoStitchToPrevious: 1
     manualWorldOffset: {x: 0, y: 0}
-    bakedWorldOffset: {x: 494, y: 2.4699807}
+    bakedWorldOffset: {x: 520, y: 2.4699807}
     bakedSceneBounds:
       serializedVersion: 2
       x: -43
@@ -67,8 +67,8 @@ MonoBehaviour:
       height: 96
   darkTerrainTexture: {fileID: 2800000, guid: 2e0477ce9e312574fa16783f28b2ee6d, type: 3}
   litTerrainTexture: {fileID: 2800000, guid: 3f45d5a3584293a4ca40919482d45ede, type: 3}
-  worldMin: {x: -50, y: -21}
-  worldMax: {x: 676, y: 89}
+  worldMin: {x: -50, y: -32}
+  worldMax: {x: 702, y: 89}
   markers:
   - markerType: 3
     markerID: 3
